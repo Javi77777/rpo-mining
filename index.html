@@ -211,6 +211,20 @@
   .quest .q-text b { color: var(--text); }
   .quest .q-done { color: var(--green); font-weight: 600; font-size: .85rem; }
 
+  .nav-actions { display: flex; gap: 10px; align-items: center; }
+  .quote-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 12px 0 16px; }
+  .quote-label { color: var(--muted); font-size: .82rem; margin-bottom: 6px; }
+  .quote-text { font-size: .92rem; margin-bottom: 10px; }
+  .quest-form { padding: 12px 0; border-bottom: 1px dashed var(--border); }
+  .quest-form:last-child { border-bottom: none; }
+  .quest-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .quest-inputs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quest-inputs input {
+    flex: 1; min-width: 140px; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: .88rem;
+  }
+  .quest-status { font-size: .85rem; margin-top: 8px; min-height: 1.2em; color: var(--green); font-weight: 600; }
+
   footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: .88rem; text-align: center; }
   footer .warn {
     max-width: 720px; margin: 0 auto 18px; padding: 14px 18px;
@@ -254,7 +268,11 @@
         <a href="#referral">Referral</a>
         <a href="#faq">FAQ</a>
       </div>
-      <a class="btn btn-sm" href="#rigs">Rent a Rig</a>
+      <div class="nav-actions">
+        <button class="btn btn-ghost btn-sm" id="walletBtn">Connect Wallet</button>
+        <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
+        <a class="btn btn-sm" href="#rigs">Rent a Rig</a>
+      </div>
     </nav>
   </div>
 </header>
@@ -351,37 +369,99 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>One-time tasks. 5 RPO each, claimed once.</p>
+        <p>Like &amp; quote-retweet a big network's post, then submit your X name + quote link. 5 RPO each, once per quest. Connect your wallet first to claim.</p>
+        <div class="quote-box">
+          <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
+          <div class="quote-text">RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #rREPO</div>
+          <button class="btn btn-ghost btn-sm" id="copyQuoteBtn">Copy quote text</button>
+        </div>
         <div id="questList">
-          <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @BNBCHAIN</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-bnbchain"></span>
+          <div class="quest-form" data-quest="bnbchain">
+            <div class="quest-head">
+              <span class="q-text"><b>Like &amp; retweet @BNBCHAIN</b></span>
+              <a class="btn btn-ghost btn-sm" href="https://x.com/BNBCHAIN" target="_blank" rel="noopener">Open on X</a>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_x_name" data-xname>
+              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
           </div>
-          <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @binance</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-binance"></span>
+          <div class="quest-form" data-quest="binance">
+            <div class="quest-head">
+              <span class="q-text"><b>Like &amp; retweet @binance</b></span>
+              <a class="btn btn-ghost btn-sm" href="https://x.com/binance" target="_blank" rel="noopener">Open on X</a>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_x_name" data-xname>
+              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
           </div>
-          <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @base</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-base"></span>
+          <div class="quest-form" data-quest="base">
+            <div class="quest-head">
+              <span class="q-text"><b>Like &amp; retweet @base</b></span>
+              <a class="btn btn-ghost btn-sm" href="https://x.com/base" target="_blank" rel="noopener">Open on X</a>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_x_name" data-xname>
+              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
           </div>
-          <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @solana</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-solana"></span>
+          <div class="quest-form" data-quest="solana">
+            <div class="quest-head">
+              <span class="q-text"><b>Like &amp; retweet @solana</b></span>
+              <a class="btn btn-ghost btn-sm" href="https://x.com/solana" target="_blank" rel="noopener">Open on X</a>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_x_name" data-xname>
+              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
           </div>
-          <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @ethereum</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-ethereum"></span>
+          <div class="quest-form" data-quest="ethereum">
+            <div class="quest-head">
+              <span class="q-text"><b>Like &amp; retweet @ethereum</b></span>
+              <a class="btn btn-ghost btn-sm" href="https://x.com/ethereum" target="_blank" rel="noopener">Open on X</a>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_x_name" data-xname>
+              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
           </div>
-          <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @arbitrum</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-arbitrum"></span>
+          <div class="quest-form" data-quest="arbitrum">
+            <div class="quest-head">
+              <span class="q-text"><b>Like &amp; retweet @arbitrum</b></span>
+              <a class="btn btn-ghost btn-sm" href="https://x.com/arbitrum" target="_blank" rel="noopener">Open on X</a>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_x_name" data-xname>
+              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
           </div>
-          <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @Optimism</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-optimism"></span>
+          <div class="quest-form" data-quest="optimism">
+            <div class="quest-head">
+              <span class="q-text"><b>Like &amp; retweet @Optimism</b></span>
+              <a class="btn btn-ghost btn-sm" href="https://x.com/Optimism" target="_blank" rel="noopener">Open on X</a>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_x_name" data-xname>
+              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
           </div>
         </div>
+        <p class="dash-note" style="margin-top:14px;">Demo: submissions are stored in this browser; real verification needs the backend.</p>
       </div>
     </div>
     <p class="sub" style="margin-top:20px; font-size:.85rem;">Demo: check-ins, spins and quests are stored in this browser only for now.</p>
@@ -624,6 +704,73 @@
     rb.innerHTML = 'You were invited by <b>' + referredBy + '</b> — 5% off your first rental.';
   }
 
+  // ---- Wallet connect (required for Earn features) ----
+  var connectedWallet = localStorage.getItem('rpo_wallet') || '';
+  function shortAddr(addr) { return addr ? addr.slice(0, 6) + '...' + addr.slice(-4) : ''; }
+  function renderWallet() {
+    var btn = document.getElementById('walletBtn');
+    var disc = document.getElementById('walletDisconnectBtn');
+    if (connectedWallet) {
+      btn.textContent = shortAddr(connectedWallet);
+      disc.style.display = '';
+    } else {
+      btn.textContent = 'Connect Wallet';
+      disc.style.display = 'none';
+    }
+  }
+  function setWallet(addr) {
+    connectedWallet = addr || '';
+    if (connectedWallet) localStorage.setItem('rpo_wallet', connectedWallet);
+    else localStorage.removeItem('rpo_wallet');
+    renderWallet();
+  }
+  function requireWallet() {
+    if (!connectedWallet) {
+      showToast('Connect your wallet first.');
+      return false;
+    }
+    return true;
+  }
+  async function connectWallet() {
+    if (!window.ethereum) {
+      showToast('Install MetaMask / Rabby first.');
+      return;
+    }
+    try {
+      var accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (!accounts || !accounts.length) return;
+      setWallet(accounts[0]);
+      showToast('Wallet connected: ' + shortAddr(accounts[0]));
+      try {
+        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x38' }] });
+      } catch (e) { /* user declined or switch failed — continue anyway */ }
+    } catch (e) {
+      showToast('Wallet connection cancelled.');
+    }
+  }
+  document.getElementById('walletBtn').addEventListener('click', function () {
+    if (connectedWallet) showToast('Connected: ' + connectedWallet);
+    else connectWallet();
+  });
+  document.getElementById('walletDisconnectBtn').addEventListener('click', function () {
+    setWallet('');
+    showToast('Wallet disconnected.');
+  });
+  if (window.ethereum && window.ethereum.on) {
+    window.ethereum.on('accountsChanged', function (accounts) {
+      if (accounts && accounts.length) setWallet(accounts[0]);
+      else setWallet('');
+    });
+  }
+  // Passive restore on load (eth_accounts, no popup)
+  if (window.ethereum && connectedWallet) {
+    window.ethereum.request({ method: 'eth_accounts' }).then(function (accounts) {
+      if (accounts && accounts.length && accounts[0].toLowerCase() === connectedWallet.toLowerCase()) renderWallet();
+      else setWallet('');
+    }).catch(function () { renderWallet(); });
+  }
+  renderWallet();
+
   // ---- Earn RPO (check-in, spin, quests) — rewards from the ecosystem allocation ----
   function todayStr() {
     var d = new Date();
@@ -657,6 +804,7 @@
     }
   }
   checkinBtn.addEventListener('click', function () {
+    if (!requireWallet()) return;
     if (localStorage.getItem('rpo_checkin_last') === todayStr()) return;
     var last = localStorage.getItem('rpo_checkin_last') || '';
     var streak = last === yesterdayStr() ? getStreak() + 1 : 1;
@@ -693,6 +841,7 @@
     }
   }
   spinBtn.addEventListener('click', function () {
+    if (!requireWallet()) return;
     if (localStorage.getItem('rpo_spin_last') === todayStr()) return;
     var prize = rollPrize();
     spinBtn.disabled = true;
@@ -722,46 +871,74 @@
     { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' },
     { id: 'optimism', handle: '@Optimism', url: 'https://x.com/Optimism' }
   ];
-  function loadQuests() {
-    try { return JSON.parse(localStorage.getItem('rpo_quests') || '{}'); } catch (e) { return {}; }
+  var QUOTE_TEXT = 'RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #rREPO';
+  function copyText(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onDone, function () {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta); onDone();
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); onDone();
+    }
   }
-  function saveQuests(q) { localStorage.setItem('rpo_quests', JSON.stringify(q)); }
-  function claimQuest(id) {
-    var done = loadQuests();
-    if (done[id]) return;
-    done[id] = 1;
-    saveQuests(done);
-    creditRPO(5);
-    renderQuests();
-    showToast('Quest complete! +5 RPO.');
+  function loadSubmissions() {
+    try { return JSON.parse(localStorage.getItem('rpo_quest_submissions') || '{}'); } catch (e) { return {}; }
   }
+  function saveSubmissions(s) { localStorage.setItem('rpo_quest_submissions', JSON.stringify(s)); }
+  function normalizeXName(raw) {
+    var name = (raw || '').trim().replace(/^@+/, '');
+    if (!name) return '';
+    return '@' + name;
+  }
+  function isValidXName(name) { return /^@[A-Za-z0-9_]{1,15}$/.test(name); }
   function renderQuests() {
-    var done = loadQuests();
+    var subs = loadSubmissions();
     QUESTS.forEach(function (quest) {
-      var slot = document.getElementById('questBtn-' + quest.id);
-      if (!slot) return;
-      if (done[quest.id]) {
-        slot.innerHTML = '<span class="q-done">Done ✓ +5 RPO</span>';
+      var form = document.querySelector('[data-quest="' + quest.id + '"]');
+      if (!form) return;
+      var status = form.querySelector('.quest-status');
+      var sub = subs[quest.id];
+      if (sub) {
+        status.textContent = 'Submitted ✓ ' + sub.xName + ' — +5 RPO';
+        form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = true; });
         return;
       }
-      var btn = document.createElement('button');
-      btn.className = 'btn btn-sm';
-      if (localStorage.getItem('rpo_quest_visited_' + quest.id) === '1') {
-        btn.textContent = 'Claim 5 RPO';
-        btn.addEventListener('click', function () { claimQuest(quest.id); });
-      } else {
-        btn.textContent = 'Open on X';
-        btn.addEventListener('click', function () {
-          localStorage.setItem('rpo_quest_visited_' + quest.id, '1');
-          window.open(quest.url, '_blank', 'noopener');
-          renderQuests();
-          showToast('Liked & retweeted? Now claim your 5 RPO.');
-        });
-      }
-      slot.innerHTML = '';
-      slot.appendChild(btn);
+      status.textContent = '';
     });
   }
+  document.getElementById('copyQuoteBtn').addEventListener('click', function () {
+    copyText(QUOTE_TEXT, function () { showToast('Quote text copied.'); });
+  });
+  document.getElementById('questList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-submit]');
+    if (!btn) return;
+    if (!requireWallet()) return;
+    var form = btn.closest('[data-quest]');
+    var questId = form.getAttribute('data-quest');
+    var xInput = form.querySelector('[data-xname]');
+    var qInput = form.querySelector('[data-qlink]');
+    var xName = normalizeXName(xInput.value);
+    var qLink = (qInput.value || '').trim();
+    if (!isValidXName(xName)) {
+      showToast('Enter a valid X handle, e.g. @yourname (1–15 letters, numbers or _).');
+      return;
+    }
+    if (qLink.indexOf('x.com/') === -1 && qLink.indexOf('twitter.com/') === -1) {
+      showToast('Enter a valid quote link (must contain x.com/ or twitter.com/).');
+      return;
+    }
+    var subs = loadSubmissions();
+    if (subs[questId]) return;
+    subs[questId] = { xName: xName, quoteLink: qLink, submittedAt: new Date().toISOString() };
+    saveSubmissions(subs);
+    creditRPO(5);
+    renderQuests();
+    showToast('Quest submitted! +5 RPO.');
+  });
   renderQuests();
 
   // ---- Render shop ----
