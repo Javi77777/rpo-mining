@@ -367,7 +367,7 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Like &amp; quote-retweet a big network's post, then submit your X name + quote link. 5 RPO each, once per quest. Connect your wallet first to claim.</p>
+        <p>Like &amp; quote-retweet a big network's post, then submit your X name + quote link. 1 RPO each, once per quest. Connect your wallet first to claim.</p>
         <div class="quote-box">
           <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
           <div class="quote-text">RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #REPO #RPO $REPO</div>
@@ -398,58 +398,10 @@
             </div>
             <div class="quest-status"></div>
           </div>
-          <div class="quest-form" data-quest="base">
-            <div class="quest-head">
-              <span class="q-text"><b>Like &amp; retweet @base</b></span>
-              <a class="btn btn-ghost btn-sm" href="https://x.com/base" target="_blank" rel="noopener">Open on X</a>
-            </div>
-            <div class="quest-inputs">
-              <input type="text" placeholder="@your_x_name" data-xname>
-              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
-              <button class="btn btn-sm" data-submit>Submit</button>
-            </div>
-            <div class="quest-status"></div>
-          </div>
-          <div class="quest-form" data-quest="solana">
-            <div class="quest-head">
-              <span class="q-text"><b>Like &amp; retweet @solana</b></span>
-              <a class="btn btn-ghost btn-sm" href="https://x.com/solana" target="_blank" rel="noopener">Open on X</a>
-            </div>
-            <div class="quest-inputs">
-              <input type="text" placeholder="@your_x_name" data-xname>
-              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
-              <button class="btn btn-sm" data-submit>Submit</button>
-            </div>
-            <div class="quest-status"></div>
-          </div>
-          <div class="quest-form" data-quest="ethereum">
-            <div class="quest-head">
-              <span class="q-text"><b>Like &amp; retweet @ethereum</b></span>
-              <a class="btn btn-ghost btn-sm" href="https://x.com/ethereum" target="_blank" rel="noopener">Open on X</a>
-            </div>
-            <div class="quest-inputs">
-              <input type="text" placeholder="@your_x_name" data-xname>
-              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
-              <button class="btn btn-sm" data-submit>Submit</button>
-            </div>
-            <div class="quest-status"></div>
-          </div>
           <div class="quest-form" data-quest="arbitrum">
             <div class="quest-head">
               <span class="q-text"><b>Like &amp; retweet @arbitrum</b></span>
               <a class="btn btn-ghost btn-sm" href="https://x.com/arbitrum" target="_blank" rel="noopener">Open on X</a>
-            </div>
-            <div class="quest-inputs">
-              <input type="text" placeholder="@your_x_name" data-xname>
-              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
-              <button class="btn btn-sm" data-submit>Submit</button>
-            </div>
-            <div class="quest-status"></div>
-          </div>
-          <div class="quest-form" data-quest="optimism">
-            <div class="quest-head">
-              <span class="q-text"><b>Like &amp; retweet @Optimism</b></span>
-              <a class="btn btn-ghost btn-sm" href="https://x.com/Optimism" target="_blank" rel="noopener">Open on X</a>
             </div>
             <div class="quest-inputs">
               <input type="text" placeholder="@your_x_name" data-xname>
@@ -859,15 +811,11 @@
   });
   renderSpin();
 
-  // Quests: one-time, 5 RPO each
+  // Quests: one-time, 1 RPO each
   var QUESTS = [
     { id: 'bnbchain', handle: '@BNBCHAIN', url: 'https://x.com/BNBCHAIN' },
     { id: 'binance', handle: '@binance', url: 'https://x.com/binance' },
-    { id: 'base', handle: '@base', url: 'https://x.com/base' },
-    { id: 'solana', handle: '@solana', url: 'https://x.com/solana' },
-    { id: 'ethereum', handle: '@ethereum', url: 'https://x.com/ethereum' },
-    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' },
-    { id: 'optimism', handle: '@Optimism', url: 'https://x.com/Optimism' }
+    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' }
   ];
   var QUOTE_TEXT = 'RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #REPO #RPO $REPO';
   function copyText(text, onDone) {
@@ -901,7 +849,7 @@
       var status = form.querySelector('.quest-status');
       var sub = subs[quest.id];
       if (sub) {
-        status.textContent = 'Submitted ✓ ' + sub.xName + ' — +5 RPO';
+        status.textContent = 'Submitted ✓ ' + sub.xName + ' — +1 RPO';
         form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = true; });
         return;
       }
@@ -933,9 +881,9 @@
     if (subs[questId]) return;
     subs[questId] = { xName: xName, quoteLink: qLink, submittedAt: new Date().toISOString() };
     saveSubmissions(subs);
-    creditRPO(5);
+    creditRPO(1);
     renderQuests();
-    showToast('Quest submitted! +5 RPO.');
+    showToast('Quest submitted! +1 RPO.');
   });
   renderQuests();
 
