@@ -488,6 +488,18 @@
         <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns ~4.8 RPO per day. Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
       </details>
       <details>
+        <summary>What is the Junior rig?</summary>
+        <p>The Junior rig is for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. It costs $1.80 USDT for 15 days and mines 48 RPO per day — 10x the Free Miner. Connect your wallet to rent it.</p>
+      </details>
+      <details>
+        <summary>How do I get the Mini for free?</summary>
+        <p>Hold 10x the Junior minimum of any holder token in one wallet and the Mini is free for 15 days — 720 RPO per day, 15x the Junior. One free Mini per wallet; renew free as long as you still hold. Holding $10 in one wallet always beats splitting it into 10 wallets (720/day vs 10 x 48 = 480/day).</p>
+      </details>
+      <details>
+        <summary>How many holder tokens do I need?</summary>
+        <p>Junior minimum (about $1 each, fixed 29 Nov 2026 from live prices): 0.25 UNI, 10 ARB, 15 OP, 300,000 SHIB, 4,500,000,000 BabyDoge, 1.5 M, 300,000 PEPE, 500,000 BONK, 250 PENGU, 5 JUP, 400 PUMP, 4,000 SAMO. Free Mini needs 10x these amounts in one wallet. Hold any ONE of the 12 tokens — you don't need all of them. The amounts never change: the site only reads how many tokens you hold, so price dumps and pumps don't affect your eligibility.</p>
+      </details>
+      <details>
         <summary>How does the referral program work?</summary>
         <p>Share your referral link from the Referral section. When a friend rents with your link, you earn 10% of every rental they pay, and they get 5% off their first rental. Commissions are paid in USDT.</p>
       </details>
@@ -540,19 +552,24 @@
 <script>
   // ---- Rig catalog ----
   var RIGS = [
-    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,   dailyRPO: 4.8,  tag: 'Free' },
-    { id: 'holder', name: 'RPO Holder', rent: 1.8, hashrate: 36, dailyRPO: 8.64, tag: 'Holders only', holderOnly: true },
-    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 100,  dailyRPO: 24,   tag: '' },
-    { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 150,  dailyRPO: 36,   tag: '' },
-    { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 300,  dailyRPO: 72,   tag: 'Most popular' },
-    { id: 'max',  name: 'RPO Max',  rent: 18,  hashrate: 400,  dailyRPO: 96,   tag: 'Best value' }
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 4.8,  tag: 'Free' },
+    { id: 'junior', name: 'RPO Junior', rent: 1.8, hashrate: 200, dailyRPO: 48, tag: 'Holders only', holderOnly: true },
+    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 3000,  dailyRPO: 720,  tag: '', holderFree: true },
+    { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 6000,  dailyRPO: 1440, tag: '' },
+    { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 12000, dailyRPO: 2880, tag: 'Most popular' },
+    { id: 'max',  name: 'RPO Max',  rent: 18,  hashrate: 24000, dailyRPO: 5760, tag: 'Best value' }
   ];
   var PERIOD_DAYS = 15; // every rental lasts 15 days
   var FREE_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
-  // Holder rig: for holders of the airdrop tokens (EVM + Solana), NOT RPO holders.
-  // RPO has no price yet — at the start people only know mining.
+  var MINI_RIG = null;
+  RIGS.forEach(function (r) { if (r.id === 'mini') MINI_RIG = r; });
+  // Holder tiers: fixed TOKEN AMOUNTS, not $ values — set 29 Nov 2026 from live prices.
+  // The site only reads how many tokens a wallet holds, so dumps/pumps change nothing.
+  // Junior minimum (~$1 each at 29 Nov prices); free Mini needs 10x these amounts (~$10).
   var HOLDER_TOKENS = ['UNI', 'ARB', 'OP', 'SHIB', 'BabyDoge', 'M', 'PEPE', 'BONK', 'PENGU', 'JUP', 'PUMP', 'SAMO'];
+  var HOLDER_MIN = { UNI: 0.25, ARB: 10, OP: 15, SHIB: 300000, BabyDoge: 4500000000, M: 1.5, PEPE: 300000, BONK: 500000, PENGU: 250, JUP: 5, PUMP: 400, SAMO: 4000 };
+  var HOLDER_FREE_MULT = 10; // free Mini needs 10x the Junior amounts
   function holderWalletConnected() { return !!(connectedWallet || connectedSolWallet); }
 
   // ---- State (localStorage) ----
@@ -594,6 +611,9 @@
     freeSessionUntil = Date.now() + 43200000;
     localStorage.setItem('rpo_free_until', String(freeSessionUntil));
   }
+  // Free Mini for $10 holders: one per wallet, 15-day contracts, renew free while still holding
+  var freeMiniUntil = parseInt(localStorage.getItem('rpo_mini_free_until') || '0', 10) || 0;
+  function freeMiniActive() { return freeMiniUntil > Date.now(); }
   function freeSessionActive() { return freeSessionUntil > Date.now(); }
   function freeLeftText() {
     var ms = Math.max(0, freeSessionUntil - Date.now());
@@ -614,12 +634,13 @@
     return total;
   }
   function totalDailyRPO() {
-    return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0);
+    return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0) + (freeMiniActive() ? MINI_RIG.dailyRPO : 0);
   }
   function accrue() {
     var now = Date.now();
     var elapsedSec = Math.max(0, (now - balState.last) / 1000);
     var earned = rentedDailyRPO() / 86400 * elapsedSec;
+    if (freeMiniActive()) earned += MINI_RIG.dailyRPO / 86400 * elapsedSec;
     // Free miner only earns inside its 12-hour session
     var sessStart = freeSessionUntil - 43200000;
     var freeSec = Math.max(0, (Math.min(now, freeSessionUntil) - Math.max(balState.last, sessStart)) / 1000);
@@ -972,14 +993,26 @@
       '<li>Per 15 days: <b>~' + weekly.toLocaleString() + ' RPO</b></li>' +
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '15 days, hosted') + '</b></li>' +
-      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — connect a wallet to rent</li>' : '') +
+      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold the FAQ minimum amounts, connect a wallet to rent</li>' : '') +
+      (r.holderFree ? '<li>Or FREE: <b>hold 10x the Junior amounts of any holder token in one wallet</b> (see FAQ)</li>' : '') +
       '</ul>' +
       '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>' +
+      (r.holderFree ? '<button class="btn btn-ghost" data-buy-free="' + r.id + '">' + (freeMiniActive() ? 'Free Mini running' : 'Free for holders') + '</button>' : '') +
       '<div class="owned" id="owned-' + r.id + '"></div>';
     grid.appendChild(card);
   });
 
   grid.addEventListener('click', function (e) {
+    var freeBtn = e.target.closest('[data-buy-free]');
+    if (freeBtn) {
+      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) first — the free Mini is for holders of 10x the Junior amounts of ' + HOLDER_TOKENS.join(', ') + ' in one wallet. Demo — on-chain check comes later.'); return; }
+      if (freeMiniActive()) { showToast('Your free Mini is already running.'); return; }
+      freeMiniUntil = Date.now() + PERIOD_DAYS * 86400000;
+      localStorage.setItem('rpo_mini_free_until', String(freeMiniUntil));
+      renderDashboard();
+      showToast('Free Mini unlocked — mining ' + MINI_RIG.dailyRPO + ' RPO/day for 15 days. Demo — on-chain check comes later.');
+      return;
+    }
     var btn = e.target.closest('[data-buy]');
     if (!btn) return;
     var id = btn.getAttribute('data-buy');
@@ -1032,6 +1065,7 @@
       if (el) el.textContent = a > 0 ? 'Active: ' + a + (a > 1 ? ' rigs' : ' rig') + (e > 0 ? ' · ' + e + ' expired' : '') : (e > 0 ? e + ' expired — renew in dashboard' : '');
     });
     if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
+    if (freeMiniActive()) { count += 1; hash += MINI_RIG.hashrate; }
     document.getElementById('dashRigs').textContent = count;
     document.getElementById('dashHash').innerHTML = fmt(hash, 0) + ' <small>MH/s</small>';
 
@@ -1046,6 +1080,18 @@
         fli.innerHTML = '<span>RPO Free <span class="count">paused</span></span><span>tap Start Free Mining to resume</span>';
       }
       list.appendChild(fli);
+    }
+    if (freeMiniUntil > 0) {
+      var mli = document.createElement('li');
+      if (freeMiniActive()) {
+        var mleft = freeMiniUntil - now;
+        var mdays = Math.floor(mleft / 86400000);
+        var mhours = Math.floor((mleft % 86400000) / 3600000);
+        mli.innerHTML = '<span>RPO Mini (holder free) <span class="count">active</span></span><span>' + mdays + 'd ' + mhours + 'h left · ' + MINI_RIG.dailyRPO + ' RPO / day</span>';
+      } else {
+        mli.innerHTML = '<span>RPO Mini (holder free) <span class="count">expired</span></span><span><button class="btn btn-sm" data-renew-free="mini">Renew free</button></span>';
+      }
+      list.appendChild(mli);
     }
     RIGS.forEach(function (r) {
       (owned[r.id] || []).forEach(function (exp) {
@@ -1066,6 +1112,15 @@
 
   // Renew an expired rig (replaces the oldest expired contract with a fresh 15-day one)
   document.getElementById('rigList').addEventListener('click', function (e) {
+    var rfb = e.target.closest('[data-renew-free]');
+    if (rfb) {
+      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) to renew your free Mini.'); return; }
+      freeMiniUntil = Date.now() + PERIOD_DAYS * 86400000;
+      localStorage.setItem('rpo_mini_free_until', String(freeMiniUntil));
+      renderDashboard();
+      showToast('Free Mini renewed for 15 days. Demo — on-chain check comes later.');
+      return;
+    }
     var btn = e.target.closest('[data-renew]');
     if (!btn) return;
     var id = btn.getAttribute('data-renew');
