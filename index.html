@@ -224,6 +224,13 @@
     color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: .88rem;
   }
   .quest-status { font-size: .85rem; margin-top: 8px; min-height: 1.2em; color: var(--green); font-weight: 600; }
+  .quiz-q { font-weight: 600; margin: 10px 0 12px; font-size: .98rem; }
+  .quiz-opt { display: block; width: 100%; text-align: left; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: .9rem; margin-bottom: 8px; cursor: pointer; }
+  .quiz-opt:hover { border-color: var(--amber); }
+  .quiz-opt.correct { border-color: var(--green); background: rgba(0,200,120,.08); }
+  .quiz-opt.wrong { border-color: #e5484d; background: rgba(229,72,77,.08); }
+  .quiz-opt[disabled] { cursor: default; }
+  .quiz-progress { color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
 
   footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: .88rem; text-align: center; }
   footer .warn {
@@ -363,7 +370,7 @@
 <section id="earn">
   <div class="wrap">
     <h2>Earn RPO — free, every day</h2>
-    <p class="sub">No rig needed. Check in, finish quests — rewards are paid from the ecosystem allocation (100,000,000 RPO, 20% of supply), not from mining emission.</p>
+    <p class="sub">No rig needed. Check in, answer the daily quiz, finish quests — rewards are paid from the ecosystem allocation (100,000,000 RPO, 20% of supply), not from mining emission.</p>
     <div class="earn-grid">
       <div class="earn-card">
         <h3>Daily check-in</h3>
@@ -371,6 +378,19 @@
         <div class="earn-reward">+1 <small>RPO / day</small></div>
         <div class="earn-status" id="checkinStatus">Streak: <b id="checkinStreak">0</b> days</div>
         <button class="btn" id="checkinBtn">Check in</button>
+      </div>
+      <div class="earn-card">
+        <h3>Daily Quiz</h3>
+        <p>Answer 5 questions about RPO and crypto. 1 RPO for every correct answer — up to 5 RPO a day, once per day.</p>
+        <div class="earn-reward">+1 <small>RPO / correct answer</small></div>
+        <div class="earn-status" id="quizStatus">Not played today</div>
+        <div id="quizBox" style="display:none;">
+          <div class="quiz-progress" id="quizProgress"></div>
+          <div class="quiz-q" id="quizQ"></div>
+          <div id="quizOpts"></div>
+          <button class="btn btn-sm" id="quizNext" style="display:none;">Next</button>
+        </div>
+        <button class="btn" id="quizBtn">Start quiz</button>
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
@@ -486,6 +506,10 @@
       <details>
         <summary>Can I mine RPO for free?</summary>
         <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns ~5 RPO per day. Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+      </details>
+      <details>
+        <summary>How does the Daily Quiz work?</summary>
+        <p>Answer 5 questions about RPO and crypto — 1 RPO for every correct answer, up to 5 RPO a day, once per day. Connect your wallet first. Rewards come from the ecosystem allocation, not from mining emission.</p>
       </details>
       <details>
         <summary>What is the Junior rig?</summary>
@@ -894,6 +918,88 @@
     var reward = (streak % 7 === 0) ? 2 : 1;
     creditRPO(reward);
     renderCheckin();
+
+  // Daily Quiz: 5 questions, 1 RPO per correct answer, once per day
+  var QUIZ_BANK = [
+    { q: 'What is RPO?', opts: ['The token your rigs mine', 'A stablecoin', 'A wallet app', 'A blockchain'], a: 0 },
+    { q: 'How long does a rig rental last?', opts: ['7 days', '15 days', '30 days', '1 day'], a: 1 },
+    { q: 'Which rig costs $0?', opts: ['Junior', 'Mini', 'Free Miner', 'Max'], a: 2 },
+    { q: 'How much is the Junior rig for 15 days?', opts: ['$1.80', '$5', '$9', '$18'], a: 0 },
+    { q: 'How do you get the Mini rig for free?', opts: ['Hold 10x the Junior amounts of any holder token in one wallet', 'Invite 10 friends', 'Check in 30 days in a row', 'Buy the Max rig'], a: 0 },
+    { q: 'What is the total supply of RPO?', opts: ['100,000,000', '500,000,000', '1,000,000,000', '77,777,777'], a: 1 },
+    { q: 'What share of RPO goes to mining?', opts: ['2%', '10%', '20%', '60%'], a: 1 },
+    { q: 'What do you pay rent with?', opts: ['BNB', 'USDC', 'USDT on BNB Chain', 'RPO'], a: 2 },
+    { q: 'How much commission does a referrer earn?', opts: ['5%', '10%', '15%', '20%'], a: 1 },
+    { q: 'How often do you tap the Free Miner?', opts: ['Once an hour', 'Once every 12 hours', 'Once a day', 'Once a week'], a: 1 }
+  ];
+  var quizSet = [], quizIdx = 0, quizScore = 0, quizAnswered = false;
+  var quizBtn = document.getElementById('quizBtn');
+  var quizStatus = document.getElementById('quizStatus');
+  function renderQuiz() {
+    var last = localStorage.getItem('rpo_quiz_last') || '';
+    if (last === todayStr()) {
+      var s = parseInt(localStorage.getItem('rpo_quiz_score') || '0', 10);
+      quizBtn.disabled = true;
+      quizBtn.textContent = 'Played today ✓';
+      quizStatus.innerHTML = 'Score today: <b>' + s + '/5</b> — come back tomorrow';
+      document.getElementById('quizBox').style.display = 'none';
+    } else {
+      quizBtn.disabled = false;
+      quizBtn.textContent = 'Start quiz';
+      quizStatus.textContent = 'Not played today';
+    }
+  }
+  function startQuiz() {
+    if (!requireWallet()) return;
+    if (localStorage.getItem('rpo_quiz_last') === todayStr()) return;
+    var idxs = QUIZ_BANK.map(function (_, i) { return i; });
+    for (var i = idxs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = idxs[i]; idxs[i] = idxs[j]; idxs[j] = tmp; }
+    quizSet = idxs.slice(0, 5);
+    quizIdx = 0; quizScore = 0;
+    document.getElementById('quizBox').style.display = 'block';
+    quizBtn.style.display = 'none';
+    showQuizQ();
+  }
+  function showQuizQ() {
+    var q = QUIZ_BANK[quizSet[quizIdx]];
+    quizAnswered = false;
+    document.getElementById('quizProgress').textContent = 'Question ' + (quizIdx + 1) + ' of 5';
+    document.getElementById('quizQ').textContent = q.q;
+    var box = document.getElementById('quizOpts');
+    box.innerHTML = '';
+    document.getElementById('quizNext').style.display = 'none';
+    q.opts.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.className = 'quiz-opt';
+      b.textContent = opt;
+      b.addEventListener('click', function () { answerQuiz(i, b); });
+      box.appendChild(b);
+    });
+  }
+  function answerQuiz(i, btn) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+    var q = QUIZ_BANK[quizSet[quizIdx]];
+    var opts = document.querySelectorAll('#quizOpts .quiz-opt');
+    opts.forEach(function (o, j) { o.disabled = true; if (j === q.a) o.classList.add('correct'); });
+    if (i === q.a) { quizScore++; } else { btn.classList.add('wrong'); }
+    var next = document.getElementById('quizNext');
+    next.textContent = quizIdx === 4 ? 'See result' : 'Next';
+    next.style.display = 'inline-block';
+  }
+  document.getElementById('quizNext').addEventListener('click', function () {
+    if (quizIdx === 4) {
+      localStorage.setItem('rpo_quiz_last', todayStr());
+      localStorage.setItem('rpo_quiz_score', String(quizScore));
+      if (quizScore > 0) creditRPO(quizScore);
+      document.getElementById('quizBox').style.display = 'none';
+      quizBtn.style.display = '';
+      renderQuiz();
+      showToast(quizScore > 0 ? 'Quiz done! ' + quizScore + '/5 — +' + quizScore + ' RPO.' : 'Quiz done! 0/5 — no RPO this time. Try again tomorrow.');
+    } else { quizIdx++; showQuizQ(); }
+  });
+  quizBtn.addEventListener('click', startQuiz);
+  renderQuiz();
     renderQuests();
     showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO claimed.' : 'Checked in! +' + reward + ' RPO. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
   });

@@ -11,7 +11,7 @@ A new mining project (not a copy of NEB — NEB is mine-with-your-own-CPU; RPO M
 - **Token:** RPO — total supply 500,000,000: mining 50,000,000 (10%), reserve 300,000,000 (60%, top-up later), ecosystem 100,000,000 (20%), team 50,000,000 (10%, locked), no presale
 - **Payment:** USDT on BNB Chain (BEP-20) only. RPO payment (10% off) once RPO lists.
 - **Referral:** 10% commission (USDT) on every rental your referrals pay; referees get 5% off their first rental. Demo tracking is localStorage-only until the backend is connected.
-- **Earn (free, wallet required):** daily check-in (1 RPO/day, 2 RPO on every 7th day of a streak), and one-time quests (1 RPO each: like & quote-retweet @BNBCHAIN, @binance, and @arbitrum on X, then submit your @X name + quote link). Rewards come from the ecosystem allocation (100,000,000 RPO, 20% of supply), not from mining emission. Demo tracking is localStorage-only until the backend is connected.
+- **Earn (free, wallet required):** daily check-in (1 RPO/day, 2 RPO on every 7th day of a streak), daily quiz (5 questions from a bank of 10, 1 RPO per correct answer, up to 5 RPO/day, once per day), and one-time quests (1 RPO each: like & quote-retweet @BNBCHAIN, @binance, and @arbitrum on X, then submit your @X name + quote link). Rewards come from the ecosystem allocation (100,000,000 RPO, 20% of supply), not from mining emission. Demo tracking is localStorage-only until the backend is connected.
 - **Wallet:** connect with MetaMask/Rabby (window.ethereum, no libraries) to use Earn features; BNB Chain (56) is requested after connect. No Twitter connect anywhere — quests are self-reported via the form.
 - **Site:** static single page (`index.html`) — shop, live simulated dashboard, tokenomics, FAQ
 
