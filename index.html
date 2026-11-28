@@ -297,9 +297,9 @@
 <section id="called">
   <div class="wrap">
     <h2>Got an airdrop before?</h2>
-    <p class="sub">If you held UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or WIF — you already know what free tokens feel like. RPO is your next mine. Start free.</p>
+    <p class="sub">If you held UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO — you already know what free tokens feel like. RPO is your next mine. Start free.</p>
     <div class="token-tags">
-      <span>UNI</span><span>ARB</span><span>OP</span><span>SHIB</span><span>BabyDoge</span><span>M</span><span>PEPE</span><span>BONK</span><span>PENGU</span><span>JUP</span><span>PUMP</span><span>WIF</span>
+      <span>UNI</span><span>ARB</span><span>OP</span><span>SHIB</span><span>BabyDoge</span><span>M</span><span>PEPE</span><span>BONK</span><span>PENGU</span><span>JUP</span><span>PUMP</span><span>SAMO</span>
     </div>
   </div>
 </section>
@@ -536,7 +536,7 @@
   var FREE_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
   var RPO_PRICE = 0.05; // USD, display assumption only
-  var HOLDER_MIN_USD = 5; // min hold to rent the Holder rig, in USD — token count = 5 / current RPO price
+  var HOLDER_MIN_USD = 1; // min hold to rent the Holder rig, in USD — token count = 1 / current RPO price
   function holderMinTokens() { return Math.ceil(HOLDER_MIN_USD / RPO_PRICE); }
 
   // ---- State (localStorage) ----
