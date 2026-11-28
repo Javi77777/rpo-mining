@@ -188,6 +188,29 @@
     border-radius: 10px; color: var(--text); font-size: .92rem; display: none;
   }
 
+  /* Earn RPO */
+  .earn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .earn-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 26px 22px;
+    display: flex; flex-direction: column;
+  }
+  .earn-card h3 { margin-bottom: 6px; font-size: 1.12rem; }
+  .earn-card p { color: var(--muted); font-size: .93rem; flex: 1; }
+  .earn-reward { font-size: 1.6rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; color: var(--amber); margin: 12px 0 4px; }
+  .earn-reward small { font-size: .85rem; color: var(--muted); font-weight: 400; }
+  .earn-status { color: var(--muted); font-size: .85rem; margin: 8px 0 14px; min-height: 1.2em; }
+  .earn-status b { color: var(--text); }
+  .earn-card .btn { align-self: flex-start; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn[disabled]:hover { background: var(--amber); transform: none; }
+  .spin-num { font-size: 3rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; color: var(--amber); text-align: center; margin: 10px 0 4px; min-height: 1.2em; }
+  .quest { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); font-size: .93rem; }
+  .quest:last-child { border-bottom: none; }
+  .quest .q-text { color: var(--muted); }
+  .quest .q-text b { color: var(--text); }
+  .quest .q-done { color: var(--green); font-weight: 600; font-size: .85rem; }
+
   footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: .88rem; text-align: center; }
   footer .warn {
     max-width: 720px; margin: 0 auto 18px; padding: 14px 18px;
@@ -210,7 +233,7 @@
     .token-strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 640px) {
-    .steps, .dash-grid, .stats { grid-template-columns: 1fr; }
+    .steps, .dash-grid, .stats, .earn-grid { grid-template-columns: 1fr; }
     .rigs { grid-template-columns: 1fr; }
     .nav-links { display: none; }
   }
@@ -226,6 +249,7 @@
         <a href="#rigs">Rigs</a>
         <a href="#how">How it works</a>
         <a href="#dashboard">Dashboard</a>
+        <a href="#earn">Earn RPO</a>
         <a href="#tokenomics">Tokenomics</a>
         <a href="#referral">Referral</a>
         <a href="#faq">FAQ</a>
@@ -306,6 +330,48 @@
   </div>
 </section>
 
+<section id="earn">
+  <div class="wrap">
+    <h2>Earn RPO — free, every day</h2>
+    <p class="sub">No rig needed. Check in, spin, finish quests — rewards are paid from the ecosystem allocation (100,000,000 RPO, 20% of supply), not from mining emission.</p>
+    <div class="earn-grid">
+      <div class="earn-card">
+        <h3>Daily check-in</h3>
+        <p>Come back every day and claim free RPO. Check in 7 days in a row and day 7 pays double.</p>
+        <div class="earn-reward">+1 <small>RPO / day</small></div>
+        <div class="earn-status" id="checkinStatus">Streak: <b id="checkinStreak">0</b> days</div>
+        <button class="btn" id="checkinBtn">Check in</button>
+      </div>
+      <div class="earn-card">
+        <h3>Lucky spin</h3>
+        <p>One free spin a day. Small prizes are common, big ones are rare — 10 RPO is the jackpot.</p>
+        <div class="spin-num" id="spinNum">?</div>
+        <div class="earn-status" id="spinStatus">1 free spin left today</div>
+        <button class="btn" id="spinBtn">Spin for free</button>
+      </div>
+      <div class="earn-card">
+        <h3>Quests</h3>
+        <p>One-time tasks. 5 RPO each, claimed once.</p>
+        <div id="questList">
+          <div class="quest">
+            <span class="q-text"><b>Share RPO on X</b><br>Post about RPO Mining — 5 RPO</span>
+            <span id="questBtn-share-x"></span>
+          </div>
+          <div class="quest">
+            <span class="q-text"><b>Copy your referral link</b><br>Grab your link to share — 5 RPO</span>
+            <span id="questBtn-copy-ref"></span>
+          </div>
+          <div class="quest">
+            <span class="q-text"><b>Check in 3 days in a row</b><br>Reach a 3-day streak — 5 RPO</span>
+            <span id="questBtn-streak-3"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:20px; font-size:.85rem;">Demo: check-ins, spins and quests are stored in this browser only for now.</p>
+  </div>
+</section>
+
 <section id="tokenomics">
   <div class="wrap">
     <h2>RPO Tokenomics</h2>
@@ -370,6 +436,10 @@
       <details>
         <summary>How does the referral program work?</summary>
         <p>Share your referral link from the Referral section. When a friend rents with your link, you earn 10% of every rental they pay, and they get 5% off their first rental. Commissions are paid in USDT.</p>
+      </details>
+      <details>
+        <summary>Where do check-in, spin and quest rewards come from?</summary>
+        <p>From the ecosystem allocation — 100,000,000 RPO (20% of total supply), set aside for rewards and growth. Check-in, spin and quest rewards never touch mining emission, so rig earnings stay the same.</p>
       </details>
       <details>
         <summary>How do I pay for a rental?</summary>
@@ -537,6 +607,179 @@
     rb.style.display = 'block';
     rb.innerHTML = 'You were invited by <b>' + referredBy + '</b> — 5% off your first rental.';
   }
+
+  // ---- Earn RPO (check-in, spin, quests) — rewards from the ecosystem allocation ----
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function yesterdayStr() {
+    var d = new Date(Date.now() - 86400000);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function creditRPO(amount) {
+    balState.balance += amount;
+    saveBalance(balState.balance);
+    renderBalance();
+  }
+  function copyText(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onDone, function () {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta); onDone();
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); onDone();
+    }
+  }
+
+  // Daily check-in: 1 RPO/day, 2 RPO on every 7th consecutive day
+  var checkinBtn = document.getElementById('checkinBtn');
+  var checkinStatus = document.getElementById('checkinStatus');
+  function getStreak() { return parseInt(localStorage.getItem('rpo_checkin_streak') || '0', 10) || 0; }
+  function renderCheckin() {
+    var last = localStorage.getItem('rpo_checkin_last') || '';
+    var streak = getStreak();
+    document.getElementById('checkinStreak').textContent = streak;
+    if (last === todayStr()) {
+      checkinBtn.disabled = true;
+      checkinBtn.textContent = 'Checked in ✓';
+      checkinStatus.innerHTML = 'Streak: <b>' + streak + '</b> days — come back tomorrow';
+    } else {
+      checkinBtn.disabled = false;
+      checkinBtn.textContent = 'Check in';
+      checkinStatus.innerHTML = 'Streak: <b>' + streak + '</b> days' + (last === yesterdayStr() ? ' — keep it going!' : (streak > 0 ? ' — streak broken, start a new one' : ''));
+    }
+  }
+  checkinBtn.addEventListener('click', function () {
+    if (localStorage.getItem('rpo_checkin_last') === todayStr()) return;
+    var last = localStorage.getItem('rpo_checkin_last') || '';
+    var streak = last === yesterdayStr() ? getStreak() + 1 : 1;
+    localStorage.setItem('rpo_checkin_streak', String(streak));
+    localStorage.setItem('rpo_checkin_last', todayStr());
+    var reward = (streak % 7 === 0) ? 2 : 1;
+    creditRPO(reward);
+    renderCheckin();
+    renderQuests();
+    showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO claimed.' : 'Checked in! +' + reward + ' RPO. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
+  });
+  renderCheckin();
+
+  // Lucky spin: 1 free spin/day, weighted prizes (60% 1–2, 30% 3–5, 9% 6–9, 1% 10)
+  var spinBtn = document.getElementById('spinBtn');
+  var spinNum = document.getElementById('spinNum');
+  var spinStatus = document.getElementById('spinStatus');
+  function rollPrize() {
+    var r = Math.random();
+    if (r < 0.60) return 1 + Math.floor(Math.random() * 2);
+    if (r < 0.90) return 3 + Math.floor(Math.random() * 3);
+    if (r < 0.99) return 6 + Math.floor(Math.random() * 4);
+    return 10;
+  }
+  function renderSpin() {
+    if (localStorage.getItem('rpo_spin_last') === todayStr()) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = 'Spun ✓';
+      spinStatus.textContent = 'Come back tomorrow for your next free spin';
+    } else {
+      spinBtn.disabled = false;
+      spinBtn.textContent = 'Spin for free';
+      spinStatus.textContent = '1 free spin left today';
+    }
+  }
+  spinBtn.addEventListener('click', function () {
+    if (localStorage.getItem('rpo_spin_last') === todayStr()) return;
+    var prize = rollPrize();
+    spinBtn.disabled = true;
+    var ticks = 0;
+    var iv = setInterval(function () {
+      spinNum.textContent = 1 + Math.floor(Math.random() * 10);
+      ticks++;
+      if (ticks >= 14) {
+        clearInterval(iv);
+        spinNum.textContent = prize;
+        localStorage.setItem('rpo_spin_last', todayStr());
+        creditRPO(prize);
+        renderSpin();
+        showToast('You won +' + prize + ' RPO!');
+      }
+    }, 70);
+  });
+  renderSpin();
+
+  // Quests: one-time, 5 RPO each
+  var QUESTS = [
+    { id: 'share-x', title: 'Share RPO on X' },
+    { id: 'copy-ref', title: 'Copy your referral link' },
+    { id: 'streak-3', title: 'Check in 3 days in a row' }
+  ];
+  function loadQuests() {
+    try { return JSON.parse(localStorage.getItem('rpo_quests') || '{}'); } catch (e) { return {}; }
+  }
+  function saveQuests(q) { localStorage.setItem('rpo_quests', JSON.stringify(q)); }
+  function claimQuest(id) {
+    var done = loadQuests();
+    if (done[id]) return;
+    done[id] = 1;
+    saveQuests(done);
+    creditRPO(5);
+    renderQuests();
+    showToast('Quest complete! +5 RPO.');
+  }
+  function renderQuests() {
+    var done = loadQuests();
+    var streak = getStreak();
+    QUESTS.forEach(function (quest) {
+      var slot = document.getElementById('questBtn-' + quest.id);
+      if (!slot) return;
+      if (done[quest.id]) {
+        slot.innerHTML = '<span class="q-done">Done ✓ +5 RPO</span>';
+        return;
+      }
+      var btn = document.createElement('button');
+      btn.className = 'btn btn-sm';
+      if (quest.id === 'share-x') {
+        if (localStorage.getItem('rpo_quest_shared_x') === '1') {
+          btn.textContent = 'Claim 5 RPO';
+          btn.addEventListener('click', function () { claimQuest('share-x'); });
+        } else {
+          btn.textContent = 'Share on X';
+          btn.addEventListener('click', function () {
+            localStorage.setItem('rpo_quest_shared_x', '1');
+            window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent("I'm mining RPO — rent a rig, earn RPO 24/7. Free Miner included:") + '&url=' + encodeURIComponent(refBase), '_blank', 'noopener');
+            renderQuests();
+            showToast('Thanks for sharing! Now claim your 5 RPO.');
+          });
+        }
+      } else if (quest.id === 'copy-ref') {
+        if (localStorage.getItem('rpo_quest_copied_ref') === '1') {
+          btn.textContent = 'Claim 5 RPO';
+          btn.addEventListener('click', function () { claimQuest('copy-ref'); });
+        } else {
+          btn.textContent = 'Copy link';
+          btn.addEventListener('click', function () {
+            localStorage.setItem('rpo_quest_copied_ref', '1');
+            copyText(myRefLink, function () { showToast('Referral link copied. Now claim your 5 RPO.'); });
+            renderQuests();
+          });
+        }
+      } else if (quest.id === 'streak-3') {
+        if (streak >= 3) {
+          btn.textContent = 'Claim 5 RPO';
+          btn.addEventListener('click', function () { claimQuest('streak-3'); });
+        } else {
+          btn.disabled = true;
+          btn.textContent = 'Streak ' + streak + '/3';
+        }
+      }
+      slot.innerHTML = '';
+      slot.appendChild(btn);
+    });
+  }
+  renderQuests();
 
   // ---- Render shop ----
   var grid = document.getElementById('rigGrid');
