@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPO Mining — Buy a Rig, Earn RPO 24/7</title>
+<meta name="description" content="RPO Mining: buy a mining rig, your rig mines the RPO token for you around the clock. No hardware, no setup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0b10;
+    --surface: #14141d;
+    --surface-2: #1b1b27;
+    --border: #262633;
+    --text: #f4f1ea;
+    --muted: #9a978c;
+    --amber: #ffb03a;
+    --amber-2: #f59e0b;
+    --green: #34d399;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  h1, h2, h3, .logo { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+  /* Nav */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,11,16,.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+  .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+  .logo span { color: var(--amber); }
+  .nav-links { display: flex; gap: 22px; font-size: .92rem; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .btn {
+    display: inline-block; cursor: pointer; border: none;
+    background: var(--amber); color: #1a1206; font-weight: 600;
+    padding: 10px 20px; border-radius: 10px; font-size: .95rem;
+    transition: transform .12s ease, background .12s ease;
+  }
+  .btn:hover { background: var(--amber-2); transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--amber); background: transparent; }
+  .btn-sm { padding: 8px 16px; font-size: .88rem; }
+
+  /* Hero */
+  .hero { text-align: center; padding: 84px 20px 56px; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -120px 0 auto 0; height: 420px;
+    background: radial-gradient(ellipse at center, rgba(255,176,58,.16), transparent 65%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.12; position: relative; }
+  .hero h1 span { color: var(--amber); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 18px auto 0; font-size: 1.08rem; position: relative; }
+  .hero-cta { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; position: relative; }
+  .demo-badge {
+    display: inline-block; margin-bottom: 16px; position: relative;
+    font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--amber); border: 1px solid rgba(255,176,58,.4);
+    background: rgba(255,176,58,.08); padding: 6px 14px; border-radius: 999px;
+  }
+
+  /* Stats */
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    max-width: 860px; margin: 48px auto 0; position: relative;
+  }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 12px;
+  }
+  .stat b { display: block; font-size: 1.5rem; font-family: 'Space Grotesk', sans-serif; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* Sections */
+  section { padding: 64px 0; }
+  section h2 { font-size: 1.9rem; margin-bottom: 8px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; max-width: 620px; margin: 0 auto 36px; }
+
+  /* How it works */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 26px 22px;
+  }
+  .step .num {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,176,58,.14); color: var(--amber);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-family: 'Space Grotesk', sans-serif; margin-bottom: 14px;
+  }
+  .step h3 { margin-bottom: 6px; font-size: 1.08rem; }
+  .step p { color: var(--muted); font-size: .94rem; }
+
+  /* Rig shop */
+  .rigs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .rig {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px 20px;
+    display: flex; flex-direction: column; position: relative;
+  }
+  .rig.popular { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber), 0 12px 32px rgba(255,176,58,.08); }
+  .tag {
+    position: absolute; top: -11px; right: 16px;
+    background: var(--amber); color: #1a1206; font-size: .72rem; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px;
+  }
+  .rig h3 { font-size: 1.15rem; }
+  .rig .price { font-size: 2rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; margin: 10px 0 2px; }
+  .rig .price small { font-size: .9rem; color: var(--muted); font-weight: 400; }
+  .rig ul { list-style: none; margin: 14px 0 18px; flex: 1; }
+  .rig li { color: var(--muted); font-size: .92rem; padding: 5px 0; border-bottom: 1px dashed var(--border); }
+  .rig li:last-child { border-bottom: none; }
+  .rig li b { color: var(--text); font-weight: 600; }
+  .rig .owned { text-align: center; color: var(--green); font-size: .85rem; font-weight: 600; margin-top: 10px; min-height: 1.2em; }
+
+  /* Dashboard */
+  .dash {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+  }
+  .dash-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dash-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .dash-box span { color: var(--muted); font-size: .85rem; display: block; }
+  .dash-box b { font-size: 1.45rem; font-family: 'Space Grotesk', sans-serif; }
+  .dash-box b small { font-size: .95rem; color: var(--muted); font-weight: 400; }
+  #rigList { list-style: none; margin-bottom: 20px; }
+  #rigList li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 4px; border-bottom: 1px solid var(--border); font-size: .95rem;
+  }
+  #rigList li:last-child { border-bottom: none; }
+  #rigList .count { color: var(--amber); font-weight: 600; }
+  .empty-note { color: var(--muted); font-size: .94rem; }
+  .dash-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .dash-note { color: var(--muted); font-size: .85rem; }
+
+  /* Tokenomics */
+  .token-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; text-align: center;
+  }
+  .token-strip .stat b { font-size: 1.3rem; }
+
+  /* FAQ */
+  .faq { max-width: 720px; margin: 0 auto; }
+  details {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 20px; margin-bottom: 10px;
+  }
+  summary { cursor: pointer; font-weight: 600; font-size: .98rem; }
+  details p { color: var(--muted); font-size: .93rem; margin-top: 8px; }
+
+  footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: .88rem; text-align: center; }
+  footer .warn {
+    max-width: 720px; margin: 0 auto 18px; padding: 14px 18px;
+    border: 1px solid rgba(255,176,58,.4); background: rgba(255,176,58,.06);
+    border-radius: 10px; color: var(--text); font-size: .9rem;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(80px);
+    background: var(--surface-2); border: 1px solid var(--amber); color: var(--text);
+    padding: 12px 20px; border-radius: 10px; font-size: .92rem; z-index: 100;
+    opacity: 0; transition: all .25s ease; pointer-events: none; max-width: 90vw; text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 900px) {
+    .rigs { grid-template-columns: repeat(2, 1fr); }
+    .token-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .steps, .dash-grid, .stats { grid-template-columns: 1fr; }
+    .rigs { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="#">RPO<span> Mining</span></a>
+      <div class="nav-links">
+        <a href="#rigs">Rigs</a>
+        <a href="#how">How it works</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#tokenomics">Tokenomics</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <a class="btn btn-sm" href="#rigs">Buy a Rig</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="demo-badge">Demo — simulated mining</span>
+    <h1>Buy a rig.<br>Your rig mines <span>RPO</span> for you.</h1>
+    <p>No hardware. No setup. No noise. Pick a mining rig, and it works for you 24/7 — RPO lands in your dashboard every second.</p>
+    <div class="hero-cta">
+      <a class="btn" href="#rigs">Browse Rigs</a>
+      <a class="btn btn-ghost" href="#how">How it works</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b><span class="live-dot"></span><span id="statHash">48.2 TH/s</span></b><span>Total network hashrate</span></div>
+      <div class="stat"><b id="statMiners">12,480</b><span>Miners online</span></div>
+      <div class="stat"><b id="statPaid">8,412,900 RPO</b><span>Paid out to miners</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Three steps. No technical skills needed.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Buy a rig</h3>
+        <p>Choose a rig that fits your budget. One click and the rig is yours — no shipping, no installation.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Your rig mines 24/7</h3>
+        <p>Your rig runs in our mining farm around the clock and earns RPO every second. Watch it grow live in your dashboard.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Withdraw RPO</h3>
+        <p>Withdraw your mined RPO whenever you want. No lock-up, no minimum holding period.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="rigs">
+  <div class="wrap">
+    <h2>Choose your rig</h2>
+    <p class="sub">Bigger rig, bigger hashrate, more RPO per day. Daily RPO and ROI below assume an RPO price of $0.05.</p>
+    <div class="rigs" id="rigGrid"></div>
+    <p class="sub" style="margin-top:20px; font-size:.85rem;">Purchases on this page are simulated (demo). No real payment is taken.</p>
+  </div>
+</section>
+
+<section id="dashboard">
+  <div class="wrap">
+    <h2>My Dashboard</h2>
+    <p class="sub">Your rigs, your hashrate, your RPO — live.</p>
+    <div class="dash">
+      <div class="dash-grid">
+        <div class="dash-box"><span>My rigs</span><b id="dashRigs">0</b></div>
+        <div class="dash-box"><span>Total hashrate</span><b id="dashHash">0 <small>MH/s</small></b></div>
+        <div class="dash-box"><span>RPO balance</span><b id="dashBalance">0.0000 <small>RPO</small></b></div>
+      </div>
+      <ul id="rigList"></ul>
+      <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
+      <div class="dash-actions">
+        <button class="btn" id="withdrawBtn">Withdraw RPO</button>
+        <span class="dash-note">Demo: withdrawals are simulated — no real crypto is sent.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tokenomics">
+  <div class="wrap">
+    <h2>RPO Tokenomics</h2>
+    <p class="sub">RPO is mined, not pre-sold. There is no presale.</p>
+    <div class="token-strip">
+      <div class="stat"><b>1,000,000,000</b><span>Total supply (RPO)</span></div>
+      <div class="stat"><b>70%</b><span>Mining emission</span></div>
+      <div class="stat"><b>20%</b><span>Ecosystem &amp; rewards</span></div>
+      <div class="stat"><b>10%</b><span>Team &amp; dev (locked)</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>FAQ</h2>
+    <p class="sub">The short answers.</p>
+    <div class="faq">
+      <details>
+        <summary>What is RPO?</summary>
+        <p>RPO is the token your rigs mine. Rigs earn RPO every second, and your balance grows live in the dashboard.</p>
+      </details>
+      <details>
+        <summary>Do I need my own hardware?</summary>
+        <p>No. You buy a rig and we run it for you in the mining farm. No electricity bill, no noise, no maintenance on your side.</p>
+      </details>
+      <details>
+        <summary>How is the daily RPO calculated?</summary>
+        <p>Each rig has a fixed hashrate. Your share of daily emission follows your share of total hashrate. The numbers on this page assume an RPO price of $0.05 for the ROI estimate — the real ROI moves with the RPO price.</p>
+      </details>
+      <details>
+        <summary>Can I withdraw anytime?</summary>
+        <p>Yes. There is no lock-up and no minimum holding period. Withdraw from the dashboard whenever you want.</p>
+      </details>
+      <details>
+        <summary>Is this live yet?</summary>
+        <p>Not yet. This site is a demo: purchases and earnings are simulated. Real payments and on-chain mining start once the payment system and contracts are connected.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="warn"><b>Demo notice:</b> this is a demo website. Rig purchases and RPO earnings shown here are simulated — no real crypto changes hands until real payments and mining contracts are connected.</div>
+    <p>RPO Mining — buy a rig, earn RPO. &copy; 2026</p>
+  </div>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+  // ---- Rig catalog ----
+  var RIGS = [
+    { id: 'mini', name: 'RPO Mini', price: 19,  hashrate: 50,   dailyRPO: 12,  roi: 32, tag: '' },
+    { id: 'lite', name: 'RPO Lite', price: 49,  hashrate: 150,  dailyRPO: 36,  roi: 27, tag: '' },
+    { id: 'pro',  name: 'RPO Pro',  price: 149, hashrate: 500,  dailyRPO: 120, roi: 25, tag: 'Most popular' },
+    { id: 'max',  name: 'RPO Max',  price: 499, hashrate: 2000, dailyRPO: 480, roi: 21, tag: 'Best value' }
+  ];
+  var RPO_PRICE = 0.05; // USD, display assumption only
+
+  // ---- State (localStorage) ----
+  function loadOwned() {
+    try { return JSON.parse(localStorage.getItem('rpo_rigs') || '{}'); } catch (e) { return {}; }
+  }
+  function saveOwned(o) { localStorage.setItem('rpo_rigs', JSON.stringify(o)); }
+  function loadBalance() {
+    var b = parseFloat(localStorage.getItem('rpo_balance') || '0');
+    var last = parseInt(localStorage.getItem('rpo_last_tick') || String(Date.now()), 10);
+    return { balance: isNaN(b) ? 0 : b, last: last };
+  }
+  function saveBalance(balance) {
+    localStorage.setItem('rpo_balance', String(balance));
+    localStorage.setItem('rpo_last_tick', String(Date.now()));
+  }
+
+  var owned = loadOwned();
+  var balState = loadBalance();
+
+  // Credit earnings accrued while away
+  function totalDailyRPO() {
+    var total = 0;
+    RIGS.forEach(function (r) { total += (owned[r.id] || 0) * r.dailyRPO; });
+    return total;
+  }
+  function accrue() {
+    var now = Date.now();
+    var elapsedSec = Math.max(0, (now - balState.last) / 1000);
+    var earned = totalDailyRPO() / 86400 * elapsedSec;
+    balState.balance += earned;
+    balState.last = now;
+  }
+  accrue();
+
+  // ---- Render shop ----
+  var grid = document.getElementById('rigGrid');
+  RIGS.forEach(function (r) {
+    var card = document.createElement('div');
+    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '');
+    var usdDay = (r.dailyRPO * RPO_PRICE).toFixed(2);
+    card.innerHTML =
+      (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
+      '<h3>' + r.name + '</h3>' +
+      '<div class="price">$' + r.price + ' <small>one-time</small></div>' +
+      '<ul>' +
+      '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
+      '<li>Earns: <b>~' + r.dailyRPO + ' RPO / day</b></li>' +
+      '<li>Value: <b>~$' + usdDay + ' / day</b> <span style="font-size:.8em">(@ $0.05/RPO)</span></li>' +
+      '<li>Est. ROI: <b>~' + r.roi + ' days</b></li>' +
+      '<li>Mining: <b>24/7, hosted</b></li>' +
+      '</ul>' +
+      '<button class="btn" data-buy="' + r.id + '">Buy ' + r.name + '</button>' +
+      '<div class="owned" id="owned-' + r.id + '"></div>';
+    grid.appendChild(card);
+  });
+
+  grid.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-buy]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-buy');
+    owned[id] = (owned[id] || 0) + 1;
+    saveOwned(owned);
+    var rig = RIGS.find(function (r) { return r.id === id; });
+    renderDashboard();
+    showToast(rig.name + ' added to My Rigs. Demo purchase — no payment taken.');
+  });
+
+  // ---- Dashboard ----
+  function fmt(n, dec) { return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+
+  function renderDashboard() {
+    var count = 0, hash = 0;
+    RIGS.forEach(function (r) {
+      var c = owned[r.id] || 0;
+      count += c;
+      hash += c * r.hashrate;
+      var el = document.getElementById('owned-' + r.id);
+      if (el) el.textContent = c > 0 ? 'Owned: ' + c + (c > 1 ? ' rigs' : ' rig') : '';
+    });
+    document.getElementById('dashRigs').textContent = count;
+    document.getElementById('dashHash').innerHTML = fmt(hash, 0) + ' <small>MH/s</small>';
+
+    var list = document.getElementById('rigList');
+    list.innerHTML = '';
+    RIGS.forEach(function (r) {
+      var c = owned[r.id] || 0;
+      if (c === 0) return;
+      var li = document.createElement('li');
+      li.innerHTML = '<span>' + r.name + ' <span class="count">x' + c + '</span></span><span>' + fmt(c * r.dailyRPO, 0) + ' RPO / day</span>';
+      list.appendChild(li);
+    });
+    document.getElementById('emptyNote').style.display = count === 0 ? 'block' : 'none';
+  }
+
+  function renderBalance() {
+    document.getElementById('dashBalance').innerHTML = fmt(balState.balance, 4) + ' <small>RPO</small>';
+  }
+
+  // Live tick: balance grows every second from owned rigs
+  setInterval(function () {
+    var rate = totalDailyRPO() / 86400; // RPO per second
+    if (rate > 0) {
+      balState.balance += rate;
+      balState.last = Date.now();
+      renderBalance();
+    }
+  }, 1000);
+  // Persist balance every 10s
+  setInterval(function () { saveBalance(balState.balance); }, 10000);
+  window.addEventListener('beforeunload', function () { saveBalance(balState.balance); });
+
+  // Withdraw (demo)
+  document.getElementById('withdrawBtn').addEventListener('click', function () {
+    if (balState.balance < 0.0001) {
+      showToast('Nothing to withdraw yet — your rigs need to mine a little first.');
+      return;
+    }
+    var amount = balState.balance;
+    balState.balance = 0;
+    saveBalance(0);
+    renderBalance();
+    showToast('Demo withdrawal: ' + fmt(amount, 4) + ' RPO sent (simulated — no real crypto).');
+  });
+
+  // ---- Hero stats (simulated, gently ticking) ----
+  var heroHash = 48.2, heroMiners = 12480, heroPaid = 8412900;
+  setInterval(function () {
+    heroHash += Math.random() * 0.08;
+    if (Math.random() > 0.4) heroMiners += Math.floor(Math.random() * 3);
+    heroPaid += Math.floor(Math.random() * 14) + 2;
+    document.getElementById('statHash').textContent = heroHash.toFixed(1) + ' TH/s';
+    document.getElementById('statMiners').textContent = heroMiners.toLocaleString('en-US');
+    document.getElementById('statPaid').textContent = heroPaid.toLocaleString('en-US') + ' RPO';
+  }, 3000);
+
+  // ---- Toast ----
+  var toastTimer;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3500);
+  }
+
+  renderDashboard();
+  renderBalance();
+</script>
+</body>
+</html>
