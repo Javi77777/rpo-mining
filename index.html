@@ -334,7 +334,7 @@
   <div class="wrap">
     <div class="ref-banner" id="refBanner"></div>
     <h2>Choose your rig</h2>
-    <p class="sub">Rent a rig for 15 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain. RPO figures assume $0.05 per RPO.</p>
+    <p class="sub">Rent a rig for 15 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain.</p>
     <div class="rigs" id="rigGrid"></div>
     <p class="sub" style="margin-top:20px; font-size:.85rem;">Rentals on this page are simulated (demo). No real payment is taken.</p>
   </div>
@@ -481,7 +481,7 @@
       </details>
       <details>
         <summary>How is the daily RPO calculated?</summary>
-        <p>Each rig has a fixed hashrate. Your share of daily emission follows your share of total hashrate. The numbers on this page assume an RPO price of $0.05 for the ROI estimate — the real ROI moves with the RPO price.</p>
+        <p>Each rig has a fixed hashrate. Your share of daily emission follows your share of total hashrate. RPO has no price yet — you earn RPO by mining.</p>
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
@@ -550,7 +550,6 @@
   var PERIOD_DAYS = 15; // every rental lasts 15 days
   var FREE_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
-  var RPO_PRICE = 0.05; // USD, display assumption only
   // Holder rig: for holders of the airdrop tokens (EVM + Solana), NOT RPO holders.
   // RPO has no price yet — at the start people only know mining.
   var HOLDER_TOKENS = ['UNI', 'ARB', 'OP', 'SHIB', 'BabyDoge', 'M', 'PEPE', 'BONK', 'PENGU', 'JUP', 'PUMP', 'SAMO'];
@@ -961,8 +960,6 @@
     var card = document.createElement('div');
     card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '');
     var weekly = r.dailyRPO * PERIOD_DAYS;
-    var weeklyUsd = (weekly * RPO_PRICE).toFixed(2);
-    var profit = (weekly * RPO_PRICE - r.rent).toFixed(2);
     var isFree = r.id === 'free';
     card.innerHTML =
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
@@ -972,8 +969,8 @@
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + r.dailyRPO + ' RPO / day</b></li>' +
-      '<li>Per 15 days: <b>~' + weekly.toLocaleString() + ' RPO (~$' + weeklyUsd + ')</b></li>' +
-      '<li>' + (isFree ? 'Cost: <b>$0 — no rent, ever</b>' : 'Profit / cycle: <b>~$' + profit + '</b>') + '</li>' +
+      '<li>Per 15 days: <b>~' + weekly.toLocaleString() + ' RPO</b></li>' +
+      (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '15 days, hosted') + '</b></li>' +
       (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — connect a wallet to rent</li>' : '') +
       '</ul>' +
