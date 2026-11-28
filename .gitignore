@@ -1,0 +1,5 @@
+deployer-wallet.json
+*deployer*.json
+*wallet*.json
+*.pem
+.env
