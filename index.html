@@ -354,16 +354,16 @@
         <p>One-time tasks. 5 RPO each, claimed once.</p>
         <div id="questList">
           <div class="quest">
-            <span class="q-text"><b>Share RPO on X</b><br>Post about RPO Mining — 5 RPO</span>
-            <span id="questBtn-share-x"></span>
+            <span class="q-text"><b>Like &amp; retweet @BNBCHAIN</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-bnbchain"></span>
           </div>
           <div class="quest">
-            <span class="q-text"><b>Copy your referral link</b><br>Grab your link to share — 5 RPO</span>
-            <span id="questBtn-copy-ref"></span>
+            <span class="q-text"><b>Like &amp; retweet @binance</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-binance"></span>
           </div>
           <div class="quest">
-            <span class="q-text"><b>Check in 3 days in a row</b><br>Reach a 3-day streak — 5 RPO</span>
-            <span id="questBtn-streak-3"></span>
+            <span class="q-text"><b>Like &amp; retweet @PancakeSwap</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-pancakeswap"></span>
           </div>
         </div>
       </div>
@@ -622,20 +622,6 @@
     saveBalance(balState.balance);
     renderBalance();
   }
-  function copyText(text, onDone) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(onDone, function () {
-        var ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        document.execCommand('copy'); document.body.removeChild(ta); onDone();
-      });
-    } else {
-      var ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      document.execCommand('copy'); document.body.removeChild(ta); onDone();
-    }
-  }
-
   // Daily check-in: 1 RPO/day, 2 RPO on every 7th consecutive day
   var checkinBtn = document.getElementById('checkinBtn');
   var checkinStatus = document.getElementById('checkinStatus');
@@ -712,9 +698,9 @@
 
   // Quests: one-time, 5 RPO each
   var QUESTS = [
-    { id: 'share-x', title: 'Share RPO on X' },
-    { id: 'copy-ref', title: 'Copy your referral link' },
-    { id: 'streak-3', title: 'Check in 3 days in a row' }
+    { id: 'bnbchain', handle: '@BNBCHAIN', url: 'https://x.com/BNBCHAIN' },
+    { id: 'binance', handle: '@binance', url: 'https://x.com/binance' },
+    { id: 'pancakeswap', handle: '@PancakeSwap', url: 'https://x.com/PancakeSwap' }
   ];
   function loadQuests() {
     try { return JSON.parse(localStorage.getItem('rpo_quests') || '{}'); } catch (e) { return {}; }
@@ -731,7 +717,6 @@
   }
   function renderQuests() {
     var done = loadQuests();
-    var streak = getStreak();
     QUESTS.forEach(function (quest) {
       var slot = document.getElementById('questBtn-' + quest.id);
       if (!slot) return;
@@ -741,39 +726,17 @@
       }
       var btn = document.createElement('button');
       btn.className = 'btn btn-sm';
-      if (quest.id === 'share-x') {
-        if (localStorage.getItem('rpo_quest_shared_x') === '1') {
-          btn.textContent = 'Claim 5 RPO';
-          btn.addEventListener('click', function () { claimQuest('share-x'); });
-        } else {
-          btn.textContent = 'Share on X';
-          btn.addEventListener('click', function () {
-            localStorage.setItem('rpo_quest_shared_x', '1');
-            window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent("I'm mining RPO — rent a rig, earn RPO 24/7. Free Miner included:") + '&url=' + encodeURIComponent(refBase), '_blank', 'noopener');
-            renderQuests();
-            showToast('Thanks for sharing! Now claim your 5 RPO.');
-          });
-        }
-      } else if (quest.id === 'copy-ref') {
-        if (localStorage.getItem('rpo_quest_copied_ref') === '1') {
-          btn.textContent = 'Claim 5 RPO';
-          btn.addEventListener('click', function () { claimQuest('copy-ref'); });
-        } else {
-          btn.textContent = 'Copy link';
-          btn.addEventListener('click', function () {
-            localStorage.setItem('rpo_quest_copied_ref', '1');
-            copyText(myRefLink, function () { showToast('Referral link copied. Now claim your 5 RPO.'); });
-            renderQuests();
-          });
-        }
-      } else if (quest.id === 'streak-3') {
-        if (streak >= 3) {
-          btn.textContent = 'Claim 5 RPO';
-          btn.addEventListener('click', function () { claimQuest('streak-3'); });
-        } else {
-          btn.disabled = true;
-          btn.textContent = 'Streak ' + streak + '/3';
-        }
+      if (localStorage.getItem('rpo_quest_visited_' + quest.id) === '1') {
+        btn.textContent = 'Claim 5 RPO';
+        btn.addEventListener('click', function () { claimQuest(quest.id); });
+      } else {
+        btn.textContent = 'Open on X';
+        btn.addEventListener('click', function () {
+          localStorage.setItem('rpo_quest_visited_' + quest.id, '1');
+          window.open(quest.url, '_blank', 'noopener');
+          renderQuests();
+          showToast('Liked & retweeted? Now claim your 5 RPO.');
+        });
       }
       slot.innerHTML = '';
       slot.appendChild(btn);
