@@ -1,18 +1,18 @@
 # RPO Mining
 
-Buy a mining rig, your rig mines the RPO token for you — 24/7, no hardware on your side.
+Rent a mining rig for 7 days, your rig mines the RPO token for you — 24/7, no hardware on your side.
 
 ## What it is
 
-A new mining project (not a copy of NEB — NEB is mine-with-your-own-CPU; RPO Mining is a rig shop: you buy a rig, the farm runs it for you).
+A new mining project (not a copy of NEB — NEB is mine-with-your-own-CPU; RPO Mining is a rig shop: you rent a rig for 7 days, the farm runs it for you).
 
-- **Rigs:** RPO Mini ($19), RPO Lite ($49), RPO Pro ($149), RPO Max ($499), RPO Ultra ($999)
+- **Rigs (rent per 7 days):** RPO Mini ($1), RPO Lite ($7), RPO Pro ($25), RPO Max ($70), RPO Ultra ($180) — each rental lasts 7 days, then the rig stops mining until renewed
 - **Token:** RPO — total supply 1,000,000,000, mined emission, no presale
 - **Site:** static single page (`index.html`) — shop, live simulated dashboard, tokenomics, FAQ
 
 ## Status: DEMO
 
-Purchases and earnings on the site are **simulated**. No real payment is taken and no real crypto is mined until real payments and mining contracts are connected. Rigs are stored in the browser (localStorage).
+Rentals and earnings on the site are **simulated**. No real payment is taken and no real crypto is mined until real payments and mining contracts are connected. Rigs are stored in the browser (localStorage) with a 7-day expiry each.
 
 ## Run it locally
 
