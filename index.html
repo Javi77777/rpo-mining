@@ -271,6 +271,8 @@
       <div class="nav-actions">
         <button class="btn btn-ghost btn-sm" id="walletBtn">Connect Wallet</button>
         <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
+        <button class="btn btn-ghost btn-sm" id="solWalletBtn">Connect Solana</button>
+        <button class="btn btn-ghost btn-sm" id="solWalletDisconnectBtn" style="display:none;">Disconnect</button>
         <a class="btn btn-sm" href="#rigs">Rent a Rig</a>
       </div>
     </nav>
@@ -483,7 +485,7 @@
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
-        <p>Yes. The Free Miner costs $0, runs at 10 MH/s and earns ~2.4 RPO per day. Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+        <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns ~4.8 RPO per day. Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
       </details>
       <details>
         <summary>How does the referral program work?</summary>
@@ -522,10 +524,23 @@
 
 <div id="toast"></div>
 
+<div id="solPicker" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:100; align-items:center; justify-content:center;">
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:24px; width:min(320px, 90vw); text-align:center;">
+    <h3 style="margin-bottom:6px;">Connect Solana wallet</h3>
+    <p class="sub" style="margin-bottom:16px;">Pick a wallet. Phantom is often buggy — Solflare or MetaMask are good backups.</p>
+    <div style="display:grid; gap:10px;">
+      <button class="btn" data-sol="phantom">Phantom</button>
+      <button class="btn" data-sol="solflare">Solflare</button>
+      <button class="btn" data-sol="metamask">MetaMask</button>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="solPickerClose" style="margin-top:14px;">Cancel</button>
+  </div>
+</div>
+
 <script>
   // ---- Rig catalog ----
   var RIGS = [
-    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 10,   dailyRPO: 2.4,  tag: 'Free' },
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,   dailyRPO: 4.8,  tag: 'Free' },
     { id: 'holder', name: 'RPO Holder', rent: 2.5, hashrate: 50, dailyRPO: 12, tag: 'Holders only', holderOnly: true },
     { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 100,  dailyRPO: 24,   tag: '' },
     { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 150,  dailyRPO: 36,   tag: '' },
@@ -729,6 +744,92 @@
   }
   renderWallet();
 
+  // ---- Solana wallet connect (Phantom / Solflare / MetaMask) ----
+  var connectedSolWallet = null;
+  try { connectedSolWallet = JSON.parse(localStorage.getItem('rpo_sol_wallet') || 'null'); } catch (e) { connectedSolWallet = null; }
+  function renderSolWallet() {
+    var btn = document.getElementById('solWalletBtn');
+    var disc = document.getElementById('solWalletDisconnectBtn');
+    if (connectedSolWallet && connectedSolWallet.address) {
+      btn.textContent = connectedSolWallet.name + ' ' + shortAddr(connectedSolWallet.address);
+      disc.style.display = '';
+    } else {
+      btn.textContent = 'Connect Solana';
+      disc.style.display = 'none';
+    }
+  }
+  function setSolWallet(name, addr) {
+    connectedSolWallet = addr ? { name: name, address: addr } : null;
+    if (connectedSolWallet) localStorage.setItem('rpo_sol_wallet', JSON.stringify(connectedSolWallet));
+    else localStorage.removeItem('rpo_sol_wallet');
+    renderSolWallet();
+  }
+  function solProvider(kind) {
+    if (kind === 'phantom') return (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
+    if (kind === 'solflare') return window.solflare || null;
+    return null;
+  }
+  async function connectSol(kind) {
+    document.getElementById('solPicker').style.display = 'none';
+    if (kind === 'metamask') {
+      // MetaMask Solana via the multichain API (CAIP-25). Needs a recent MetaMask.
+      if (!window.ethereum || !window.ethereum.isMetaMask) { showToast('MetaMask not found — install it or pick Phantom / Solflare.'); return; }
+      try {
+        await window.ethereum.request({ method: 'wallet_connect', params: [{ chains: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] }] });
+        var session = await window.ethereum.request({ method: 'wallet_getSession' });
+        var scopes = (session && session.sessionScopes) || {};
+        var solScope = scopes['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] || {};
+        var accounts = solScope.accounts || [];
+        if (!accounts.length) { showToast('MetaMask Solana: no account shared. Try Phantom or Solflare.'); return; }
+        var addr = accounts[0].split(':').pop();
+        setSolWallet('MetaMask', addr);
+        showToast('Solana connected via MetaMask: ' + shortAddr(addr));
+      } catch (e) {
+        showToast('MetaMask Solana connect failed — try Phantom or Solflare.');
+      }
+      return;
+    }
+    var provider = solProvider(kind);
+    var label = kind === 'phantom' ? 'Phantom' : 'Solflare';
+    if (!provider) { showToast(label + ' not found — install it or pick another wallet.'); return; }
+    try {
+      var res = await provider.connect();
+      var addr2 = (res && res.publicKey && res.publicKey.toString()) || (provider.publicKey && provider.publicKey.toString());
+      if (!addr2) { showToast(label + ' connect returned no address.'); return; }
+      setSolWallet(label, addr2);
+      showToast('Solana connected via ' + label + ': ' + shortAddr(addr2));
+    } catch (e) {
+      showToast(label + ' connection cancelled.');
+    }
+  }
+  document.getElementById('solWalletBtn').addEventListener('click', function () {
+    if (connectedSolWallet) { showToast('Solana connected (' + connectedSolWallet.name + '): ' + connectedSolWallet.address); return; }
+    document.getElementById('solPicker').style.display = 'flex';
+  });
+  document.getElementById('solPickerClose').addEventListener('click', function () { document.getElementById('solPicker').style.display = 'none'; });
+  document.getElementById('solPicker').addEventListener('click', function (e) {
+    if (e.target.id === 'solPicker') e.target.style.display = 'none';
+    var b = e.target.closest('[data-sol]');
+    if (b) connectSol(b.getAttribute('data-sol'));
+  });
+  document.getElementById('solWalletDisconnectBtn').addEventListener('click', function () {
+    var p = connectedSolWallet && solProvider(connectedSolWallet.name.toLowerCase());
+    if (p && p.disconnect) { try { p.disconnect(); } catch (e) {} }
+    setSolWallet('', '');
+    showToast('Solana wallet disconnected.');
+  });
+  // Passive restore on load (silent, no popup)
+  if (connectedSolWallet) {
+    var rp = solProvider(connectedSolWallet.name.toLowerCase());
+    if (rp && rp.connect) {
+      rp.connect({ onlyIfTrusted: true }).then(function (res) {
+        var a = res && res.publicKey && res.publicKey.toString();
+        if (a) setSolWallet(connectedSolWallet.name, a); else renderSolWallet();
+      }).catch(function () { renderSolWallet(); });
+    } else renderSolWallet();
+  }
+  renderSolWallet();
+
   // ---- Earn RPO (check-in, quests) — rewards from the ecosystem allocation ----
   function todayStr() {
     var d = new Date();
@@ -891,7 +992,7 @@
       freeSessionUntil = Date.now() + 43200000;
       localStorage.setItem('rpo_free_until', String(freeSessionUntil));
       renderDashboard();
-      showToast('Free Miner started — mining ~2.4 RPO/day for 12 hours. Tap again in 12 hours to keep it going. Demo — simulated.');
+      showToast('Free Miner started — mining ~4.8 RPO/day for 12 hours. Tap again in 12 hours to keep it going. Demo — simulated.');
       return;
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
