@@ -362,8 +362,20 @@
             <span id="questBtn-binance"></span>
           </div>
           <div class="quest">
-            <span class="q-text"><b>Like &amp; retweet @PancakeSwap</b><br>Like + retweet their latest post — 5 RPO</span>
-            <span id="questBtn-pancakeswap"></span>
+            <span class="q-text"><b>Like &amp; retweet @base</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-base"></span>
+          </div>
+          <div class="quest">
+            <span class="q-text"><b>Like &amp; retweet @solana</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-solana"></span>
+          </div>
+          <div class="quest">
+            <span class="q-text"><b>Like &amp; retweet @ethereum</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-ethereum"></span>
+          </div>
+          <div class="quest">
+            <span class="q-text"><b>Like &amp; retweet @arbitrum</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-arbitrum"></span>
           </div>
         </div>
       </div>
@@ -700,7 +712,10 @@
   var QUESTS = [
     { id: 'bnbchain', handle: '@BNBCHAIN', url: 'https://x.com/BNBCHAIN' },
     { id: 'binance', handle: '@binance', url: 'https://x.com/binance' },
-    { id: 'pancakeswap', handle: '@PancakeSwap', url: 'https://x.com/PancakeSwap' }
+    { id: 'base', handle: '@base', url: 'https://x.com/base' },
+    { id: 'solana', handle: '@solana', url: 'https://x.com/solana' },
+    { id: 'ethereum', handle: '@ethereum', url: 'https://x.com/ethereum' },
+    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' }
   ];
   function loadQuests() {
     try { return JSON.parse(localStorage.getItem('rpo_quests') || '{}'); } catch (e) { return {}; }
