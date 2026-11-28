@@ -9,6 +9,7 @@ A new mining project (not a copy of NEB — NEB is mine-with-your-own-CPU; RPO M
 - **Rigs (rent per 15 days):** RPO Mini ($7, 100 MH/s, 24 RPO/day), RPO Lite ($9, 150 MH/s, 36 RPO/day), RPO Pro ($15, 300 MH/s, 72 RPO/day), RPO Max ($18, 400 MH/s, 96 RPO/day), RPO Ultra ($25, 600 MH/s, 144 RPO/day) — each rental lasts 15 days, then the rig stops mining until renewed. Plus a **Free Miner** ($0, 10 MH/s, ~2.4 RPO/day, 1-hour sessions — tap Start once an hour, one per user).
 - **Token:** RPO — total supply 500,000,000, mined emission, no presale
 - **Payment:** USDT on BNB Chain (BEP-20); USDC and BNB also accepted. RPO payment (10% off) once RPO lists.
+- **Referral:** 10% commission (USDT) on every rental your referrals pay; referees get 5% off their first rental. Demo tracking is localStorage-only until the backend is connected.
 - **Site:** static single page (`index.html`) — shop, live simulated dashboard, tokenomics, FAQ
 
 ## Status: DEMO

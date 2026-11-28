@@ -168,6 +168,26 @@
   summary { cursor: pointer; font-weight: 600; font-size: .98rem; }
   details p { color: var(--muted); font-size: .93rem; margin-top: 8px; }
 
+  /* Referral */
+  .ref-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px; max-width: 720px; margin: 0 auto;
+  }
+  .ref-link-row { display: flex; gap: 10px; margin: 18px 0 8px; }
+  .ref-link-row input {
+    flex: 1; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 10px 14px; font-size: .9rem; min-width: 0;
+  }
+  .ref-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0; }
+  .ref-share { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .ref-share a { font-size: .88rem; }
+  .ref-off { color: var(--green); font-size: .82rem; font-weight: 600; margin-top: 4px; }
+  .ref-banner {
+    max-width: 720px; margin: 0 auto 20px; padding: 12px 18px; text-align: center;
+    border: 1px solid rgba(52,211,153,.5); background: rgba(52,211,153,.08);
+    border-radius: 10px; color: var(--text); font-size: .92rem; display: none;
+  }
+
   footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: .88rem; text-align: center; }
   footer .warn {
     max-width: 720px; margin: 0 auto 18px; padding: 14px 18px;
@@ -207,6 +227,7 @@
         <a href="#how">How it works</a>
         <a href="#dashboard">Dashboard</a>
         <a href="#tokenomics">Tokenomics</a>
+        <a href="#referral">Referral</a>
         <a href="#faq">FAQ</a>
       </div>
       <a class="btn btn-sm" href="#rigs">Rent a Rig</a>
@@ -257,6 +278,7 @@
 
 <section id="rigs">
   <div class="wrap">
+    <div class="ref-banner" id="refBanner"></div>
     <h2>Choose your rig</h2>
     <p class="sub">Rent a rig for 15 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain. RPO figures assume $0.05 per RPO.</p>
     <div class="rigs" id="rigGrid"></div>
@@ -297,6 +319,33 @@
   </div>
 </section>
 
+<section id="referral">
+  <div class="wrap">
+    <h2>Invite friends, earn 10%</h2>
+    <p class="sub">Share your link. You earn 10% of every rental your friends pay — forever. They get 5% off their first rental.</p>
+    <div class="ref-box">
+      <div><span style="color:var(--muted); font-size:.85rem;">Your referral link</span></div>
+      <div class="ref-link-row">
+        <input id="refLink" readonly value="">
+        <button class="btn" id="copyRefBtn">Copy</button>
+      </div>
+      <div style="color:var(--muted); font-size:.88rem;">Your code: <b id="refCode" style="color:var(--text);"></b></div>
+      <div class="ref-stats">
+        <div class="dash-box"><span>Referrals</span><b id="refCount">0</b></div>
+        <div class="dash-box"><span>Earned (USDT)</span><b id="refUsdt">$0.00</b></div>
+        <div class="dash-box"><span>Earned (RPO)</span><b id="refRpo">0</b></div>
+      </div>
+      <div class="ref-share">
+        <span style="color:var(--muted); font-size:.88rem; align-self:center;">Share:</span>
+        <a class="btn btn-ghost btn-sm" id="shareX" target="_blank" rel="noopener">X</a>
+        <a class="btn btn-ghost btn-sm" id="shareTg" target="_blank" rel="noopener">Telegram</a>
+        <a class="btn btn-ghost btn-sm" id="shareWa" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <p class="dash-note" style="margin-top:16px;">Demo: referral tracking needs the backend connected — your stats here are stored in this browser only for now.</p>
+    </div>
+  </div>
+</section>
+
 <section id="faq">
   <div class="wrap">
     <h2>FAQ</h2>
@@ -317,6 +366,10 @@
       <details>
         <summary>Can I mine RPO for free?</summary>
         <p>Yes. The Free Miner costs $0, runs at 10 MH/s and earns ~2.4 RPO per day. Tap Start once an hour — each tap runs the miner for 1 hour, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+      </details>
+      <details>
+        <summary>How does the referral program work?</summary>
+        <p>Share your referral link from the Referral section. When a friend rents with your link, you earn 10% of every rental they pay, and they get 5% off their first rental. Commissions are paid in USDT.</p>
       </details>
       <details>
         <summary>How do I pay for a rental?</summary>
@@ -436,6 +489,55 @@
   }
   accrue();
 
+  // ---- Referral ----
+  function getRefCode() {
+    var c = localStorage.getItem('rpo_ref_code');
+    if (!c) {
+      c = 'RPO-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      localStorage.setItem('rpo_ref_code', c);
+    }
+    return c;
+  }
+  var myRefCode = getRefCode();
+  var refBase = location.href.split('?')[0].split('#')[0];
+  var myRefLink = refBase + '?ref=' + myRefCode;
+  var referredBy = localStorage.getItem('rpo_referred_by') || '';
+  try {
+    var q = new URLSearchParams(location.search);
+    var incoming = q.get('ref');
+    if (incoming && incoming !== myRefCode) {
+      referredBy = incoming;
+      localStorage.setItem('rpo_referred_by', incoming);
+    }
+  } catch (e) {}
+  function firstRentalDone() { return localStorage.getItem('rpo_first_rental') === '1'; }
+
+  document.getElementById('refLink').value = myRefLink;
+  document.getElementById('refCode').textContent = myRefCode;
+  document.getElementById('refCount').textContent = localStorage.getItem('rpo_ref_count') || '0';
+  document.getElementById('refUsdt').textContent = '$' + (parseFloat(localStorage.getItem('rpo_ref_usdt') || '0')).toFixed(2);
+  document.getElementById('refRpo').textContent = localStorage.getItem('rpo_ref_rpo') || '0';
+  var shareText = 'Mine RPO with me — rent a rig, earn RPO 24/7. Get 5% off your first rental:';
+  document.getElementById('shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(myRefLink);
+  document.getElementById('shareTg').href = 'https://t.me/share/url?url=' + encodeURIComponent(myRefLink) + '&text=' + encodeURIComponent(shareText);
+  document.getElementById('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + myRefLink);
+  document.getElementById('copyRefBtn').addEventListener('click', function () {
+    var input = document.getElementById('refLink');
+    function done() { showToast('Referral link copied.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(myRefLink).then(done, function () { input.select(); document.execCommand('copy'); done(); });
+    } else {
+      input.select();
+      document.execCommand('copy');
+      done();
+    }
+  });
+  if (referredBy) {
+    var rb = document.getElementById('refBanner');
+    rb.style.display = 'block';
+    rb.innerHTML = 'You were invited by <b>' + referredBy + '</b> — 5% off your first rental.';
+  }
+
   // ---- Render shop ----
   var grid = document.getElementById('rigGrid');
   RIGS.forEach(function (r) {
@@ -449,6 +551,7 @@
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
       '<h3>' + r.name + '</h3>' +
       '<div class="price">' + (isFree ? '$0 <small>forever</small>' : '$' + r.rent + ' <small>USDT / 15 days</small>') + '</div>' +
+      (referredBy && !firstRentalDone() && !isFree ? '<div class="ref-off">5% off first rental: $' + (r.rent * 0.95).toFixed(2) + ' USDT</div>' : '') +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + r.dailyRPO + ' RPO / day</b></li>' +
@@ -476,12 +579,19 @@
       showToast('Free Miner started — mining ~2.4 RPO/day for 1 hour. Tap again in 1 hour to keep it going. Demo — simulated.');
       return;
     }
+    var rig = RIGS.find(function (r) { return r.id === id; });
+    var paidMsg = '';
+    if (referredBy && !firstRentalDone()) {
+      var paid = (rig.rent * 0.95).toFixed(2);
+      localStorage.setItem('rpo_first_rental', '1');
+      paidMsg = ' Referral discount applied: 5% off — you paid $' + paid + ' USDT (demo).';
+      document.querySelectorAll('.ref-off').forEach(function (el) { el.remove(); });
+    }
     if (!owned[id]) owned[id] = [];
     owned[id].push(Date.now() + PERIOD_DAYS * 86400000);
     saveOwned(owned);
-    var rig = RIGS.find(function (r) { return r.id === id; });
     renderDashboard();
-    showToast(rig.name + ' rented for 15 days. Demo rental — no payment taken.');
+    showToast(rig.name + ' rented for 15 days. Demo rental — no payment taken.' + paidMsg);
   });
 
   // ---- Dashboard ----
