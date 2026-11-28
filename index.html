@@ -218,7 +218,7 @@
   <div class="wrap">
     <span class="demo-badge">Demo — simulated mining</span>
     <h1>Rent a rig.<br>Your rig mines <span>RPO</span> for you.</h1>
-    <p>No hardware. No setup. No noise. Pick a mining rig, rent it for 7 days, and it works for you 24/7 — RPO lands in your dashboard every second.</p>
+    <p>No hardware. No setup. No noise. Pick a mining rig, rent it for 7 days, and it works for you 24/7 — RPO lands in your dashboard every second. No budget? The Free Miner costs $0.</p>
     <div class="hero-cta">
       <a class="btn" href="#rigs">Browse Rigs</a>
       <a class="btn btn-ghost" href="#how">How it works</a>
@@ -315,6 +315,10 @@
         <p>Each rig has a fixed hashrate. Your share of daily emission follows your share of total hashrate. The numbers on this page assume an RPO price of $0.05 for the ROI estimate — the real ROI moves with the RPO price.</p>
       </details>
       <details>
+        <summary>Can I mine RPO for free?</summary>
+        <p>Yes. The Free Miner costs $0, runs at 10 MH/s and earns ~2.4 RPO per day, forever, with no expiry. One Free Miner per user. Rent a rig anytime for a bigger hashrate.</p>
+      </details>
+      <details>
         <summary>How long does a rig last?</summary>
         <p>Each rental lasts 7 days. When it expires the rig stops mining — renew it from your dashboard to keep earning. You can rent the same rig again as many times as you want.</p>
       </details>
@@ -342,6 +346,7 @@
 <script>
   // ---- Rig catalog ----
   var RIGS = [
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 10,   dailyRPO: 2.4,  tag: 'Free' },
     { id: 'mini', name: 'RPO Mini', rent: 1,   hashrate: 50,   dailyRPO: 12,   tag: '' },
     { id: 'lite', name: 'RPO Lite', rent: 7,   hashrate: 200,  dailyRPO: 48,   tag: '' },
     { id: 'pro',  name: 'RPO Pro',  rent: 25,  hashrate: 750,  dailyRPO: 180,  tag: 'Most popular' },
@@ -349,6 +354,8 @@
     { id: 'ultra', name: 'RPO Ultra', rent: 180, hashrate: 7500, dailyRPO: 1800, tag: 'Flagship' }
   ];
   var PERIOD_DAYS = 7; // every rental lasts 7 days
+  var FREE_RIG = null;
+  RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
   var RPO_PRICE = 0.05; // USD, display assumption only
 
   // ---- State (localStorage) ----
@@ -383,6 +390,7 @@
   }
 
   var owned = loadOwned();
+  var freeOwned = localStorage.getItem('rpo_free') === '1';
   var balState = loadBalance();
 
   // A rig only earns while its 7-day contract is active
@@ -392,7 +400,8 @@
   // Credit earnings accrued while away
   function totalDailyRPO() {
     var total = 0;
-    RIGS.forEach(function (r) { total += activeCount(r.id, Date.now()) * r.dailyRPO; });
+    RIGS.forEach(function (r) { if (r.id !== 'free') total += activeCount(r.id, Date.now()) * r.dailyRPO; });
+    if (freeOwned) total += FREE_RIG.dailyRPO;
     return total;
   }
   function accrue() {
@@ -412,18 +421,19 @@
     var weekly = r.dailyRPO * PERIOD_DAYS;
     var weeklyUsd = (weekly * RPO_PRICE).toFixed(2);
     var profit = (weekly * RPO_PRICE - r.rent).toFixed(2);
+    var isFree = r.id === 'free';
     card.innerHTML =
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
       '<h3>' + r.name + '</h3>' +
-      '<div class="price">$' + r.rent + ' <small>/ 7 days</small></div>' +
+      '<div class="price">' + (isFree ? '$0 <small>forever</small>' : '$' + r.rent + ' <small>/ 7 days</small>') + '</div>' +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + r.dailyRPO + ' RPO / day</b></li>' +
       '<li>Per 7 days: <b>~' + weekly.toLocaleString() + ' RPO (~$' + weeklyUsd + ')</b></li>' +
-      '<li>Profit / cycle: <b>~$' + profit + '</b></li>' +
-      '<li>Contract: <b>7 days, hosted</b></li>' +
+      '<li>' + (isFree ? 'Cost: <b>$0 — no rent, ever</b>' : 'Profit / cycle: <b>~$' + profit + '</b>') + '</li>' +
+      '<li>Contract: <b>' + (isFree ? 'Free, no expiry' : '7 days, hosted') + '</b></li>' +
       '</ul>' +
-      '<button class="btn" data-buy="' + r.id + '">Rent ' + r.name + '</button>' +
+      '<button class="btn" data-buy="' + r.id + '">' + (isFree ? 'Start Free Mining' : 'Rent ' + r.name) + '</button>' +
       '<div class="owned" id="owned-' + r.id + '"></div>';
     grid.appendChild(card);
   });
@@ -432,6 +442,14 @@
     var btn = e.target.closest('[data-buy]');
     if (!btn) return;
     var id = btn.getAttribute('data-buy');
+    if (id === 'free') {
+      if (freeOwned) { showToast('Free Miner is already running.'); return; }
+      freeOwned = true;
+      localStorage.setItem('rpo_free', '1');
+      renderDashboard();
+      showToast('Free Miner started — mining ~2.4 RPO/day, forever. Demo — simulated.');
+      return;
+    }
     if (!owned[id]) owned[id] = [];
     owned[id].push(Date.now() + PERIOD_DAYS * 86400000);
     saveOwned(owned);
@@ -447,17 +465,28 @@
     var now = Date.now();
     var count = 0, hash = 0;
     RIGS.forEach(function (r) {
+      if (r.id === 'free') {
+        var fel = document.getElementById('owned-free');
+        if (fel) fel.textContent = freeOwned ? 'Mining free ✓' : '';
+        return;
+      }
       var a = activeCount(r.id, now), e = expiredCount(r.id, now);
       count += a;
       hash += a * r.hashrate;
       var el = document.getElementById('owned-' + r.id);
       if (el) el.textContent = a > 0 ? 'Active: ' + a + (a > 1 ? ' rigs' : ' rig') + (e > 0 ? ' · ' + e + ' expired' : '') : (e > 0 ? e + ' expired — renew in dashboard' : '');
     });
+    if (freeOwned) { count += 1; hash += FREE_RIG.hashrate; }
     document.getElementById('dashRigs').textContent = count;
     document.getElementById('dashHash').innerHTML = fmt(hash, 0) + ' <small>MH/s</small>';
 
     var list = document.getElementById('rigList');
     list.innerHTML = '';
+    if (freeOwned) {
+      var fli = document.createElement('li');
+      fli.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>no expiry · ' + FREE_RIG.dailyRPO + ' RPO / day</span>';
+      list.appendChild(fli);
+    }
     RIGS.forEach(function (r) {
       (owned[r.id] || []).forEach(function (exp) {
         var li = document.createElement('li');
