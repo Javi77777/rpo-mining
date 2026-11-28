@@ -513,7 +513,7 @@
   // ---- Rig catalog ----
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 10,   dailyRPO: 2.4,  tag: 'Free' },
-    { id: 'holder', name: 'RPO Holder', rent: 30, hashrate: 800, dailyRPO: 192, tag: 'Holders only', holderOnly: true, minHold: 1000 },
+    { id: 'holder', name: 'RPO Holder', rent: 2.5, hashrate: 50, dailyRPO: 12, tag: 'Holders only', holderOnly: true },
     { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 100,  dailyRPO: 24,   tag: '' },
     { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 150,  dailyRPO: 36,   tag: '' },
     { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 300,  dailyRPO: 72,   tag: 'Most popular' },
@@ -523,6 +523,8 @@
   var FREE_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
   var RPO_PRICE = 0.05; // USD, display assumption only
+  var HOLDER_MIN_USD = 5; // min hold to rent the Holder rig, in USD — token count = 5 / current RPO price
+  function holderMinTokens() { return Math.ceil(HOLDER_MIN_USD / RPO_PRICE); }
 
   // ---- State (localStorage) ----
   // owned = { rigId: [expiresAt, ...] } — one entry per 15-day rental
@@ -857,7 +859,7 @@
       '<li>Per 15 days: <b>~' + weekly.toLocaleString() + ' RPO (~$' + weeklyUsd + ')</b></li>' +
       '<li>' + (isFree ? 'Cost: <b>$0 — no rent, ever</b>' : 'Profit / cycle: <b>~$' + profit + '</b>') + '</li>' +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '15 days, hosted') + '</b></li>' +
-      (r.holderOnly ? '<li>Requires: <b>hold ' + r.minHold.toLocaleString() + '+ RPO</b></li>' : '') +
+      (r.holderOnly ? '<li>Requires: <b>hold ' + holderMinTokens().toLocaleString() + '+ RPO</b></li>' : '') +
       '</ul>' +
       '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>' +
       '<div class="owned" id="owned-' + r.id + '"></div>';
@@ -880,8 +882,8 @@
       return;
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
-    if (rig.holderOnly && balState.balance < rig.minHold) {
-      showToast('Holders only — you need ' + rig.minHold.toLocaleString() + '+ RPO in your balance to rent ' + rig.name + '. Your balance: ' + fmt(balState.balance, 1) + ' RPO.');
+    if (rig.holderOnly && balState.balance < holderMinTokens()) {
+      showToast('Holders only — you need ' + holderMinTokens().toLocaleString() + '+ RPO in your balance to rent ' + rig.name + '. Your balance: ' + fmt(balState.balance, 1) + ' RPO.');
       return;
     }
     var paidMsg = '';
@@ -955,8 +957,8 @@
     if (!btn) return;
     var id = btn.getAttribute('data-renew');
     var rig = RIGS.find(function (r) { return r.id === id; });
-    if (rig.holderOnly && balState.balance < rig.minHold) {
-      showToast('Holders only — you need ' + rig.minHold.toLocaleString() + '+ RPO in your balance to renew ' + rig.name + '. Your balance: ' + fmt(balState.balance, 1) + ' RPO.');
+    if (rig.holderOnly && balState.balance < holderMinTokens()) {
+      showToast('Holders only — you need ' + holderMinTokens().toLocaleString() + '+ RPO in your balance to renew ' + rig.name + '. Your balance: ' + fmt(balState.balance, 1) + ' RPO.');
       return;
     }
     var arr = owned[id] || [];

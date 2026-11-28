@@ -6,7 +6,7 @@ Rent a mining rig for 15 days, your rig mines the RPO token for you — 24/7, no
 
 A new mining project (not a copy of NEB — NEB is mine-with-your-own-CPU; RPO Mining is a rig shop: you rent a rig for 15 days, the farm runs it for you).
 
-- **Rigs (rent per 15 days):** RPO Holder ($30, 800 MH/s, 192 RPO/day — holders only, requires holding 1,000+ RPO), RPO Mini ($5, 100 MH/s, 24 RPO/day), RPO Lite ($9, 150 MH/s, 36 RPO/day), RPO Pro ($15, 300 MH/s, 72 RPO/day), RPO Max ($18, 400 MH/s, 96 RPO/day) — each rental lasts 15 days, then the rig stops mining until renewed. Plus a **Free Miner** ($0, 10 MH/s, ~2.4 RPO/day, 12-hour sessions — tap Start once every 12 hours, one per user).
+- **Rigs (rent per 15 days):** RPO Holder ($2.5, 50 MH/s, 12 RPO/day — holders only; min hold = $5 worth of RPO at the current price, i.e. 100 RPO at the $0.05 display price — the site shows only the token count, never the $5), RPO Mini ($5, 100 MH/s, 24 RPO/day), RPO Lite ($9, 150 MH/s, 36 RPO/day), RPO Pro ($15, 300 MH/s, 72 RPO/day), RPO Max ($18, 400 MH/s, 96 RPO/day) — each rental lasts 15 days, then the rig stops mining until renewed. Plus a **Free Miner** ($0, 10 MH/s, ~2.4 RPO/day, 12-hour sessions — tap Start once every 12 hours, one per user).
 - **Token:** RPO — total supply 500,000,000: mining 10,000,000 (2%), reserve 340,000,000 (68%, top-up later), ecosystem 100,000,000 (20%), team 50,000,000 (10%, locked), no presale
 - **Payment:** USDT on BNB Chain (BEP-20) only. RPO payment (10% off) once RPO lists.
 - **Referral:** 10% commission (USDT) on every rental your referrals pay; referees get 5% off their first rental. Demo tracking is localStorage-only until the backend is connected.
