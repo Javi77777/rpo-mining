@@ -187,7 +187,7 @@
   }
 
   /* Earn RPO */
-  .earn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .earn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .earn-card {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 26px 22px;
@@ -202,7 +202,6 @@
   .earn-card .btn { align-self: flex-start; }
   .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
   .btn[disabled]:hover { background: var(--amber); transform: none; }
-  .spin-num { font-size: 3rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; color: var(--amber); text-align: center; margin: 10px 0 4px; min-height: 1.2em; }
   .quest { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); font-size: .93rem; }
   .quest:last-child { border-bottom: none; }
   .quest .q-text { color: var(--muted); }
@@ -349,7 +348,7 @@
 <section id="earn">
   <div class="wrap">
     <h2>Earn RPO — free, every day</h2>
-    <p class="sub">No rig needed. Check in, spin, finish quests — rewards are paid from the ecosystem allocation (100,000,000 RPO, 20% of supply), not from mining emission.</p>
+    <p class="sub">No rig needed. Check in, finish quests — rewards are paid from the ecosystem allocation (100,000,000 RPO, 20% of supply), not from mining emission.</p>
     <div class="earn-grid">
       <div class="earn-card">
         <h3>Daily check-in</h3>
@@ -357,13 +356,6 @@
         <div class="earn-reward">+1 <small>RPO / day</small></div>
         <div class="earn-status" id="checkinStatus">Streak: <b id="checkinStreak">0</b> days</div>
         <button class="btn" id="checkinBtn">Check in</button>
-      </div>
-      <div class="earn-card">
-        <h3>Lucky spin</h3>
-        <p>One free spin a day. Small prizes are common, big ones are rare — 10 RPO is the jackpot.</p>
-        <div class="spin-num" id="spinNum">?</div>
-        <div class="earn-status" id="spinStatus">1 free spin left today</div>
-        <button class="btn" id="spinBtn">Spin for free</button>
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
@@ -414,7 +406,7 @@
         <p class="dash-note" style="margin-top:14px;">Demo: submissions are stored in this browser; real verification needs the backend.</p>
       </div>
     </div>
-    <p class="sub" style="margin-top:20px; font-size:.85rem;">Demo: check-ins, spins and quests are stored in this browser only for now.</p>
+    <p class="sub" style="margin-top:20px; font-size:.85rem;">Demo: check-ins and quests are stored in this browser only for now.</p>
   </div>
 </section>
 
@@ -485,8 +477,8 @@
         <p>Share your referral link from the Referral section. When a friend rents with your link, you earn 10% of every rental they pay, and they get 5% off their first rental. Commissions are paid in USDT.</p>
       </details>
       <details>
-        <summary>Where do check-in, spin and quest rewards come from?</summary>
-        <p>From the ecosystem allocation — 100,000,000 RPO (20% of total supply), set aside for rewards and growth. Check-in, spin and quest rewards never touch mining emission, so rig earnings stay the same.</p>
+        <summary>Where do check-in and quest rewards come from?</summary>
+        <p>From the ecosystem allocation — 100,000,000 RPO (20% of total supply), set aside for rewards and growth. Check-in and quest rewards never touch mining emission, so rig earnings stay the same.</p>
       </details>
       <details>
         <summary>How do I pay for a rental?</summary>
@@ -722,7 +714,7 @@
   }
   renderWallet();
 
-  // ---- Earn RPO (check-in, spin, quests) — rewards from the ecosystem allocation ----
+  // ---- Earn RPO (check-in, quests) — rewards from the ecosystem allocation ----
   function todayStr() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -768,49 +760,6 @@
     showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO claimed.' : 'Checked in! +' + reward + ' RPO. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
   });
   renderCheckin();
-
-  // Lucky spin: 1 free spin/day, weighted prizes (60% 1–2, 30% 3–5, 9% 6–9, 1% 10)
-  var spinBtn = document.getElementById('spinBtn');
-  var spinNum = document.getElementById('spinNum');
-  var spinStatus = document.getElementById('spinStatus');
-  function rollPrize() {
-    var r = Math.random();
-    if (r < 0.60) return 1 + Math.floor(Math.random() * 2);
-    if (r < 0.90) return 3 + Math.floor(Math.random() * 3);
-    if (r < 0.99) return 6 + Math.floor(Math.random() * 4);
-    return 10;
-  }
-  function renderSpin() {
-    if (localStorage.getItem('rpo_spin_last') === todayStr()) {
-      spinBtn.disabled = true;
-      spinBtn.textContent = 'Spun ✓';
-      spinStatus.textContent = 'Come back tomorrow for your next free spin';
-    } else {
-      spinBtn.disabled = false;
-      spinBtn.textContent = 'Spin for free';
-      spinStatus.textContent = '1 free spin left today';
-    }
-  }
-  spinBtn.addEventListener('click', function () {
-    if (!requireWallet()) return;
-    if (localStorage.getItem('rpo_spin_last') === todayStr()) return;
-    var prize = rollPrize();
-    spinBtn.disabled = true;
-    var ticks = 0;
-    var iv = setInterval(function () {
-      spinNum.textContent = 1 + Math.floor(Math.random() * 10);
-      ticks++;
-      if (ticks >= 14) {
-        clearInterval(iv);
-        spinNum.textContent = prize;
-        localStorage.setItem('rpo_spin_last', todayStr());
-        creditRPO(prize);
-        renderSpin();
-        showToast('You won +' + prize + ' RPO!');
-      }
-    }, 70);
-  });
-  renderSpin();
 
   // Quests: one-time, 1 RPO each
   var QUESTS = [
