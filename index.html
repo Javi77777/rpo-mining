@@ -377,6 +377,10 @@
             <span class="q-text"><b>Like &amp; retweet @arbitrum</b><br>Like + retweet their latest post — 5 RPO</span>
             <span id="questBtn-arbitrum"></span>
           </div>
+          <div class="quest">
+            <span class="q-text"><b>Like &amp; retweet @Optimism</b><br>Like + retweet their latest post — 5 RPO</span>
+            <span id="questBtn-optimism"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -715,7 +719,8 @@
     { id: 'base', handle: '@base', url: 'https://x.com/base' },
     { id: 'solana', handle: '@solana', url: 'https://x.com/solana' },
     { id: 'ethereum', handle: '@ethereum', url: 'https://x.com/ethereum' },
-    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' }
+    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' },
+    { id: 'optimism', handle: '@Optimism', url: 'https://x.com/Optimism' }
   ];
   function loadQuests() {
     try { return JSON.parse(localStorage.getItem('rpo_quests') || '{}'); } catch (e) { return {}; }
