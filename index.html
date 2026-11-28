@@ -744,8 +744,8 @@
     renderWallet();
   }
   function requireWallet() {
-    if (!connectedWallet) {
-      showToast('Connect your wallet first.');
+    if (!connectedWallet && !connectedSolWallet) {
+      showToast('Connect your wallet first (EVM or Solana).');
       return false;
     }
     return true;
