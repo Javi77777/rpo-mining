@@ -111,7 +111,7 @@
   .step p { color: var(--muted); font-size: .94rem; }
 
   /* Rig shop */
-  .rigs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .rigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
   .rig {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 24px 20px;
@@ -341,7 +341,8 @@
     { id: 'mini', name: 'RPO Mini', price: 19,  hashrate: 50,   dailyRPO: 12,  roi: 32, tag: '' },
     { id: 'lite', name: 'RPO Lite', price: 49,  hashrate: 150,  dailyRPO: 36,  roi: 27, tag: '' },
     { id: 'pro',  name: 'RPO Pro',  price: 149, hashrate: 500,  dailyRPO: 120, roi: 25, tag: 'Most popular' },
-    { id: 'max',  name: 'RPO Max',  price: 499, hashrate: 2000, dailyRPO: 480, roi: 21, tag: 'Best value' }
+    { id: 'max',  name: 'RPO Max',  price: 499, hashrate: 2000, dailyRPO: 480, roi: 21, tag: 'Best value' },
+    { id: 'ultra', name: 'RPO Ultra', price: 999, hashrate: 5000, dailyRPO: 1200, roi: 17, tag: 'Flagship' }
   ];
   var RPO_PRICE = 0.05; // USD, display assumption only
 

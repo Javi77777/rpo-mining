@@ -6,7 +6,7 @@ Buy a mining rig, your rig mines the RPO token for you — 24/7, no hardware on 
 
 A new mining project (not a copy of NEB — NEB is mine-with-your-own-CPU; RPO Mining is a rig shop: you buy a rig, the farm runs it for you).
 
-- **Rigs:** RPO Mini ($19), RPO Lite ($49), RPO Pro ($149), RPO Max ($499)
+- **Rigs:** RPO Mini ($19), RPO Lite ($49), RPO Pro ($149), RPO Max ($499), RPO Ultra ($999)
 - **Token:** RPO — total supply 1,000,000,000, mined emission, no presale
 - **Site:** static single page (`index.html`) — shop, live simulated dashboard, tokenomics, FAQ
 
