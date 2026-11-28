@@ -258,7 +258,7 @@
 <section id="rigs">
   <div class="wrap">
     <h2>Choose your rig</h2>
-    <p class="sub">Rent a rig for 15 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. RPO figures assume $0.05 per RPO.</p>
+    <p class="sub">Rent a rig for 15 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain. RPO figures assume $0.05 per RPO.</p>
     <div class="rigs" id="rigGrid"></div>
     <p class="sub" style="margin-top:20px; font-size:.85rem;">Rentals on this page are simulated (demo). No real payment is taken.</p>
   </div>
@@ -316,7 +316,11 @@
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
-        <p>Yes. The Free Miner costs $0, runs at 10 MH/s and earns ~2.4 RPO per day, forever, with no expiry. One Free Miner per user. Rent a rig anytime for a bigger hashrate.</p>
+        <p>Yes. The Free Miner costs $0, runs at 10 MH/s and earns ~2.4 RPO per day. Tap Start once an hour — each tap runs the miner for 1 hour, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+      </details>
+      <details>
+        <summary>How do I pay for a rental?</summary>
+        <p>Rentals are paid in USDT on BNB Chain (BEP-20) — gas costs just a few cents and almost every crypto wallet holds USDT. USDC and BNB are accepted too. Once RPO lists, paying with RPO gets 10% off.</p>
       </details>
       <details>
         <summary>How long does a rig last?</summary>
@@ -390,7 +394,20 @@
   }
 
   var owned = loadOwned();
-  var freeOwned = localStorage.getItem('rpo_free') === '1';
+  // Free miner: 1-hour sessions — each tap starts 1 hour of mining, then it stops until tapped again
+  var freeSessionUntil = parseInt(localStorage.getItem('rpo_free_until') || '0', 10) || 0;
+  if (!freeSessionUntil && localStorage.getItem('rpo_free') === '1') {
+    // migrate old always-on free miner: grant one fresh 1-hour session
+    freeSessionUntil = Date.now() + 3600000;
+    localStorage.setItem('rpo_free_until', String(freeSessionUntil));
+  }
+  function freeSessionActive() { return freeSessionUntil > Date.now(); }
+  function freeLeftText() {
+    var ms = Math.max(0, freeSessionUntil - Date.now());
+    var m = Math.floor(ms / 60000);
+    var s = Math.floor((ms % 60000) / 1000);
+    return m > 0 ? m + 'm ' + s + 's' : s + 's';
+  }
   var balState = loadBalance();
 
   // A rig only earns while its 15-day contract is active
@@ -398,16 +415,22 @@
   function expiredCount(id, now) { return (owned[id] || []).filter(function (exp) { return exp <= now; }).length; }
 
   // Credit earnings accrued while away
-  function totalDailyRPO() {
+  function rentedDailyRPO() {
     var total = 0;
     RIGS.forEach(function (r) { if (r.id !== 'free') total += activeCount(r.id, Date.now()) * r.dailyRPO; });
-    if (freeOwned) total += FREE_RIG.dailyRPO;
     return total;
+  }
+  function totalDailyRPO() {
+    return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0);
   }
   function accrue() {
     var now = Date.now();
     var elapsedSec = Math.max(0, (now - balState.last) / 1000);
-    var earned = totalDailyRPO() / 86400 * elapsedSec;
+    var earned = rentedDailyRPO() / 86400 * elapsedSec;
+    // Free miner only earns inside its 1-hour session
+    var sessStart = freeSessionUntil - 3600000;
+    var freeSec = Math.max(0, (Math.min(now, freeSessionUntil) - Math.max(balState.last, sessStart)) / 1000);
+    earned += FREE_RIG.dailyRPO / 86400 * freeSec;
     balState.balance += earned;
     balState.last = now;
   }
@@ -425,15 +448,15 @@
     card.innerHTML =
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
       '<h3>' + r.name + '</h3>' +
-      '<div class="price">' + (isFree ? '$0 <small>forever</small>' : '$' + r.rent + ' <small>/ 15 days</small>') + '</div>' +
+      '<div class="price">' + (isFree ? '$0 <small>forever</small>' : '$' + r.rent + ' <small>USDT / 15 days</small>') + '</div>' +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + r.dailyRPO + ' RPO / day</b></li>' +
       '<li>Per 15 days: <b>~' + weekly.toLocaleString() + ' RPO (~$' + weeklyUsd + ')</b></li>' +
       '<li>' + (isFree ? 'Cost: <b>$0 — no rent, ever</b>' : 'Profit / cycle: <b>~$' + profit + '</b>') + '</li>' +
-      '<li>Contract: <b>' + (isFree ? 'Free, no expiry' : '15 days, hosted') + '</b></li>' +
+      '<li>Contract: <b>' + (isFree ? 'Free, 1h sessions (tap hourly)' : '15 days, hosted') + '</b></li>' +
       '</ul>' +
-      '<button class="btn" data-buy="' + r.id + '">' + (isFree ? 'Start Free Mining' : 'Rent ' + r.name) + '</button>' +
+      '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>' +
       '<div class="owned" id="owned-' + r.id + '"></div>';
     grid.appendChild(card);
   });
@@ -443,11 +466,14 @@
     if (!btn) return;
     var id = btn.getAttribute('data-buy');
     if (id === 'free') {
-      if (freeOwned) { showToast('Free Miner is already running.'); return; }
-      freeOwned = true;
-      localStorage.setItem('rpo_free', '1');
+      if (freeSessionActive()) {
+        showToast('Free Miner is already running — ' + freeLeftText() + ' left. Tap again when it stops.');
+        return;
+      }
+      freeSessionUntil = Date.now() + 3600000;
+      localStorage.setItem('rpo_free_until', String(freeSessionUntil));
       renderDashboard();
-      showToast('Free Miner started — mining ~2.4 RPO/day, forever. Demo — simulated.');
+      showToast('Free Miner started — mining ~2.4 RPO/day for 1 hour. Tap again in 1 hour to keep it going. Demo — simulated.');
       return;
     }
     if (!owned[id]) owned[id] = [];
@@ -467,7 +493,7 @@
     RIGS.forEach(function (r) {
       if (r.id === 'free') {
         var fel = document.getElementById('owned-free');
-        if (fel) fel.textContent = freeOwned ? 'Mining free ✓' : '';
+        if (fel) fel.textContent = freeSessionActive() ? 'Running — ' + freeLeftText() + ' left (tap hourly)' : (freeSessionUntil > 0 ? 'Paused — tap Resume to restart' : '');
         return;
       }
       var a = activeCount(r.id, now), e = expiredCount(r.id, now);
@@ -476,15 +502,20 @@
       var el = document.getElementById('owned-' + r.id);
       if (el) el.textContent = a > 0 ? 'Active: ' + a + (a > 1 ? ' rigs' : ' rig') + (e > 0 ? ' · ' + e + ' expired' : '') : (e > 0 ? e + ' expired — renew in dashboard' : '');
     });
-    if (freeOwned) { count += 1; hash += FREE_RIG.hashrate; }
+    if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
     document.getElementById('dashRigs').textContent = count;
     document.getElementById('dashHash').innerHTML = fmt(hash, 0) + ' <small>MH/s</small>';
 
     var list = document.getElementById('rigList');
     list.innerHTML = '';
-    if (freeOwned) {
+    if (freeSessionUntil > 0) {
       var fli = document.createElement('li');
-      fli.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>no expiry · ' + FREE_RIG.dailyRPO + ' RPO / day</span>';
+      fli.id = 'freeRow';
+      if (freeSessionActive()) {
+        fli.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftText() + ' left · ' + FREE_RIG.dailyRPO + ' RPO / day</span>';
+      } else {
+        fli.innerHTML = '<span>RPO Free <span class="count">paused</span></span><span>tap Start Free Mining to resume</span>';
+      }
       list.appendChild(fli);
     }
     RIGS.forEach(function (r) {
@@ -524,6 +555,22 @@
     document.getElementById('dashBalance').innerHTML = fmt(balState.balance, 4) + ' <small>RPO</small>';
   }
 
+  // Free-miner countdown + button state, refreshed every second
+  function refreshFreeUI() {
+    var fb = document.querySelector('[data-buy="free"]');
+    var fel = document.getElementById('owned-free');
+    var fr = document.getElementById('freeRow');
+    if (freeSessionActive()) {
+      if (fel) fel.textContent = 'Running — ' + freeLeftText() + ' left (tap hourly)';
+      if (fb) { fb.disabled = true; fb.textContent = 'Mining…'; }
+      if (fr) fr.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftText() + ' left · ' + FREE_RIG.dailyRPO + ' RPO / day</span>';
+    } else {
+      if (fb) { fb.disabled = false; fb.textContent = freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining'; }
+      if (fel && freeSessionUntil > 0) fel.textContent = 'Paused — tap Resume to restart';
+      if (fr && freeSessionUntil > 0) fr.innerHTML = '<span>RPO Free <span class="count">paused</span></span><span>tap Start Free Mining to resume</span>';
+    }
+  }
+
   // Live tick: balance grows every second from owned rigs
   setInterval(function () {
     var rate = totalDailyRPO() / 86400; // RPO per second
@@ -532,6 +579,7 @@
       balState.last = Date.now();
       renderBalance();
     }
+    refreshFreeUI();
   }, 1000);
   // Persist balance every 10s
   setInterval(function () { saveBalance(balState.balance); }, 10000);
