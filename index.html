@@ -470,7 +470,7 @@
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
-        <p>Yes. The Free Miner costs $0, runs at 10 MH/s and earns ~2.4 RPO per day. Tap Start once an hour — each tap runs the miner for 1 hour, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+        <p>Yes. The Free Miner costs $0, runs at 10 MH/s and earns ~2.4 RPO per day. Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
       </details>
       <details>
         <summary>How does the referral program work?</summary>
@@ -556,11 +556,11 @@
   }
 
   var owned = loadOwned();
-  // Free miner: 1-hour sessions — each tap starts 1 hour of mining, then it stops until tapped again
+  // Free miner: 12-hour sessions — each tap starts 12 hours of mining, then it stops until tapped again
   var freeSessionUntil = parseInt(localStorage.getItem('rpo_free_until') || '0', 10) || 0;
   if (!freeSessionUntil && localStorage.getItem('rpo_free') === '1') {
-    // migrate old always-on free miner: grant one fresh 1-hour session
-    freeSessionUntil = Date.now() + 3600000;
+    // migrate old always-on free miner: grant one fresh 12-hour session
+    freeSessionUntil = Date.now() + 43200000;
     localStorage.setItem('rpo_free_until', String(freeSessionUntil));
   }
   function freeSessionActive() { return freeSessionUntil > Date.now(); }
@@ -589,8 +589,8 @@
     var now = Date.now();
     var elapsedSec = Math.max(0, (now - balState.last) / 1000);
     var earned = rentedDailyRPO() / 86400 * elapsedSec;
-    // Free miner only earns inside its 1-hour session
-    var sessStart = freeSessionUntil - 3600000;
+    // Free miner only earns inside its 12-hour session
+    var sessStart = freeSessionUntil - 43200000;
     var freeSec = Math.max(0, (Math.min(now, freeSessionUntil) - Math.max(balState.last, sessStart)) / 1000);
     earned += FREE_RIG.dailyRPO / 86400 * freeSec;
     balState.balance += earned;
@@ -856,7 +856,7 @@
       '<li>Earns: <b>~' + r.dailyRPO + ' RPO / day</b></li>' +
       '<li>Per 15 days: <b>~' + weekly.toLocaleString() + ' RPO (~$' + weeklyUsd + ')</b></li>' +
       '<li>' + (isFree ? 'Cost: <b>$0 — no rent, ever</b>' : 'Profit / cycle: <b>~$' + profit + '</b>') + '</li>' +
-      '<li>Contract: <b>' + (isFree ? 'Free, 1h sessions (tap hourly)' : '15 days, hosted') + '</b></li>' +
+      '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '15 days, hosted') + '</b></li>' +
       '</ul>' +
       '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>' +
       '<div class="owned" id="owned-' + r.id + '"></div>';
@@ -872,10 +872,10 @@
         showToast('Free Miner is already running — ' + freeLeftText() + ' left. Tap again when it stops.');
         return;
       }
-      freeSessionUntil = Date.now() + 3600000;
+      freeSessionUntil = Date.now() + 43200000;
       localStorage.setItem('rpo_free_until', String(freeSessionUntil));
       renderDashboard();
-      showToast('Free Miner started — mining ~2.4 RPO/day for 1 hour. Tap again in 1 hour to keep it going. Demo — simulated.');
+      showToast('Free Miner started — mining ~2.4 RPO/day for 12 hours. Tap again in 12 hours to keep it going. Demo — simulated.');
       return;
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
@@ -902,7 +902,7 @@
     RIGS.forEach(function (r) {
       if (r.id === 'free') {
         var fel = document.getElementById('owned-free');
-        if (fel) fel.textContent = freeSessionActive() ? 'Running — ' + freeLeftText() + ' left (tap hourly)' : (freeSessionUntil > 0 ? 'Paused — tap Resume to restart' : '');
+        if (fel) fel.textContent = freeSessionActive() ? 'Running — ' + freeLeftText() + ' left (tap every 12h)' : (freeSessionUntil > 0 ? 'Paused — tap Resume to restart' : '');
         return;
       }
       var a = activeCount(r.id, now), e = expiredCount(r.id, now);
@@ -970,7 +970,7 @@
     var fel = document.getElementById('owned-free');
     var fr = document.getElementById('freeRow');
     if (freeSessionActive()) {
-      if (fel) fel.textContent = 'Running — ' + freeLeftText() + ' left (tap hourly)';
+      if (fel) fel.textContent = 'Running — ' + freeLeftText() + ' left (tap every 12h)';
       if (fb) { fb.disabled = true; fb.textContent = 'Mining…'; }
       if (fr) fr.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftText() + ' left · ' + FREE_RIG.dailyRPO + ' RPO / day</span>';
     } else {
