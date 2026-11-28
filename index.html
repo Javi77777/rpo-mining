@@ -551,8 +551,10 @@
   var FREE_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
   var RPO_PRICE = 0.05; // USD, display assumption only
-  var HOLDER_MIN_USD = 1; // min hold to rent the Holder rig, in USD — token count = 1 / current RPO price
-  function holderMinTokens() { return Math.ceil(HOLDER_MIN_USD / RPO_PRICE); }
+  // Holder rig: for holders of the airdrop tokens (EVM + Solana), NOT RPO holders.
+  // RPO has no price yet — at the start people only know mining.
+  var HOLDER_TOKENS = ['UNI', 'ARB', 'OP', 'SHIB', 'BabyDoge', 'M', 'PEPE', 'BONK', 'PENGU', 'JUP', 'PUMP', 'SAMO'];
+  function holderWalletConnected() { return !!(connectedWallet || connectedSolWallet); }
 
   // ---- State (localStorage) ----
   // owned = { rigId: [expiresAt, ...] } — one entry per 15-day rental
@@ -973,7 +975,7 @@
       '<li>Per 15 days: <b>~' + weekly.toLocaleString() + ' RPO (~$' + weeklyUsd + ')</b></li>' +
       '<li>' + (isFree ? 'Cost: <b>$0 — no rent, ever</b>' : 'Profit / cycle: <b>~$' + profit + '</b>') + '</li>' +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '15 days, hosted') + '</b></li>' +
-      (r.holderOnly ? '<li>Requires: <b>hold ' + holderMinTokens().toLocaleString() + '+ RPO</b></li>' : '') +
+      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — connect a wallet to rent</li>' : '') +
       '</ul>' +
       '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>' +
       '<div class="owned" id="owned-' + r.id + '"></div>';
@@ -996,8 +998,8 @@
       return;
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
-    if (rig.holderOnly && balState.balance < holderMinTokens()) {
-      showToast('Holders only — you need ' + holderMinTokens().toLocaleString() + '+ RPO in your balance to rent ' + rig.name + '. Your balance: ' + fmt(balState.balance, 1) + ' RPO.');
+    if (rig.holderOnly && !holderWalletConnected()) {
+      showToast('Holders only — connect your wallet (EVM or Solana) to rent ' + rig.name + '. For holders of ' + HOLDER_TOKENS.join(', ') + '. Demo — on-chain check comes later.');
       return;
     }
     var paidMsg = '';
@@ -1071,8 +1073,8 @@
     if (!btn) return;
     var id = btn.getAttribute('data-renew');
     var rig = RIGS.find(function (r) { return r.id === id; });
-    if (rig.holderOnly && balState.balance < holderMinTokens()) {
-      showToast('Holders only — you need ' + holderMinTokens().toLocaleString() + '+ RPO in your balance to renew ' + rig.name + '. Your balance: ' + fmt(balState.balance, 1) + ' RPO.');
+    if (rig.holderOnly && !holderWalletConnected()) {
+      showToast('Holders only — connect your wallet (EVM or Solana) to renew ' + rig.name + '.');
       return;
     }
     var arr = owned[id] || [];
