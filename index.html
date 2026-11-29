@@ -415,7 +415,7 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Like &amp; quote-retweet a big network's post, then submit your X name + quote link. 1 RPO each, once per quest. Connect your wallet first to claim.</p>
+        <p>Post about RPO on X and tag the network, then submit your X name + post link. 1 RPO each, once per quest. Connect your wallet first to claim.</p>
         <div class="quote-box">
           <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
           <div class="quote-text">RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #REPO #RPO $REPO</div>
@@ -424,7 +424,7 @@
         <div id="questList">
           <div class="quest-form" data-quest="bnbchain">
             <div class="quest-head">
-              <span class="q-text"><b>Like &amp; quote-retweet @BNBCHAIN</b></span>
+              <span class="q-text"><b>Post on X, tag @BNBCHAIN</b></span>
               <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/BNBCHAIN">Quote on X</button>
             </div>
             <div class="quest-inputs">
@@ -436,7 +436,7 @@
           </div>
           <div class="quest-form" data-quest="binance">
             <div class="quest-head">
-              <span class="q-text"><b>Like &amp; quote-retweet @binance</b></span>
+              <span class="q-text"><b>Post on X, tag @binance</b></span>
               <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/binance">Quote on X</button>
             </div>
             <div class="quest-inputs">
@@ -448,7 +448,7 @@
           </div>
           <div class="quest-form" data-quest="arbitrum">
             <div class="quest-head">
-              <span class="q-text"><b>Like &amp; quote-retweet @arbitrum</b></span>
+              <span class="q-text"><b>Post on X, tag @arbitrum</b></span>
               <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/arbitrum">Quote on X</button>
             </div>
             <div class="quest-inputs">
@@ -1095,14 +1095,16 @@
   document.getElementById('copyQuoteBtn').addEventListener('click', function () {
     copyText(QUOTE_TEXT, function () { showToast('Quote text copied.'); });
   });
-  // Quote on X: copy the quote text, then open the network's X profile.
-  // User quotes a post, pastes (Ctrl+V), posts, then submits the link in the task.
+  // Quote on X: open the X composer with the quote text pre-filled (tags the network).
+  // User just hits Post, then submits the link in the task.
   document.getElementById('questList').addEventListener('click', function (e) {
     var qbtn = e.target.closest('[data-quote-x]');
     if (qbtn) {
-      var url = qbtn.getAttribute('data-quote-x');
-      copyText(QUOTE_TEXT, function () { showToast('Quote text copied — paste it in your quote on X, then submit the link here.'); });
-      window.open(url, '_blank', 'noopener');
+      var profileUrl = qbtn.getAttribute('data-quote-x');
+      var handle = profileUrl.replace(/.*\//, '');
+      var text = QUOTE_TEXT + ' @' + handle;
+      window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
+      showToast('X composer opened with the text — hit Post, then submit the link here.');
       return;
     }
     var btn = e.target.closest('[data-submit]');
@@ -1119,7 +1121,7 @@
       return;
     }
     if (qLink.indexOf('x.com/') === -1 && qLink.indexOf('twitter.com/') === -1) {
-      showToast('Enter a valid quote link (must contain x.com/ or twitter.com/).');
+      showToast('Enter a valid post link (must contain x.com/ or twitter.com/).');
       return;
     }
     var subs = loadSubmissions();
