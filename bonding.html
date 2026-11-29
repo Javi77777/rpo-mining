@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RPO Bonding Curve — Buy RPO, No Liquidity Needed</title>
+<title>RPO Bonding Curve — Buy RPO with BNB, No Liquidity Needed</title>
 <style>
   :root { --bg: #0b0b10; --surface: #14141c; --surface-2: #1b1b26; --border: #2a2a38; --text: #f2f2f5; --muted: #9a9aad; --amber: #f5a623; --green: #22c55e; --red: #ef4444; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -87,7 +87,7 @@
     <span class="demo-badge">Demo — simulated bonding curve</span>
     <span class="demo-badge">No liquidity needed</span>
     <h1>Buy RPO on the <span>bonding curve</span></h1>
-    <p>Price rises as more RPO is bought — no USDT pool needed. The team seeded 10,000,000 RPO. You buy with USDT, the curve sets the price. Sell back anytime at the curve price.</p>
+    <p>Price rises as more RPO is bought — no liquidity pool needed. The team seeded 10,000,000 RPO. You buy with BNB on BNB Chain, the curve sets the price. Sell back anytime at the curve price.</p>
   </div>
 </div>
 
@@ -96,7 +96,7 @@
     <div class="stat"><b id="statPrice">$0.007000</b><span>Current price / RPO</span></div>
     <div class="stat"><b id="statSold">0 RPO</b><span>Sold from curve</span></div>
     <div class="stat"><b id="statLeft">10,000,000 RPO</b><span>Left on curve</span></div>
-    <div class="stat"><b id="statRaised">$0.00</b><span>USDT raised</span></div>
+    <div class="stat"><b id="statRaised">0 BNB</b><span>BNB raised</span></div>
   </div>
 
   <div class="grid">
@@ -115,15 +115,15 @@
         <div class="tab sell" id="tabSell">Sell RPO</div>
       </div>
       <div class="kv"><span>Your RPO</span><b id="myRpo">0 RPO</b></div>
-      <div class="kv"><span>Your USDT (demo)</span><b id="myUsdt">1,000.00 USDT</b></div>
+      <div class="kv"><span>Your BNB (demo)</span><b id="myBnb">2.00 BNB</b></div>
       <div style="height:12px"></div>
       <div class="row"><input id="amtInput" type="number" min="0" step="any" placeholder="Amount of RPO" inputmode="decimal"></div>
-      <div class="kv"><span id="quoteLabel">You pay (USDT)</span><b id="quoteOut">—</b></div>
+      <div class="kv"><span id="quoteLabel">You pay (BNB)</span><b id="quoteOut">—</b></div>
       <div class="kv"><span>Avg price / RPO</span><b id="quoteAvg">—</b></div>
       <div class="kv"><span>Price after trade</span><b id="quoteAfter">—</b></div>
       <div style="height:14px"></div>
       <button class="btn" id="tradeBtn" style="width:100%;">Buy RPO</button>
-      <p class="note">Demo: trades are simulated in this browser — no real crypto moves. 0.3% fee is taken in RPO on buys, in USDT on sells. Connect a wallet first (EVM or Solana).</p>
+      <p class="note">Demo: trades are simulated in this browser — no real crypto moves. BNB price is a fixed demo rate ($600/BNB). 0.3% fee is taken in RPO on buys, in BNB on sells. Connect a wallet first (EVM or Solana).</p>
       <div style="height:10px"></div>
       <button class="btn btn-ghost btn-sm" id="resetDemoBtn">Reset demo</button>
     </div>
@@ -131,10 +131,10 @@
 
   <div class="card" id="faq" style="margin-bottom:24px;">
     <h2>How it works</h2>
-    <div class="kv"><span>What is a bonding curve?</span><b>A contract that sells RPO at a price set by a formula — no order book, no liquidity pool.</b></div>
-    <div class="kv"><span>Why no capital needed?</span><b>The team only deposits RPO (10M). Buyers bring the USDT.</b></div>
-    <div class="kv"><span>What happens to the USDT?</span><b>It stays in the curve contract as reserves — later it can seed the DEX pool.</b></div>
-    <div class="kv"><span>Can I sell back?</span><b>Yes, anytime, at the curve price at that moment.</b></div>
+    <div class="kv"><span>What is a bonding curve?</span><b>A contract on BNB Chain that sells RPO at a price set by a formula — no order book, no liquidity pool.</b></div>
+    <div class="kv"><span>Why no capital needed?</span><b>The team only deposits RPO (10M). Buyers bring the BNB.</b></div>
+    <div class="kv"><span>What happens to the BNB?</span><b>It stays in the curve contract as reserves — later it can seed the DEX pool.</b></div>
+    <div class="kv"><span>Can I sell back?</span><b>Yes, anytime, at the curve price at that moment — you get BNB back.</b></div>
   </div>
 </div>
 
@@ -151,19 +151,20 @@
   var P0 = 0.007;                 // price at 0 sold
   var K = 0.007 / TOTAL;          // slope: price doubles when fully sold
   var FEE = 0.003;                // 0.3%
+  var BNB_PRICE = 600;            // demo rate: $600 per BNB (fixed for the demo)
   function priceAt(sold) { return P0 + K * sold; }
-  // Cost (USDT) to buy Q RPO when S already sold: integral of the linear curve
+  // Cost (USD) to buy Q RPO when S already sold: integral of the linear curve
   function buyCost(S, Q) { return P0 * Q + K * (Q * S + Q * Q / 2); }
-  // USDT received selling Q RPO when S sold: integral from S-Q to S
+  // USD received selling Q RPO when S sold: integral from S-Q to S
   function sellProceeds(S, Q) { return P0 * Q + K * (Q * S - Q * Q / 2); }
 
   // ---- Demo state (localStorage) ----
   function loadState() {
     try {
       var s = JSON.parse(localStorage.getItem('rpobc_state') || 'null');
-      if (s && typeof s.sold === 'number') return s;
+      if (s && typeof s.sold === 'number' && typeof s.myBnb === 'number') return s;
     } catch (e) {}
-    return { sold: 0, raised: 0, myRpo: 0, myUsdt: 1000, trades: [] };
+    return { sold: 0, raised: 0, raisedBnb: 0, myRpo: 0, myBnb: 2, trades: [] };
   }
   function saveState() { localStorage.setItem('rpobc_state', JSON.stringify(state)); }
   var state = loadState();
@@ -220,14 +221,14 @@
     $('statPrice').textContent = '$' + p.toFixed(6);
     $('statSold').textContent = fmt(state.sold, 0) + ' RPO';
     $('statLeft').textContent = fmt(TOTAL - state.sold, 0) + ' RPO';
-    $('statRaised').textContent = '$' + fmt(state.raised, 2);
+    $('statRaised').textContent = fmt(state.raisedBnb || 0, 4) + ' BNB ($' + fmt(state.raised, 2) + ')';
     $('myRpo').textContent = fmt(state.myRpo, 2) + ' RPO';
-    $('myUsdt').textContent = fmt(state.myUsdt, 2) + ' USDT';
+    $('myBnb').textContent = fmt(state.myBnb, 4) + ' BNB';
     var tl = $('tradeList');
     if (!state.trades.length) { tl.innerHTML = '<div class="trow"><span>No trades yet — be the first.</span><span></span></div>'; }
     else {
       tl.innerHTML = state.trades.slice(0, 8).map(function (t) {
-        return '<div class="trow"><span class="' + (t.side === 'buy' ? 'buy-c' : 'sell-c') + '">' + (t.side === 'buy' ? 'Buy' : 'Sell') + ' ' + fmt(t.rpo, 0) + ' RPO</span><span>$' + fmt(t.usdt, 2) + ' · $' + t.price.toFixed(6) + '/RPO</span></div>';
+        return '<div class="trow"><span class="' + (t.side === 'buy' ? 'buy-c' : 'sell-c') + '">' + (t.side === 'buy' ? 'Buy' : 'Sell') + ' ' + fmt(t.rpo, 0) + ' RPO</span><span>' + fmt(t.bnb, 6) + ' BNB · $' + t.price.toFixed(6) + '/RPO</span></div>';
       }).join('');
     }
     drawChart();
@@ -239,17 +240,17 @@
       if (state.sold + q > TOTAL) { $('quoteOut').textContent = 'Only ' + fmt(TOTAL - state.sold, 0) + ' RPO left'; $('quoteAvg').textContent = '—'; $('quoteAfter').textContent = '—'; return; }
       var cost = buyCost(state.sold, q);
       var feeRpo = q * FEE;
-      $('quoteLabel').textContent = 'You pay (USDT)';
-      $('quoteOut').textContent = '$' + fmt(cost, 2) + ' (+ ' + fmt(feeRpo, 2) + ' RPO fee)';
+      $('quoteLabel').textContent = 'You pay (BNB)';
+      $('quoteOut').textContent = fmt(cost / BNB_PRICE, 6) + ' BNB ($' + fmt(cost, 2) + ') (+ ' + fmt(feeRpo, 2) + ' RPO fee)';
       $('quoteAvg').textContent = '$' + (cost / q).toFixed(6);
       $('quoteAfter').textContent = '$' + priceAt(state.sold + q).toFixed(6);
     } else {
       if (q > state.myRpo) { $('quoteOut').textContent = 'You only have ' + fmt(state.myRpo, 2) + ' RPO'; $('quoteAvg').textContent = '—'; $('quoteAfter').textContent = '—'; return; }
       if (q > state.sold) { $('quoteOut').textContent = 'Curve only holds ' + fmt(state.sold, 0) + ' RPO sold'; $('quoteAvg').textContent = '—'; $('quoteAfter').textContent = '—'; return; }
       var proceeds = sellProceeds(state.sold, q);
-      var feeUsdt = proceeds * FEE;
-      $('quoteLabel').textContent = 'You receive (USDT)';
-      $('quoteOut').textContent = '$' + fmt(proceeds - feeUsdt, 2) + ' (fee $' + fmt(feeUsdt, 2) + ')';
+      var feeBnb = (proceeds * FEE) / BNB_PRICE;
+      $('quoteLabel').textContent = 'You receive (BNB)';
+      $('quoteOut').textContent = fmt((proceeds - proceeds * FEE) / BNB_PRICE, 6) + ' BNB ($' + fmt(proceeds - proceeds * FEE, 2) + ') (fee ' + fmt(feeBnb, 6) + ' BNB)';
       $('quoteAvg').textContent = '$' + (proceeds / q).toFixed(6);
       $('quoteAfter').textContent = '$' + priceAt(state.sold - q).toFixed(6);
     }
@@ -273,26 +274,27 @@
     if (mode === 'buy') {
       if (state.sold + q > TOTAL) { showToast('Only ' + fmt(TOTAL - state.sold, 0) + ' RPO left on the curve.'); return; }
       var cost = buyCost(state.sold, q);
-      if (cost > state.myUsdt) { showToast('Not enough demo USDT — you have $' + fmt(state.myUsdt, 2) + '.'); return; }
+      var costBnb = cost / BNB_PRICE;
+      if (costBnb > state.myBnb) { showToast('Not enough demo BNB — you have ' + fmt(state.myBnb, 4) + ' BNB.'); return; }
       var feeRpo = q * FEE;
       var got = q - feeRpo;
-      state.myUsdt -= cost; state.myRpo += got; state.sold += q; state.raised += cost;
-      state.trades.unshift({ side: 'buy', rpo: q, usdt: cost, price: priceAt(state.sold) });
+      state.myBnb -= costBnb; state.myRpo += got; state.sold += q; state.raised += cost; state.raisedBnb += costBnb;
+      state.trades.unshift({ side: 'buy', rpo: q, bnb: costBnb, price: priceAt(state.sold) });
       saveState(); renderStats(); quote();
-      showToast('Bought ' + fmt(got, 2) + ' RPO for $' + fmt(cost, 2) + ' (demo).');
+      showToast('Bought ' + fmt(got, 2) + ' RPO for ' + fmt(costBnb, 6) + ' BNB (demo).');
     } else {
       if (q > state.myRpo) { showToast('You only have ' + fmt(state.myRpo, 2) + ' RPO.'); return; }
       if (q > state.sold) { showToast('Curve only holds ' + fmt(state.sold, 0) + ' RPO sold.'); return; }
       var proceeds = sellProceeds(state.sold, q);
-      var feeUsdt = proceeds * FEE;
-      state.myRpo -= q; state.myUsdt += (proceeds - feeUsdt); state.sold -= q; state.raised -= proceeds;
-      state.trades.unshift({ side: 'sell', rpo: q, usdt: proceeds, price: priceAt(state.sold) });
+      var netBnb = (proceeds - proceeds * FEE) / BNB_PRICE;
+      state.myRpo -= q; state.myBnb += netBnb; state.sold -= q; state.raised -= proceeds; state.raisedBnb -= proceeds / BNB_PRICE;
+      state.trades.unshift({ side: 'sell', rpo: q, bnb: proceeds / BNB_PRICE, price: priceAt(state.sold) });
       saveState(); renderStats(); quote();
-      showToast('Sold ' + fmt(q, 2) + ' RPO for $' + fmt(proceeds - feeUsdt, 2) + ' (demo).');
+      showToast('Sold ' + fmt(q, 2) + ' RPO for ' + fmt(netBnb, 6) + ' BNB (demo).');
     }
   });
   $('resetDemoBtn').addEventListener('click', function () {
-    state = { sold: 0, raised: 0, myRpo: 0, myUsdt: 1000, trades: [] };
+    state = { sold: 0, raised: 0, raisedBnb: 0, myRpo: 0, myBnb: 2, trades: [] };
     saveState(); renderStats(); quote(); showToast('Demo reset.');
   });
 
