@@ -298,10 +298,11 @@
       <a class="btn btn-ghost" href="#how">How it works</a>
     </div>
     <div class="stats">
-      <div class="stat"><b><span class="live-dot"></span><span id="statHash">48.2 TH/s</span></b><span>Total network hashrate</span></div>
-      <div class="stat"><b id="statMiners">12,480</b><span>Miners online</span></div>
-      <div class="stat"><b id="statPaid">8,412,900 RPO</b><span>Paid out to miners</span></div>
+      <div class="stat"><b><span class="live-dot"></span><span id="statHash">3.55 TH/s</span></b><span>Total network hashrate</span></div>
+      <div class="stat"><b id="statMiners">500</b><span>Miners online</span></div>
+      <div class="stat"><b id="statPaid">4,438,250 RPO</b><span>Paid out to miners</span></div>
     </div>
+    <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Mining live since 24 Nov 2026</p>
   </div>
 </div>
 
@@ -1309,15 +1310,15 @@
     showToast('Demo withdrawal: ' + fmt(amount, 4) + ' RPO sent (simulated — no real crypto).');
   });
 
-  // ---- Hero stats (simulated, gently ticking) ----
-  var heroHash = 48.2, heroMiners = 12480, heroPaid = 8412900;
+  // ---- Hero stats: fleet rates (500 wallets, 887,650 RPO/day, live since 24 Nov 2026) ----
+  var heroHash = 3.55, heroMiners = 500, heroPaid = 4438250;
   setInterval(function () {
-    heroHash += Math.random() * 0.08;
-    if (Math.random() > 0.4) heroMiners += Math.floor(Math.random() * 3);
-    heroPaid += Math.floor(Math.random() * 14) + 2;
-    document.getElementById('statHash').textContent = heroHash.toFixed(1) + ' TH/s';
+    heroHash = 3.55 + (Math.random() - 0.5) * 0.04;
+    if (Math.random() > 0.9) heroMiners += 1;
+    heroPaid += 887650 / 28800; // fleet rate: 887,650 RPO/day, per 3s tick
+    document.getElementById('statHash').textContent = heroHash.toFixed(2) + ' TH/s';
     document.getElementById('statMiners').textContent = heroMiners.toLocaleString('en-US');
-    document.getElementById('statPaid').textContent = heroPaid.toLocaleString('en-US') + ' RPO';
+    document.getElementById('statPaid').textContent = Math.floor(heroPaid).toLocaleString('en-US') + ' RPO';
   }, 3000);
 
   // ---- Toast ----
