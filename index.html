@@ -313,11 +313,11 @@
     <div class="stats">
       <div class="stat"><b><span class="live-dot"></span><span id="statHash">3.73 TH/s</span></b><span>Total network hashrate</span></div>
       <div class="stat"><b id="statMiners">518</b><span>Miners online</span></div>
-      <div class="stat"><b id="statPaid">4,130,175 RPO</b><span>Paid out to miners</span></div>
+      <div class="stat"><b id="statPaid">2,948,450 RPO</b><span>Paid out to miners</span></div>
     </div>
     <div class="stats" style="margin-top: 12px;">
       <div class="stat"><b id="statMonthly">11,305,500 RPO</b><span>Mined per month</span></div>
-      <div class="stat"><b id="statPool">95,869,825 RPO</b><span>Left in mining pool</span></div>
+      <div class="stat"><b id="statPool">97,051,550 RPO</b><span>Left in mining pool</span></div>
       <div class="stat"><b>728 RPO/day</b><span>Average per miner</span></div>
     </div>
     <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Mining live since 24 Nov 2026</p>
@@ -529,11 +529,11 @@
       </details>
       <details>
         <summary>What is the Junior rig?</summary>
-        <p>The Junior rig is for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. It costs $0.50 USDT for 15 days and mines 42 RPO per day — 8.4x the Free Miner. Or FREE: hold the Junior minimum amounts of any holder token in one wallet and the Junior is free for 15 days — renew free as long as you still hold. Connect your wallet to rent it.</p>
+        <p>The Junior rig is for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. It costs $0.50 USDT for 15 days and mines 33 RPO per day — 6.6x the Free Miner. Or FREE: hold the Junior minimum amounts of any holder token in one wallet and the Junior is free for 15 days — renew free as long as you still hold. Connect your wallet to rent it.</p>
       </details>
       <details>
         <summary>How do I get the Mini for free?</summary>
-        <p>Hold 10x the Junior minimum of any holder token in one wallet and the Mini is free for 15 days — 480 RPO per day, ~11.4x the Junior. One free Mini per wallet; renew free as long as you still hold. Holding $10 in one wallet always beats splitting it into 10 wallets (480/day vs 10 x 42 = 420/day).</p>
+        <p>Hold 10x the Junior minimum of any holder token in one wallet and the Mini is free for 15 days — 350 RPO per day, ~10.6x the Junior. One free Mini per wallet; renew free as long as you still hold. Holding $10 in one wallet always beats splitting it into 10 wallets (350/day vs 10 x 33 = 330/day).</p>
       </details>
       <details>
         <summary>How many holder tokens do I need?</summary>
@@ -593,11 +593,11 @@
   // ---- Rig catalog ----
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 5,  tag: 'Free' },
-    { id: 'junior', name: 'RPO Junior', rent: 0.5, hashrate: 100, dailyRPO: 42, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold the Junior minimum amounts of any holder token in one wallet' },
-    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 1400,  dailyRPO: 480,  tag: '', holderFree: true, freeNote: 'hold 10x the Junior amounts of any holder token in one wallet' },
-    { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 3600,  dailyRPO: 1000, tag: '' },
-    { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 7200, dailyRPO: 1600, tag: 'Most popular' },
-    { id: 'max',  name: 'RPO Max',  rent: 18,  hashrate: 10000, dailyRPO: 2100, tag: 'Best value' }
+    { id: 'junior', name: 'RPO Junior', rent: 0.5, hashrate: 100, dailyRPO: 33, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold the Junior minimum amounts of any holder token in one wallet' },
+    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 1400,  dailyRPO: 350,  tag: '', holderFree: true, freeNote: 'hold 10x the Junior amounts of any holder token in one wallet' },
+    { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 3600,  dailyRPO: 700, tag: '' },
+    { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 7200, dailyRPO: 1150, tag: 'Most popular' },
+    { id: 'max',  name: 'RPO Max',  rent: 18,  hashrate: 10000, dailyRPO: 1500, tag: 'Best value' }
   ];
   var PERIOD_DAYS = 15; // every rental lasts 15 days
   var FREE_RIG = null;
@@ -1346,11 +1346,11 @@
   });
 
   // ---- Hero stats: fleet rates (500 wallets, 887,650 RPO/day, live since 24 Nov 2026) ----
-  var heroHash = 3.73, heroMiners = 518, heroPaid = 4130175;
+  var heroHash = 3.73, heroMiners = 518, heroPaid = 2948450;
   setInterval(function () {
     heroHash = 3.73 + (Math.random() - 0.5) * 0.04;
     if (Math.random() > 0.9) heroMiners += 1;
-    heroPaid += 826035 / 28800; // fleet rate: 826,035 RPO/day, per 3s tick
+    heroPaid += 589690 / 28800; // fleet rate: 589,690 RPO/day, per 3s tick
     document.getElementById('statHash').textContent = heroHash.toFixed(2) + ' TH/s';
     document.getElementById('statMiners').textContent = heroMiners.toLocaleString('en-US');
     document.getElementById('statPaid').textContent = Math.floor(heroPaid).toLocaleString('en-US') + ' RPO';
