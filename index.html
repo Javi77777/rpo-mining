@@ -424,8 +424,8 @@
         <div id="questList">
           <div class="quest-form" data-quest="bnbchain">
             <div class="quest-head">
-              <span class="q-text"><b>Like &amp; retweet @BNBCHAIN</b></span>
-              <a class="btn btn-ghost btn-sm" href="https://x.com/BNBCHAIN" target="_blank" rel="noopener">Open on X</a>
+              <span class="q-text"><b>Like &amp; quote-retweet @BNBCHAIN</b></span>
+              <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/BNBCHAIN">Quote on X</button>
             </div>
             <div class="quest-inputs">
               <input type="text" placeholder="@your_x_name" data-xname>
@@ -436,8 +436,8 @@
           </div>
           <div class="quest-form" data-quest="binance">
             <div class="quest-head">
-              <span class="q-text"><b>Like &amp; retweet @binance</b></span>
-              <a class="btn btn-ghost btn-sm" href="https://x.com/binance" target="_blank" rel="noopener">Open on X</a>
+              <span class="q-text"><b>Like &amp; quote-retweet @binance</b></span>
+              <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/binance">Quote on X</button>
             </div>
             <div class="quest-inputs">
               <input type="text" placeholder="@your_x_name" data-xname>
@@ -448,8 +448,8 @@
           </div>
           <div class="quest-form" data-quest="arbitrum">
             <div class="quest-head">
-              <span class="q-text"><b>Like &amp; retweet @arbitrum</b></span>
-              <a class="btn btn-ghost btn-sm" href="https://x.com/arbitrum" target="_blank" rel="noopener">Open on X</a>
+              <span class="q-text"><b>Like &amp; quote-retweet @arbitrum</b></span>
+              <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/arbitrum">Quote on X</button>
             </div>
             <div class="quest-inputs">
               <input type="text" placeholder="@your_x_name" data-xname>
@@ -1095,7 +1095,16 @@
   document.getElementById('copyQuoteBtn').addEventListener('click', function () {
     copyText(QUOTE_TEXT, function () { showToast('Quote text copied.'); });
   });
+  // Quote on X: copy the quote text, then open the network's X profile.
+  // User quotes a post, pastes (Ctrl+V), posts, then submits the link in the task.
   document.getElementById('questList').addEventListener('click', function (e) {
+    var qbtn = e.target.closest('[data-quote-x]');
+    if (qbtn) {
+      var url = qbtn.getAttribute('data-quote-x');
+      copyText(QUOTE_TEXT, function () { showToast('Quote text copied — paste it in your quote on X, then submit the link here.'); });
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
     var btn = e.target.closest('[data-submit]');
     if (!btn) return;
     if (!requireWallet()) return;
