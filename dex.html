@@ -263,7 +263,7 @@
       <div class="stat"><b id="statVol">$0.00</b><span>24h volume (demo)</span></div>
       <div class="stat"><b>1</b><span>Pair — RPO / USDT</span></div>
     </div>
-    <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Demo rate: 1 RPO = 0.0025 USDT. The live rate will follow the pool once liquidity arrives.</p>
+    <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Demo rate: 1 RPO = 0.0007 USDT. The live rate will follow the pool once liquidity arrives.</p>
   </div>
 </div>
 
@@ -290,7 +290,7 @@
         </div>
       </div>
       <div class="swap-meta">
-        <div><span>Rate</span><b id="rateLine">1 RPO = 0.0025 USDT</b></div>
+        <div><span>Rate</span><b id="rateLine">1 RPO = 0.0007 USDT</b></div>
         <div><span>Fee (0.3%)</span><b id="feeLine">—</b></div>
         <div><span>Minimum received (0.5% slippage)</span><b id="minLine">—</b></div>
         <div><span class="demo-note">Demo rate — the live rate follows the pool once liquidity arrives.</span><span></span></div>
@@ -349,7 +349,7 @@
       </details>
       <details>
         <summary>Where does the swap rate come from?</summary>
-        <p>Right now the rate is a demo rate: 1 RPO = 0.0025 USDT. It is only an example so the swap can be tried. Once real liquidity arrives, the rate will be set by the pool itself.</p>
+        <p>Right now the rate is a demo rate: 1 RPO = 0.0007 USDT. It is only an example so the swap can be tried. Once real liquidity arrives, the rate will be set by the pool itself.</p>
       </details>
       <details>
         <summary>What is the swap fee?</summary>
@@ -387,7 +387,7 @@
 
 <script>
   // ---- Demo constants ----
-  var DEMO_RATE = 0.0025; // demo: 1 RPO = 0.0025 USDT (example only — live rate follows the pool)
+  var DEMO_RATE = 0.0007; // demo: 1 RPO = 0.0007 USDT (example only — live rate follows the pool)
   var FEE = 0.003;      // 0.3% swap fee
   var SLIPPAGE = 0.005; // 0.5% slippage tolerance (demo)
 
@@ -573,7 +573,7 @@
     document.getElementById('payTokenPill').textContent = payToken;
     document.getElementById('receiveTokenPill').textContent = recvToken;
     document.getElementById('rateLine').textContent = payToken === 'RPO'
-      ? '1 RPO = 0.0025 USDT'
+      ? '1 RPO = 0.0007 USDT'
       : '1 USDT = 400 RPO';
     document.getElementById('feeLine').textContent = pay > 0
       ? fmt(q.fee) + ' RPO (0.3%)'

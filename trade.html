@@ -329,7 +329,7 @@
           </div>
           <div class="field">
             <label for="offerPrice">Price (USDT per RPO)</label>
-            <input id="offerPrice" type="number" min="0" step="0.0001" placeholder="e.g. 0.0025">
+            <input id="offerPrice" type="number" min="0" step="0.0001" placeholder="e.g. 0.0007">
           </div>
           <div class="field">
             <label for="offerAmount">Amount (RPO)</label>
@@ -593,26 +593,26 @@
   function saveTrades(list) { localStorage.setItem('rpox_trades', JSON.stringify(list)); }
 
   function seedData() {
-    if (localStorage.getItem('rpox_seeded_v3')) return;
+    if (localStorage.getItem('rpox_seeded_v4')) return;
     var now = Date.now();
     var offers = [
-      { id: 'seed-ask-1', side: 'sell', price: 0.0026, amount: 1200, maker: '0x7a3f9c1e5b2846a0d1f7c3e9a5b821d0f6a', kind: 'evm', createdAt: now - 86400000, status: 'open' },
-      { id: 'seed-ask-2', side: 'sell', price: 0.0027, amount: 800, maker: '0x2c9d44aa81f03e5b7a6c2d4f8e9b1a5c7d3', kind: 'evm', createdAt: now - 80000000, status: 'open' },
-      { id: 'seed-ask-3', side: 'sell', price: 0.0028, amount: 2500, maker: '7xKqRt9mP2vNwL4sYdH8jF3bG6cV1aZ5eQ0wXy', kind: 'sol', createdAt: now - 70000000, status: 'open' },
-      { id: 'seed-ask-4', side: 'sell', price: 0.0029, amount: 500, maker: '0x9e1b77f0a3c5d6e8f1a2b3c4d5e6f7a8b9c0', kind: 'evm', createdAt: now - 60000000, status: 'open' },
-      { id: 'seed-ask-5', side: 'sell', price: 0.0030, amount: 1500, maker: '0x4d6ac310e2f4a6b8c0d1e2f3a4b5c6d7e8f9', kind: 'evm', createdAt: now - 50000000, status: 'open' },
-      { id: 'seed-bid-1', side: 'buy', price: 0.0024, amount: 1000, maker: '0x1f8cd903a5b6c7d8e9f0a1b2c3d4e5f6a7b8', kind: 'evm', createdAt: now - 90000000, status: 'open' },
-      { id: 'seed-bid-2', side: 'buy', price: 0.0023, amount: 2000, maker: '0x6b2e18e5f7a8b9c0d1e2f3a4b5c6d7e8f9a0', kind: 'evm', createdAt: now - 75000000, status: 'open' },
-      { id: 'seed-bid-3', side: 'buy', price: 0.0022, amount: 750, maker: '8vRw3kQ7mN2pL5sYdH9jF4bG7cV1aZ6eQ0wXyT', kind: 'sol', createdAt: now - 65000000, status: 'open' },
-      { id: 'seed-bid-4', side: 'buy', price: 0.0021, amount: 3000, maker: '0x3a7df652b8c9d0e1f2a3b4c5d6e7f8a9b0c1', kind: 'evm', createdAt: now - 55000000, status: 'open' }
+      { id: 'seed-ask-1', side: 'sell', price: 0.00071, amount: 1200, maker: '0x7a3f9c1e5b2846a0d1f7c3e9a5b821d0f6a', kind: 'evm', createdAt: now - 86400000, status: 'open' },
+      { id: 'seed-ask-2', side: 'sell', price: 0.00072, amount: 800, maker: '0x2c9d44aa81f03e5b7a6c2d4f8e9b1a5c7d3', kind: 'evm', createdAt: now - 80000000, status: 'open' },
+      { id: 'seed-ask-3', side: 'sell', price: 0.00073, amount: 2500, maker: '7xKqRt9mP2vNwL4sYdH8jF3bG6cV1aZ5eQ0wXy', kind: 'sol', createdAt: now - 70000000, status: 'open' },
+      { id: 'seed-ask-4', side: 'sell', price: 0.00074, amount: 500, maker: '0x9e1b77f0a3c5d6e8f1a2b3c4d5e6f7a8b9c0', kind: 'evm', createdAt: now - 60000000, status: 'open' },
+      { id: 'seed-ask-5', side: 'sell', price: 0.00075, amount: 1500, maker: '0x4d6ac310e2f4a6b8c0d1e2f3a4b5c6d7e8f9', kind: 'evm', createdAt: now - 50000000, status: 'open' },
+      { id: 'seed-bid-1', side: 'buy', price: 0.00069, amount: 1000, maker: '0x1f8cd903a5b6c7d8e9f0a1b2c3d4e5f6a7b8', kind: 'evm', createdAt: now - 90000000, status: 'open' },
+      { id: 'seed-bid-2', side: 'buy', price: 0.00068, amount: 2000, maker: '0x6b2e18e5f7a8b9c0d1e2f3a4b5c6d7e8f9a0', kind: 'evm', createdAt: now - 75000000, status: 'open' },
+      { id: 'seed-bid-3', side: 'buy', price: 0.00067, amount: 750, maker: '8vRw3kQ7mN2pL5sYdH9jF4bG7cV1aZ6eQ0wXyT', kind: 'sol', createdAt: now - 65000000, status: 'open' },
+      { id: 'seed-bid-4', side: 'buy', price: 0.00066, amount: 3000, maker: '0x3a7df652b8c9d0e1f2a3b4c5d6e7f8a9b0c1', kind: 'evm', createdAt: now - 55000000, status: 'open' }
     ];
     var trades = [
-      { id: 'seed-trade-1', offerId: 'seed-done-1', takerSide: 'buy', price: 0.0024, amount: 500, total: 1.2, maker: '0x5e8a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6', taker: '0x8d3f7a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5', status: 'completed', createdAt: now - 172800000, completedAt: now - 172700000 },
-      { id: 'seed-trade-2', offerId: 'seed-done-2', takerSide: 'buy', price: 0.0025, amount: 1200, total: 3.0, maker: '0x2a9c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a', taker: '0x6f1e8b3a4c5d6e7f8a9b0c1d2e3f4a5b6c7d', status: 'completed', createdAt: now - 90000000, completedAt: now - 89900000 }
+      { id: 'seed-trade-1', offerId: 'seed-done-1', takerSide: 'buy', price: 0.00069, amount: 500, total: 1.2, maker: '0x5e8a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6', taker: '0x8d3f7a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5', status: 'completed', createdAt: now - 172800000, completedAt: now - 172700000 },
+      { id: 'seed-trade-2', offerId: 'seed-done-2', takerSide: 'buy', price: 0.0007, amount: 1200, total: 3.0, maker: '0x2a9c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a', taker: '0x6f1e8b3a4c5d6e7f8a9b0c1d2e3f4a5b6c7d', status: 'completed', createdAt: now - 90000000, completedAt: now - 89900000 }
     ];
     saveOffers(offers);
     saveTrades(trades);
-    localStorage.setItem('rpox_seeded_v3', '1');
+    localStorage.setItem('rpox_seeded_v4', '1');
   }
 
   // ---- Demo candles (seeded, chart only — not real market data) ----
@@ -628,7 +628,7 @@
   function genCandles(lastPrice) {
     var rnd = mulberry32(20261129);
     var list = [];
-    var price = 0.0024;
+    var price = 0.00069;
     for (var i = 0; i < 48; i++) {
       var open = price;
       var drift = (lastPrice - price) * 0.02;
@@ -719,7 +719,7 @@
       var asks = offers.filter(function (o) { return o.status === 'open' && o.side === 'sell'; });
       if (asks.length) last = Math.min.apply(null, asks.map(function (o) { return o.price; }));
     }
-    var lp = last || 0.0025;
+    var lp = last || 0.0007;
     candles = genCandles(lp);
     var firstOpen = candles[0].o, lastClose = candles[candles.length - 1].c;
     var chg = (lastClose - firstOpen) / firstOpen * 100;
@@ -996,7 +996,7 @@
   document.getElementById('resetDemoBtn').addEventListener('click', function () {
     localStorage.removeItem('rpox_offers');
     localStorage.removeItem('rpox_trades');
-    localStorage.removeItem('rpox_seeded_v3');
+    localStorage.removeItem('rpox_seeded_v4');
     seedData();
     renderAll();
     showToast('Demo data reset.');
