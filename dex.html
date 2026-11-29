@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPO DEX — Swap RPO and USDT</title>
+<meta name="description" content="RPO DEX: swap RPO and USDT on the RPO network. Demo — no real liquidity yet.">
+<style>
+  :root {
+    --bg: #0b0b10;
+    --surface: #14141d;
+    --surface-2: #1b1b27;
+    --border: #262633;
+    --text: #f4f1ea;
+    --muted: #9a978c;
+    --amber: #ffb03a;
+    --amber-2: #f59e0b;
+    --green: #34d399;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  h1, h2, h3, .logo { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+  /* Nav */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,11,16,.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+  .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+  .logo span { color: var(--amber); }
+  .nav-links { display: flex; gap: 22px; font-size: .92rem; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .nav-btns { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    display: inline-block; cursor: pointer; border: none;
+    background: var(--amber); color: #1a1206; font-weight: 600;
+    padding: 10px 20px; border-radius: 10px; font-size: .95rem;
+    transition: transform .12s ease, background .12s ease;
+  }
+  .btn:hover { background: var(--amber-2); transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--amber); background: transparent; }
+  .btn-sm { padding: 8px 16px; font-size: .88rem; }
+  .btn-block { width: 100%; padding: 14px; font-size: 1rem; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+  /* Hero */
+  .hero { text-align: center; padding: 84px 20px 56px; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -120px 0 auto 0; height: 420px;
+    background: radial-gradient(ellipse at center, rgba(255,176,58,.16), transparent 65%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.12; position: relative; }
+  .hero h1 span { color: var(--amber); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 18px auto 0; font-size: 1.08rem; position: relative; }
+  .demo-badge {
+    display: inline-block; margin-bottom: 16px; position: relative;
+    font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--amber); border: 1px solid rgba(255,176,58,.4);
+    background: rgba(255,176,58,.08); padding: 6px 14px; border-radius: 999px;
+  }
+
+  /* Stats */
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    max-width: 860px; margin: 48px auto 0; position: relative;
+  }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 12px;
+  }
+  .stat b { display: block; font-size: 1.5rem; font-family: 'Space Grotesk', sans-serif; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* Sections */
+  section { padding: 64px 0; }
+  section h2 { font-size: 1.9rem; margin-bottom: 8px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; max-width: 620px; margin: 0 auto 36px; }
+
+  /* Swap card */
+  .swap-card {
+    max-width: 520px; margin: 0 auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+  }
+  .swap-field { margin-bottom: 10px; }
+  .swap-field label { display: block; color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
+  .swap-input {
+    display: flex; gap: 10px; align-items: center;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .swap-input input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 1.25rem; font-family: 'Space Grotesk', sans-serif;
+    min-width: 0;
+  }
+  .swap-input input::placeholder { color: var(--muted); }
+  .token-pill {
+    background: rgba(255,176,58,.14); color: var(--amber);
+    font-weight: 700; font-size: .9rem; padding: 6px 12px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .token-pill.usdt { background: rgba(52,211,153,.14); color: var(--green); }
+  .swap-flip { text-align: center; margin: 2px 0; }
+  .swap-flip button {
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+    background: var(--surface-2); color: var(--amber);
+    border: 1px solid var(--border); font-size: 1.1rem;
+  }
+  .swap-flip button:hover { border-color: var(--amber); }
+  .swap-meta { margin: 16px 0; font-size: .9rem; color: var(--muted); }
+  .swap-meta div { display: flex; justify-content: space-between; padding: 4px 0; }
+  .swap-meta div b { color: var(--text); font-weight: 600; }
+  .swap-meta .demo-note { color: var(--amber); font-size: .82rem; }
+  .swap-out {
+    background: var(--surface-2); border: 1px dashed var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .swap-out span { color: var(--muted); font-size: .9rem; }
+  .swap-out b { font-size: 1.3rem; font-family: 'Space Grotesk', sans-serif; }
+
+  /* History + positions */
+  .list-box {
+    max-width: 720px; margin: 24px auto 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px;
+  }
+  .list-box h3 { font-size: 1.1rem; margin-bottom: 10px; }
+  .list-box ul { list-style: none; }
+  .list-box li {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 4px; border-bottom: 1px solid var(--border); font-size: .93rem;
+  }
+  .list-box li:last-child { border-bottom: none; }
+  .list-box .muted { color: var(--muted); font-size: .85rem; }
+  .list-box .ok { color: var(--green); font-weight: 600; font-size: .85rem; }
+  .empty-note { color: var(--muted); font-size: .94rem; }
+  .mini-btn {
+    cursor: pointer; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: .8rem;
+  }
+  .mini-btn:hover { color: var(--text); border-color: var(--amber); }
+
+  /* Pool */
+  .pool-card {
+    max-width: 520px; margin: 0 auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+  }
+  .pool-status {
+    text-align: center; padding: 18px; border: 1px dashed var(--border);
+    border-radius: 10px; margin-bottom: 20px; color: var(--muted);
+  }
+  .pool-status b { color: var(--amber); display: block; font-size: 1.05rem; margin-bottom: 4px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
+  .field input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text);
+    font-size: 1.05rem; font-family: 'Space Grotesk', sans-serif; outline: none;
+  }
+  .field input:focus { border-color: var(--amber); }
+
+  /* FAQ */
+  .faq { max-width: 720px; margin: 0 auto; }
+  details {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px;
+  }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin-top: 10px; font-size: .94rem; }
+
+  footer { border-top: 1px solid var(--border); padding: 28px 0; text-align: center; color: var(--muted); font-size: .88rem; }
+  footer a { color: var(--amber); }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface-2); border: 1px solid var(--amber); color: var(--text);
+    padding: 12px 20px; border-radius: 10px; font-size: .92rem; z-index: 100;
+    opacity: 0; transition: all .25s ease; pointer-events: none; max-width: 90vw; text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Solana picker modal */
+  #solPicker {
+    display: none; position: fixed; inset: 0; z-index: 90;
+    background: rgba(0,0,0,.65); align-items: center; justify-content: center;
+  }
+  .sol-picker-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; width: min(92vw, 360px); text-align: center;
+  }
+  .sol-picker-box h3 { margin-bottom: 16px; }
+  .sol-picker-box .btn { display: block; width: 100%; margin-bottom: 10px; }
+
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html">RPO <span>DEX</span></a>
+      <div class="nav-links">
+        <a href="#swap">Swap</a>
+        <a href="#pool">Pool</a>
+        <a href="#faq">FAQ</a>
+        <a href="index.html">Mining</a>
+        <a href="trade.html">Trade</a>
+      </div>
+      <div class="nav-btns">
+        <button class="btn btn-ghost btn-sm" id="walletBtn">Connect Wallet</button>
+        <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
+        <button class="btn btn-ghost btn-sm" id="solWalletBtn">Connect Solana</button>
+        <button class="btn btn-ghost btn-sm" id="solWalletDisconnectBtn" style="display:none;">Disconnect</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="demo-badge">Demo — no real liquidity yet</span>
+    <h1>Swap <span>RPO</span> and USDT</h1>
+    <p>Trade RPO against USDT on the RPO network. Simple swap, 0.3% fee paid in RPO, no order book. Liquidity is coming soon — for now, try the demo.</p>
+    <div class="stats">
+      <div class="stat"><b id="statTvl">$0</b><span>Total value locked</span></div>
+      <div class="stat"><b id="statVol">$0.00</b><span>24h volume (demo)</span></div>
+      <div class="stat"><b>1</b><span>Pair — RPO / USDT</span></div>
+    </div>
+    <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Demo rate: 1 RPO = 0.007 USDT. The live rate will follow the pool once liquidity arrives.</p>
+  </div>
+</div>
+
+<section id="swap">
+  <div class="wrap">
+    <h2>Swap</h2>
+    <p class="sub">Swap RPO and USDT at the demo rate. Connect your wallet first — demo swaps cost nothing and are recorded locally only.</p>
+    <div class="swap-card">
+      <div class="swap-field">
+        <label>You pay</label>
+        <div class="swap-input">
+          <input id="payAmount" type="number" min="0" step="any" placeholder="0.0" autocomplete="off">
+          <span class="token-pill" id="payTokenPill">RPO</span>
+        </div>
+      </div>
+      <div class="swap-flip">
+        <button id="flipBtn" type="button" title="Switch direction">&#8645;</button>
+      </div>
+      <div class="swap-field">
+        <label>You receive (estimated)</label>
+        <div class="swap-input">
+          <input id="receiveAmount" type="text" placeholder="0.0" readonly>
+          <span class="token-pill usdt" id="receiveTokenPill">USDT</span>
+        </div>
+      </div>
+      <div class="swap-meta">
+        <div><span>Rate</span><b id="rateLine">1 RPO = 0.007 USDT</b></div>
+        <div><span>Fee (0.3%)</span><b id="feeLine">—</b></div>
+        <div><span>Minimum received (0.5% slippage)</span><b id="minLine">—</b></div>
+        <div><span class="demo-note">Demo rate — the live rate follows the pool once liquidity arrives.</span><span></span></div>
+      </div>
+      <button class="btn btn-block" id="swapBtn" type="button">Swap</button>
+    </div>
+
+    <div class="list-box">
+      <h3>Swap history (demo)</h3>
+      <ul id="swapHistory"></ul>
+      <p class="empty-note" id="swapHistoryEmpty">No demo swaps yet. Your demo swaps will show up here.</p>
+    </div>
+  </div>
+</section>
+
+<section id="pool">
+  <div class="wrap">
+    <h2>Pool — RPO / USDT</h2>
+    <p class="sub">Provide liquidity and earn a share of the 0.3% swap fees. The real pool opens once liquidity arrives.</p>
+    <div class="pool-card">
+      <div class="pool-status">
+        <b>No liquidity yet</b>
+        <span id="poolStatusText">The RPO / USDT pool is empty. Liquidity coming soon.</span>
+      </div>
+      <div class="field">
+        <label>RPO amount</label>
+        <input id="liqRpo" type="number" min="0" step="any" placeholder="0.0" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>USDT amount</label>
+        <input id="liqUsdt" type="number" min="0" step="any" placeholder="0.0" autocomplete="off">
+      </div>
+      <div class="swap-meta">
+        <div><span>Implied rate</span><b id="liqRateLine">—</b></div>
+        <div><span>Your pool share (demo)</span><b id="liqShareLine">—</b></div>
+      </div>
+      <button class="btn btn-block" id="addLiqBtn" type="button">Add liquidity (demo)</button>
+    </div>
+
+    <div class="list-box">
+      <h3>Your positions (demo)</h3>
+      <ul id="liqPositions"></ul>
+      <p class="empty-note" id="liqPositionsEmpty">No demo positions yet.</p>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>FAQ</h2>
+    <p class="sub">Short answers, no fluff.</p>
+    <div class="faq">
+      <details>
+        <summary>Is this DEX live?</summary>
+        <p>No. This is a demo front-end. There is no real liquidity yet, so no real swaps happen here. Swaps and liquidity positions on this page are simulations stored in your browser only.</p>
+      </details>
+      <details>
+        <summary>Where does the swap rate come from?</summary>
+        <p>Right now the rate is a demo rate: 1 RPO = 0.007 USDT. It is only an example so the swap can be tried. Once real liquidity arrives, the rate will be set by the pool itself.</p>
+      </details>
+      <details>
+        <summary>What is the swap fee?</summary>
+        <p>0.3% per swap — the standard AMM fee, paid in RPO. In the live pool, fees go to liquidity providers.</p>
+      </details>
+      <details>
+        <summary>Which tokens can I trade?</summary>
+        <p>Only RPO and USDT for now — one pair (RPO / USDT). More pairs can be added after the first pool is live.</p>
+      </details>
+      <details>
+        <summary>Do I need a wallet?</summary>
+        <p>Yes. Connect an EVM wallet (MetaMask / Rabby) or a Solana wallet (Phantom / Solflare) before swapping or adding liquidity — even in demo mode.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    RPO DEX — Demo. No real funds, no real liquidity yet. · <a href="index.html">RPO Mining</a>
+  </div>
+</footer>
+
+<div id="solPicker">
+  <div class="sol-picker-box">
+    <h3>Connect Solana</h3>
+    <button class="btn" data-sol="phantom">Phantom</button>
+    <button class="btn" data-sol="solflare">Solflare</button>
+    <button class="btn" data-sol="metamask">MetaMask</button>
+    <button class="btn btn-ghost" id="solPickerClose">Cancel</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ---- Demo constants ----
+  var DEMO_RATE = 0.007; // demo: 1 RPO = 0.007 USDT (example only — live rate follows the pool)
+  var FEE = 0.003;      // 0.3% swap fee
+  var SLIPPAGE = 0.005; // 0.5% slippage tolerance (demo)
+
+  // ---- Toast ----
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3200);
+  }
+
+  // ---- Wallet connect (EVM + Solana, same keys as the RPO Mining site) ----
+  var connectedWallet = localStorage.getItem('rpo_wallet') || '';
+  function shortAddr(addr) { return addr ? addr.slice(0, 6) + '...' + addr.slice(-4) : ''; }
+  function renderWallet() {
+    var btn = document.getElementById('walletBtn');
+    var disc = document.getElementById('walletDisconnectBtn');
+    if (connectedWallet) {
+      btn.textContent = shortAddr(connectedWallet);
+      disc.style.display = '';
+    } else {
+      btn.textContent = 'Connect Wallet';
+      disc.style.display = 'none';
+    }
+  }
+  function setWallet(addr) {
+    connectedWallet = addr || '';
+    if (connectedWallet) localStorage.setItem('rpo_wallet', connectedWallet);
+    else localStorage.removeItem('rpo_wallet');
+    renderWallet();
+  }
+  function requireWallet() {
+    if (!connectedWallet && !connectedSolWallet) {
+      showToast('Connect your wallet first (EVM or Solana).');
+      return false;
+    }
+    return true;
+  }
+  async function connectWallet() {
+    if (!window.ethereum) {
+      showToast('Install MetaMask / Rabby first.');
+      return;
+    }
+    try {
+      var accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (!accounts || !accounts.length) return;
+      setWallet(accounts[0]);
+      showToast('Wallet connected: ' + shortAddr(accounts[0]));
+      try {
+        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x38' }] });
+      } catch (e) { /* user declined or switch failed — continue anyway */ }
+    } catch (e) {
+      showToast('Wallet connection cancelled.');
+    }
+  }
+  document.getElementById('walletBtn').addEventListener('click', function () {
+    if (connectedWallet) showToast('Connected: ' + connectedWallet);
+    else connectWallet();
+  });
+  document.getElementById('walletDisconnectBtn').addEventListener('click', function () {
+    setWallet('');
+    showToast('Wallet disconnected.');
+  });
+  if (window.ethereum && window.ethereum.on) {
+    window.ethereum.on('accountsChanged', function (accounts) {
+      if (accounts && accounts.length) setWallet(accounts[0]);
+      else setWallet('');
+    });
+  }
+  if (window.ethereum && connectedWallet) {
+    window.ethereum.request({ method: 'eth_accounts' }).then(function (accounts) {
+      if (accounts && accounts.length && accounts[0].toLowerCase() === connectedWallet.toLowerCase()) renderWallet();
+      else setWallet('');
+    }).catch(function () { renderWallet(); });
+  }
+  renderWallet();
+
+  // ---- Solana wallet connect (Phantom / Solflare / MetaMask) ----
+  var connectedSolWallet = null;
+  try { connectedSolWallet = JSON.parse(localStorage.getItem('rpo_sol_wallet') || 'null'); } catch (e) { connectedSolWallet = null; }
+  function renderSolWallet() {
+    var btn = document.getElementById('solWalletBtn');
+    var disc = document.getElementById('solWalletDisconnectBtn');
+    if (connectedSolWallet && connectedSolWallet.address) {
+      btn.textContent = connectedSolWallet.name + ' ' + shortAddr(connectedSolWallet.address);
+      disc.style.display = '';
+    } else {
+      btn.textContent = 'Connect Solana';
+      disc.style.display = 'none';
+    }
+  }
+  function setSolWallet(name, addr) {
+    connectedSolWallet = addr ? { name: name, address: addr } : null;
+    if (connectedSolWallet) localStorage.setItem('rpo_sol_wallet', JSON.stringify(connectedSolWallet));
+    else localStorage.removeItem('rpo_sol_wallet');
+    renderSolWallet();
+  }
+  function solProvider(kind) {
+    if (kind === 'phantom') return (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
+    if (kind === 'solflare') return window.solflare || null;
+    return null;
+  }
+  async function connectSol(kind) {
+    document.getElementById('solPicker').style.display = 'none';
+    if (kind === 'metamask') {
+      if (!window.ethereum || !window.ethereum.isMetaMask) { showToast('MetaMask not found — install it or pick Phantom / Solflare.'); return; }
+      try {
+        await window.ethereum.request({ method: 'wallet_connect', params: [{ chains: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] }] });
+        var session = await window.ethereum.request({ method: 'wallet_getSession' });
+        var scopes = (session && session.sessionScopes) || {};
+        var solScope = scopes['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] || {};
+        var accounts = solScope.accounts || [];
+        if (!accounts.length) { showToast('MetaMask Solana: no account shared. Try Phantom or Solflare.'); return; }
+        var addr = accounts[0].split(':').pop();
+        setSolWallet('MetaMask', addr);
+        showToast('Solana connected via MetaMask: ' + shortAddr(addr));
+      } catch (e) {
+        showToast('MetaMask Solana connect failed — try Phantom or Solflare.');
+      }
+      return;
+    }
+    var provider = solProvider(kind);
+    var label = kind === 'phantom' ? 'Phantom' : 'Solflare';
+    if (!provider) { showToast(label + ' not found — install it or pick another wallet.'); return; }
+    try {
+      var res = await provider.connect();
+      var addr2 = (res && res.publicKey && res.publicKey.toString()) || (provider.publicKey && provider.publicKey.toString());
+      if (!addr2) { showToast(label + ' connect returned no address.'); return; }
+      setSolWallet(label, addr2);
+      showToast('Solana connected via ' + label + ': ' + shortAddr(addr2));
+    } catch (e) {
+      showToast(label + ' connection cancelled.');
+    }
+  }
+  document.getElementById('solWalletBtn').addEventListener('click', function () {
+    if (connectedSolWallet) { showToast('Solana connected (' + connectedSolWallet.name + '): ' + connectedSolWallet.address); return; }
+    document.getElementById('solPicker').style.display = 'flex';
+  });
+  document.getElementById('solWalletClose') && document.getElementById('solWalletClose').addEventListener('click', function () { setSolWallet(null); showToast('Solana disconnected.'); });
+  document.getElementById('solWalletDisconnectBtn').addEventListener('click', function () {
+    setSolWallet(null);
+    showToast('Solana disconnected.');
+  });
+  document.getElementById('solPickerClose').addEventListener('click', function () { document.getElementById('solPicker').style.display = 'none'; });
+  document.getElementById('solPicker').addEventListener('click', function (e) {
+    if (e.target.id === 'solPicker') e.target.style.display = 'none';
+  });
+  document.querySelectorAll('#solPicker [data-sol]').forEach(function (b) {
+    b.addEventListener('click', function () { connectSol(b.getAttribute('data-sol')); });
+  });
+  renderSolWallet();
+
+  // ---- Swap (demo) ----
+  var payToken = 'RPO'; // 'RPO' or 'USDT'
+  var payInput = document.getElementById('payAmount');
+  var receiveInput = document.getElementById('receiveAmount');
+
+  function fmt(n, dp) {
+    if (!isFinite(n)) return '0';
+    return n.toLocaleString('en-US', { maximumFractionDigits: (dp === undefined ? 6 : dp) });
+  }
+  function quote(pay, token) {
+    if (!(pay > 0)) return { out: 0, fee: 0, min: 0 };
+    var fee, out;
+    if (token === 'RPO') {
+      fee = pay * FEE;                 // fee in RPO, taken from the RPO input
+      out = (pay - fee) * DEMO_RATE;   // USDT out
+    } else {
+      var grossRpo = pay / DEMO_RATE;  // RPO before fee
+      fee = grossRpo * FEE;            // fee in RPO
+      out = grossRpo - fee;            // RPO out
+    }
+    var min = out * (1 - SLIPPAGE);
+    return { out: out, fee: fee, min: min };
+  }
+  function updateQuote() {
+    var pay = parseFloat(payInput.value) || 0;
+    var q = quote(pay, payToken);
+    var recvToken = payToken === 'RPO' ? 'USDT' : 'RPO';
+    receiveInput.value = pay > 0 ? fmt(q.out) : '';
+    document.getElementById('payTokenPill').textContent = payToken;
+    document.getElementById('receiveTokenPill').textContent = recvToken;
+    document.getElementById('rateLine').textContent = payToken === 'RPO'
+      ? '1 RPO = 0.007 USDT'
+      : '1 USDT = 142.86 RPO';
+    document.getElementById('feeLine').textContent = pay > 0
+      ? fmt(q.fee) + ' RPO (0.3%)'
+      : '—';
+    document.getElementById('minLine').textContent = pay > 0
+      ? fmt(q.min) + ' ' + recvToken
+      : '—';
+  }
+  payInput.addEventListener('input', updateQuote);
+  document.getElementById('flipBtn').addEventListener('click', function () {
+    payToken = payToken === 'RPO' ? 'USDT' : 'RPO';
+    payInput.value = '';
+    updateQuote();
+  });
+
+  // Swap history (demo, localStorage)
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem('rpo_dex_history') || '[]'); } catch (e) { return []; }
+  }
+  function saveHistory(h) { localStorage.setItem('rpo_dex_history', JSON.stringify(h)); }
+  function renderHistory() {
+    var h = loadHistory();
+    var ul = document.getElementById('swapHistory');
+    var empty = document.getElementById('swapHistoryEmpty');
+    ul.innerHTML = '';
+    empty.style.display = h.length ? 'none' : '';
+    h.slice().reverse().slice(0, 10).forEach(function (s) {
+      var li = document.createElement('li');
+      var left = document.createElement('span');
+      left.textContent = 'Swap ' + fmt(s.pay) + ' ' + s.payToken + ' → ' + fmt(s.out) + ' ' + s.recvToken;
+      var mid = document.createElement('span');
+      mid.className = 'muted';
+      mid.textContent = s.time;
+      var right = document.createElement('span');
+      right.className = 'ok';
+      right.textContent = 'Demo';
+      li.appendChild(left);
+      li.appendChild(mid);
+      li.appendChild(right);
+      ul.appendChild(li);
+    });
+    // 24h demo volume = sum of demo swaps (USDT value)
+    var vol = h.reduce(function (sum, s) {
+      var usd = s.payToken === 'RPO' ? s.pay * DEMO_RATE : s.pay;
+      return sum + usd;
+    }, 0);
+    document.getElementById('statVol').textContent = '$' + vol.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  document.getElementById('swapBtn').addEventListener('click', function () {
+    if (!requireWallet()) return;
+    var pay = parseFloat(payInput.value) || 0;
+    if (!(pay > 0)) { showToast('Enter an amount to swap.'); return; }
+    var q = quote(pay, payToken);
+    var recvToken = payToken === 'RPO' ? 'USDT' : 'RPO';
+    var h = loadHistory();
+    h.push({
+      pay: pay, payToken: payToken, out: q.out, recvToken: recvToken,
+      time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+    });
+    saveHistory(h);
+    renderHistory();
+    payInput.value = '';
+    updateQuote();
+    showToast('Demo swap done: ' + fmt(pay) + ' ' + payToken + ' → ' + fmt(q.out) + ' ' + recvToken + '.');
+  });
+  updateQuote();
+  renderHistory();
+
+  // ---- Liquidity (demo) ----
+  function loadPositions() {
+    try { return JSON.parse(localStorage.getItem('rpo_dex_positions') || '[]'); } catch (e) { return []; }
+  }
+  function savePositions(p) { localStorage.setItem('rpo_dex_positions', JSON.stringify(p)); }
+  function poolTotals(pos) {
+    var rpo = 0, usdt = 0;
+    pos.forEach(function (p) { rpo += p.rpo; usdt += p.usdt; });
+    return { rpo: rpo, usdt: usdt, usd: rpo * DEMO_RATE + usdt };
+  }
+  function renderPool() {
+    var pos = loadPositions();
+    var tot = poolTotals(pos);
+    var ul = document.getElementById('liqPositions');
+    var empty = document.getElementById('liqPositionsEmpty');
+    ul.innerHTML = '';
+    empty.style.display = pos.length ? 'none' : '';
+    document.getElementById('poolStatusText').textContent = pos.length
+      ? 'Demo positions only — ' + fmt(tot.rpo) + ' RPO + $' + fmt(tot.usdt, 2) + ' USDT in the demo pool. No real liquidity yet.'
+      : 'The RPO / USDT pool is empty. Liquidity coming soon.';
+    document.getElementById('statTvl').textContent = '$' + fmt(tot.usd, 2);
+    pos.forEach(function (p, idx) {
+      var myUsd = p.rpo * DEMO_RATE + p.usdt;
+      var share = tot.usd > 0 ? (myUsd / tot.usd * 100) : 0;
+      var li = document.createElement('li');
+      var left = document.createElement('span');
+      left.textContent = fmt(p.rpo) + ' RPO + $' + fmt(p.usdt, 2) + ' USDT';
+      var mid = document.createElement('span');
+      mid.className = 'muted';
+      mid.textContent = 'Share ' + share.toFixed(2) + '% · ' + p.time;
+      var rm = document.createElement('button');
+      rm.className = 'mini-btn';
+      rm.textContent = 'Remove';
+      rm.addEventListener('click', function () {
+        var cur = loadPositions();
+        cur.splice(idx, 1);
+        savePositions(cur);
+        renderPool();
+        showToast('Demo position removed.');
+      });
+      li.appendChild(left);
+      li.appendChild(mid);
+      li.appendChild(rm);
+      ul.appendChild(li);
+    });
+  }
+  function updateLiqQuote() {
+    var rpo = parseFloat(document.getElementById('liqRpo').value) || 0;
+    var usdt = parseFloat(document.getElementById('liqUsdt').value) || 0;
+    var rateEl = document.getElementById('liqRateLine');
+    var shareEl = document.getElementById('liqShareLine');
+    if (rpo > 0 && usdt > 0) {
+      rateEl.textContent = '1 RPO = ' + fmt(usdt / rpo, 4) + ' USDT';
+      var tot = poolTotals(loadPositions());
+      var myUsd = rpo * DEMO_RATE + usdt;
+      var share = (tot.usd + myUsd) > 0 ? (myUsd / (tot.usd + myUsd) * 100) : 100;
+      shareEl.textContent = share.toFixed(2) + '%';
+    } else {
+      rateEl.textContent = '—';
+      shareEl.textContent = '—';
+    }
+  }
+  document.getElementById('liqRpo').addEventListener('input', updateLiqQuote);
+  document.getElementById('liqUsdt').addEventListener('input', updateLiqQuote);
+  document.getElementById('addLiqBtn').addEventListener('click', function () {
+    if (!requireWallet()) return;
+    var rpo = parseFloat(document.getElementById('liqRpo').value) || 0;
+    var usdt = parseFloat(document.getElementById('liqUsdt').value) || 0;
+    if (!(rpo > 0) || !(usdt > 0)) { showToast('Enter both RPO and USDT amounts.'); return; }
+    var pos = loadPositions();
+    pos.push({
+      rpo: rpo, usdt: usdt,
+      time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+    });
+    savePositions(pos);
+    document.getElementById('liqRpo').value = '';
+    document.getElementById('liqUsdt').value = '';
+    updateLiqQuote();
+    renderPool();
+    showToast('Demo liquidity added: ' + fmt(rpo) + ' RPO + $' + fmt(usdt, 2) + ' USDT.');
+  });
+  renderPool();
+</script>
+</body>
+</html>
