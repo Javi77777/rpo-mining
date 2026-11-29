@@ -159,6 +159,17 @@
     display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; text-align: center;
   }
   .token-strip .stat b { font-size: 1.3rem; }
+  .alloc-bar {
+    display: flex; max-width: 860px; margin: 0 auto 10px; height: 44px;
+    border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+    font-size: .9rem; font-weight: 700;
+  }
+  .alloc-mining { background: var(--amber); color: #1a1206; display: flex; align-items: center; justify-content: center; }
+  .alloc-team { background: var(--surface-2); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+  .toke-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0; text-align: left; }
+  .toke-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 20px; }
+  .toke-card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+  .toke-card p { color: var(--muted); font-size: .92rem; }
 
   /* FAQ */
   .faq { max-width: 720px; margin: 0 auto; }
@@ -254,7 +265,7 @@
     .token-strip { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 640px) {
-    .steps, .dash-grid, .stats, .earn-grid { grid-template-columns: 1fr; }
+    .steps, .dash-grid, .stats, .earn-grid, .toke-grid { grid-template-columns: 1fr; }
     .rigs { grid-template-columns: 1fr; }
     .nav-links { display: none; }
   }
@@ -459,10 +470,23 @@
     <p class="sub"><b>Mining &amp; tasks — 80,000,000 (80%).</b> Locked in the mining contract: it can only be paid out as mining rewards, released over time. The team cannot move it.</p>
     <p class="sub"><b>Team — 20,000,000 (20%).</b> Goes to liquidity over time.</p>
     <p class="sub">No presale. No vesting.</p>
+    <div class="alloc-bar" role="img" aria-label="80 percent mining and tasks, 20 percent team">
+      <div class="alloc-mining" style="width: 80%;">80%</div>
+      <div class="alloc-team" style="width: 20%;">20%</div>
+    </div>
+    <p class="sub" style="margin: -8px auto 24px;"><b style="color: var(--amber);">80% — Mining &amp; tasks</b> &nbsp;·&nbsp; <b>20% — Team</b></p>
     <div class="token-strip">
       <div class="stat"><b>100,000,000</b><span>Total supply (RPO)</span></div>
       <div class="stat"><b>80%</b><span>Mining &amp; tasks (80,000,000 RPO)</span></div>
       <div class="stat"><b>20%</b><span>Team (20,000,000 RPO)</span></div>
+    </div>
+    <div class="toke-grid">
+      <div class="toke-card"><h3>Locked forever</h3><p>The 80M mining pool sits in the mining contract. It can only leave as mining rewards — no time limit, and the team cannot move it.</p></div>
+      <div class="toke-card"><h3>Team holds LP, not RPO</h3><p>The team's 20% goes to liquidity over time. The team holds LP tokens, not liquid RPO — so it can't be dumped on the market.</p></div>
+      <div class="toke-card"><h3>No presale</h3><p>Nothing was sold before launch. No insiders holding cheap tokens.</p></div>
+      <div class="toke-card"><h3>No vesting</h3><p>No team tokens unlocking later. What you see is what exists.</p></div>
+      <div class="toke-card"><h3>Rewards keep coming</h3><p>When the 80M pool runs out, mining rewards continue from buybacks funded by rental revenue.</p></div>
+      <div class="toke-card"><h3>Fixed supply</h3><p>100,000,000 RPO total. No new tokens will ever be created.</p></div>
     </div>
     <p class="sub" style="margin-top:20px;">Trade soon.</p>
   </div>
