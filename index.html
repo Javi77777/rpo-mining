@@ -315,7 +315,7 @@
     </div>
     <div class="stats" style="margin-top: 12px;">
       <div class="stat"><b id="statMonthly">11,305,500 RPO</b><span>Mined per month</span></div>
-      <div class="stat"><b id="statPool">798,115,750 RPO</b><span>Left in mining pool</span></div>
+      <div class="stat"><b id="statPool">98,115,750 RPO</b><span>Left in mining pool</span></div>
       <div class="stat"><b>728 RPO/day</b><span>Average per miner</span></div>
     </div>
     <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Mining live since 24 Nov 2026</p>
@@ -389,7 +389,7 @@
 <section id="earn">
   <div class="wrap">
     <h2>Earn RPO — free, every day</h2>
-    <p class="sub">No rig needed. Check in, answer the daily quiz, finish quests — rewards are paid from the mining &amp; tasks allocation (800,000,000 RPO, 80% of supply), together with rig mining.</p>
+    <p class="sub">No rig needed. Check in, answer the daily quiz, finish quests — rewards are paid from the mining allocation, together with rig mining.</p>
     <div class="earn-grid">
       <div class="earn-card">
         <h3>Daily check-in</h3>
@@ -467,27 +467,8 @@
 <section id="tokenomics">
   <div class="wrap">
     <h2>RPO Tokenomics</h2>
-    <p class="sub"><b>Mining &amp; tasks — 800,000,000 (80%).</b> Locked in the mining contract: it can only be paid out as mining rewards, released over time. The team cannot move it.</p>
-    <p class="sub"><b>Team — 200,000,000 (20%).</b> Goes to liquidity over time.</p>
+    <p class="sub">Total supply: <b style="color: var(--amber);">1,000,000,000 RPO</b></p>
     <p class="sub">No presale. No vesting.</p>
-    <div class="alloc-bar" role="img" aria-label="80 percent mining and tasks, 20 percent team">
-      <div class="alloc-mining" style="width: 80%;">80%</div>
-      <div class="alloc-team" style="width: 20%;">20%</div>
-    </div>
-    <p class="sub" style="margin: -8px auto 24px;"><b style="color: var(--amber);">80% — Mining &amp; tasks</b> &nbsp;·&nbsp; <b>20% — Team</b></p>
-    <div class="token-strip">
-      <div class="stat"><b>1,000,000,000</b><span>Total supply (RPO)</span></div>
-      <div class="stat"><b>80%</b><span>Mining &amp; tasks (800,000,000 RPO)</span></div>
-      <div class="stat"><b>20%</b><span>Team (200,000,000 RPO)</span></div>
-    </div>
-    <div class="toke-grid">
-      <div class="toke-card"><h3>Locked forever</h3><p>The 80M mining pool sits in the mining contract. It can only leave as mining rewards — no time limit, and the team cannot move it.</p></div>
-      <div class="toke-card"><h3>Team holds LP, not RPO</h3><p>The team's 20% goes to liquidity over time. The team holds LP tokens, not liquid RPO — so it can't be dumped on the market.</p></div>
-      <div class="toke-card"><h3>No presale</h3><p>Nothing was sold before launch. No insiders holding cheap tokens.</p></div>
-      <div class="toke-card"><h3>No vesting</h3><p>No team tokens unlocking later. What you see is what exists.</p></div>
-      <div class="toke-card"><h3>Rewards keep coming</h3><p>When the 80M pool runs out, mining rewards continue from buybacks funded by rental revenue.</p></div>
-      <div class="toke-card"><h3>Fixed supply</h3><p>1,000,000,000 RPO total. No new tokens will ever be created.</p></div>
-    </div>
     <p class="sub" style="margin-top:20px;">Trade soon.</p>
   </div>
 </section>
@@ -562,7 +543,7 @@
       </details>
       <details>
         <summary>Where do check-in and quest rewards come from?</summary>
-        <p>From the mining &amp; tasks allocation — 800,000,000 RPO (80% of total supply), set aside for mining and rewards. Check-in, quiz and quest rewards come from the same pool as rig mining.</p>
+        <p>From the mining allocation, set aside for mining and rewards. Check-in, quiz and quest rewards come from the same pool as rig mining.</p>
       </details>
       <details>
         <summary>How do I pay for a rental?</summary>
@@ -970,7 +951,7 @@
     { q: 'How much is the Junior rig for 15 days?', opts: ['$0.50', '$5', '$9', '$18'], a: 0 },
     { q: 'How do you get the Mini rig for free?', opts: ['Hold 10x the Junior amounts of any holder token in one wallet', 'Invite 10 friends', 'Check in 30 days in a row', 'Buy the Max rig'], a: 0 },
     { q: 'What is the total supply of RPO?', opts: ['100,000,000', '500,000,000', '1,000,000,000', '77,777,777'], a: 2 },
-    { q: 'What share of RPO goes to mining?', opts: ['20%', '50%', '80%', '90%'], a: 2 },
+    { q: 'What share of RPO goes to mining?', opts: ['10%', '20%', '50%', '80%'], a: 0 },
     { q: 'What do you pay rent with?', opts: ['BNB', 'USDC', 'USDT on BNB Chain', 'RPO'], a: 2 },
     { q: 'How much commission does a referrer earn?', opts: ['5%', '10%', '15%', '20%'], a: 1 },
     { q: 'How often do you tap the Free Miner?', opts: ['Once an hour', 'Once every 12 hours', 'Once a day', 'Once a week'], a: 1 }
@@ -1350,7 +1331,7 @@
     document.getElementById('statHash').textContent = heroHash.toFixed(2) + ' TH/s';
     document.getElementById('statMiners').textContent = heroMiners.toLocaleString('en-US');
     document.getElementById('statPaid').textContent = Math.floor(heroPaid).toLocaleString('en-US') + ' RPO';
-    document.getElementById('statPool').textContent = Math.floor(800000000 - heroPaid).toLocaleString('en-US') + ' RPO'; // pool 800M minus paid out
+    document.getElementById('statPool').textContent = Math.floor(100000000 - heroPaid).toLocaleString('en-US') + ' RPO'; // pool 100M minus paid out
   }, 3000);
 
   // ---- Toast ----
