@@ -302,6 +302,11 @@
       <div class="stat"><b id="statMiners">518</b><span>Miners online</span></div>
       <div class="stat"><b id="statPaid">4,663,750 RPO</b><span>Paid out to miners</span></div>
     </div>
+    <div class="stats" style="margin-top: 12px;">
+      <div class="stat"><b id="statMonthly">27,982,500 RPO</b><span>Mined per month</span></div>
+      <div class="stat"><b id="statPool">75,336,250 RPO</b><span>Left in mining pool</span></div>
+      <div class="stat"><b>1,801 RPO/day</b><span>Average per miner</span></div>
+    </div>
     <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Mining live since 24 Nov 2026</p>
   </div>
 </div>
@@ -1321,6 +1326,7 @@
     document.getElementById('statHash').textContent = heroHash.toFixed(2) + ' TH/s';
     document.getElementById('statMiners').textContent = heroMiners.toLocaleString('en-US');
     document.getElementById('statPaid').textContent = Math.floor(heroPaid).toLocaleString('en-US') + ' RPO';
+    document.getElementById('statPool').textContent = Math.floor(80000000 - heroPaid).toLocaleString('en-US') + ' RPO'; // pool 80M minus paid out
   }, 3000);
 
   // ---- Toast ----
