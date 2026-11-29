@@ -513,7 +513,7 @@
       </details>
       <details>
         <summary>What is the Junior rig?</summary>
-        <p>The Junior rig is for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. It costs $1.80 USDT for 15 days and mines 25 RPO per day — 5x the Free Miner. Connect your wallet to rent it.</p>
+        <p>The Junior rig is for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. It costs $0.50 USDT for 15 days and mines 25 RPO per day — 5x the Free Miner. Connect your wallet to rent it.</p>
       </details>
       <details>
         <summary>How do I get the Mini for free?</summary>
@@ -577,7 +577,7 @@
   // ---- Rig catalog ----
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 5,  tag: 'Free' },
-    { id: 'junior', name: 'RPO Junior', rent: 1.8, hashrate: 100, dailyRPO: 25, tag: 'Holders only', holderOnly: true },
+    { id: 'junior', name: 'RPO Junior', rent: 0.5, hashrate: 100, dailyRPO: 25, tag: 'Holders only', holderOnly: true },
     { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 1400,  dailyRPO: 350,  tag: '', holderFree: true },
     { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 3600,  dailyRPO: 900, tag: '' },
     { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 7200, dailyRPO: 1800, tag: 'Most popular' },
@@ -924,7 +924,7 @@
     { q: 'What is RPO?', opts: ['The token your rigs mine', 'A stablecoin', 'A wallet app', 'A blockchain'], a: 0 },
     { q: 'How long does a rig rental last?', opts: ['7 days', '15 days', '30 days', '1 day'], a: 1 },
     { q: 'Which rig costs $0?', opts: ['Junior', 'Mini', 'Free Miner', 'Max'], a: 2 },
-    { q: 'How much is the Junior rig for 15 days?', opts: ['$1.80', '$5', '$9', '$18'], a: 0 },
+    { q: 'How much is the Junior rig for 15 days?', opts: ['$0.50', '$5', '$9', '$18'], a: 0 },
     { q: 'How do you get the Mini rig for free?', opts: ['Hold 10x the Junior amounts of any holder token in one wallet', 'Invite 10 friends', 'Check in 30 days in a row', 'Buy the Max rig'], a: 0 },
     { q: 'What is the total supply of RPO?', opts: ['100,000,000', '500,000,000', '1,000,000,000', '77,777,777'], a: 1 },
     { q: 'What share of RPO goes to mining?', opts: ['2%', '10%', '20%', '60%'], a: 1 },
