@@ -200,6 +200,12 @@
     border: 1px solid rgba(52,211,153,.5); background: rgba(52,211,153,.08);
     border-radius: 10px; color: var(--text); font-size: .92rem; display: none;
   }
+  .holder-banner {
+    max-width: 720px; margin: 0 auto 20px; padding: 14px 18px; text-align: center;
+    border: 1px solid rgba(245,158,11,.55); background: rgba(245,158,11,.08);
+    border-radius: 10px; color: var(--text); font-size: .92rem; line-height: 1.55;
+  }
+  .holder-banner b { color: var(--amber); }
 
   /* Earn RPO */
   .earn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -372,6 +378,7 @@
     <div class="ref-banner" id="refBanner"></div>
     <h2>Choose your rig</h2>
     <p class="sub">Rent a rig for 15 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain.</p>
+    <div class="holder-banner"><b>Hold any of these 11 tokens? Mine FREE.</b><br>UNI · ARB · OP · SHIB · BabyDoge · PEPE · BONK · PENGU · JUP · PUMP · SAMO — hold the minimum in one wallet and your Junior rig is free for 15 days. Hold 15× and Mini is free too. Connect your wallet to check.</div>
     <div class="rigs" id="rigGrid"></div>
     <p class="sub" style="margin-top:20px; font-size:.85rem;">Rentals on this page are simulated (demo). No real payment is taken.</p>
   </div>
@@ -427,7 +434,7 @@
         <p>Post about RPO on X and tag the network, then submit your X name + post link. 1 RPO each, once per quest. Connect your wallet first to claim.</p>
         <div class="quote-box">
           <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
-          <div class="quote-text">RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #REPO #RPO $REPO</div>
+          <div class="quote-text" id="quoteText">RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #REPO #RPO $REPO</div>
           <button class="btn btn-ghost btn-sm" id="copyQuoteBtn">Copy quote text</button>
         </div>
         <div id="questList">
@@ -1063,6 +1070,10 @@
     { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' }
   ];
   var QUOTE_TEXT = 'RPO is ready to take the stage. Rent a rig, earn $RPO 24/7 — start free, no hardware needed. #REPO #RPO $REPO';
+  // Quote carries the sharer's referral link so the quote introduces the mining + credits them.
+  function quoteWithRef() { return QUOTE_TEXT + ' ' + myRefLink; }
+  var qtEl = document.getElementById('quoteText');
+  if (qtEl) qtEl.textContent = quoteWithRef();
   function copyText(text, onDone) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(onDone, function () {
@@ -1102,7 +1113,7 @@
     });
   }
   document.getElementById('copyQuoteBtn').addEventListener('click', function () {
-    copyText(QUOTE_TEXT, function () { showToast('Quote text copied.'); });
+    copyText(quoteWithRef(), function () { showToast('Quote text copied.'); });
   });
   // Quote on X: open the X composer with the quote text pre-filled (tags the network).
   // User just hits Post, then submits the link in the task.
@@ -1111,7 +1122,7 @@
     if (qbtn) {
       var profileUrl = qbtn.getAttribute('data-quote-x');
       var handle = profileUrl.replace(/.*\//, '');
-      var text = QUOTE_TEXT + ' @' + handle;
+      var text = QUOTE_TEXT + ' @' + handle + ' ' + myRefLink;
       window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
       showToast('X composer opened with the text — hit Post, then submit the link here.');
       return;
