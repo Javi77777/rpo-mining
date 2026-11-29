@@ -44,6 +44,8 @@
   .nav-links { display: flex; gap: 18px; font-size: .92rem; color: var(--muted); }
   .nav-links a:hover { color: var(--text); }
   .nav-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; padding-left: 28px; }
+  .wallet-stack { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .wallet-row { display: flex; gap: 6px; align-items: center; }
   .btn {
     display: inline-block; cursor: pointer; border: none;
     background: var(--amber); color: #1a1206; font-weight: 600;
@@ -236,10 +238,16 @@
         <a href="trade.html">Trade</a>
       </div>
       <div class="nav-btns">
-        <button class="btn btn-ghost btn-sm" id="walletBtn">Connect Wallet</button>
-        <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
-        <button class="btn btn-ghost btn-sm" id="solWalletBtn">Connect Solana</button>
-        <button class="btn btn-ghost btn-sm" id="solWalletDisconnectBtn" style="display:none;">Disconnect</button>
+        <div class="wallet-stack">
+          <div class="wallet-row">
+            <button class="btn btn-ghost btn-sm" id="walletBtn">Connect Wallet</button>
+            <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
+          </div>
+          <div class="wallet-row">
+            <button class="btn btn-ghost btn-sm" id="solWalletBtn">Connect Solana</button>
+            <button class="btn btn-ghost btn-sm" id="solWalletDisconnectBtn" style="display:none;">Disconnect</button>
+          </div>
+        </div>
       </div>
     </nav>
   </div>
