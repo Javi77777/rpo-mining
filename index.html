@@ -664,11 +664,28 @@
   function freeRigUntil(id) { return id === 'mini' ? freeMiniUntil : (id === 'junior' ? freeJuniorUntil : 0); }
   function setFreeRigUntil(id, ts) { if (id === 'mini') { freeMiniUntil = ts; } else if (id === 'junior') { freeJuniorUntil = ts; } localStorage.setItem(freeKey(id), String(ts)); }
   function freeSessionActive() { return freeSessionUntil > Date.now(); }
+  // Clock format for mining countdown: "14d 23:59:58" (>= 1 day) or "11:59:58" (< 1 day)
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function clockText(ms) {
+    ms = Math.max(0, ms);
+    var totalSec = Math.floor(ms / 1000);
+    var d = Math.floor(totalSec / 86400);
+    var h = Math.floor((totalSec % 86400) / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var sec = totalSec % 60;
+    var t = pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
+    return d > 0 ? d + 'd ' + t : t;
+  }
+  // Tick every .rig-clock span (paid + holder-free rigs) once per second
+  function tickClocks() {
+    var now = Date.now();
+    document.querySelectorAll('.rig-clock').forEach(function (el) {
+      var until = parseInt(el.getAttribute('data-until'), 10);
+      el.textContent = clockText(until - now);
+    });
+  }
   function freeLeftText() {
-    var ms = Math.max(0, freeSessionUntil - Date.now());
-    var m = Math.floor(ms / 60000);
-    var s = Math.floor((ms % 60000) / 1000);
-    return m > 0 ? m + 'm ' + s + 's' : s + 's';
+    return clockText(freeSessionUntil - Date.now());
   }
   var balState = loadBalance();
 
@@ -944,6 +961,8 @@
     var reward = (streak % 7 === 0) ? 2 : 1;
     creditRPO(reward);
     renderCheckin();
+    showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO claimed.' : 'Checked in! +' + reward + ' RPO. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
+  });
 
   // Daily Quiz: 5 questions, 1 RPO per correct answer, once per day
   var QUIZ_BANK = [
@@ -1026,9 +1045,6 @@
   });
   quizBtn.addEventListener('click', startQuiz);
   renderQuiz();
-    renderQuests();
-    showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO claimed.' : 'Checked in! +' + reward + ' RPO. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
-  });
   renderCheckin();
 
   // Quests: one-time, 1 RPO each
@@ -1221,10 +1237,7 @@
       var frig = fid === 'mini' ? MINI_RIG : JUNIOR_RIG;
       var fli2 = document.createElement('li');
       if (freeRigActive(fid)) {
-        var fleft = funtil - now;
-        var fdays = Math.floor(fleft / 86400000);
-        var fhours = Math.floor((fleft % 86400000) / 3600000);
-        fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">active</span></span><span>' + fdays + 'd ' + fhours + 'h left · ' + frig.dailyRPO + ' RPO / day</span>';
+        fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">active</span></span><span><span class="rig-clock" data-until="' + funtil + '">' + clockText(funtil - now) + '</span> left · ' + frig.dailyRPO + ' RPO / day</span>';
       } else {
         fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">expired</span></span><span><button class="btn btn-sm" data-renew-free="' + fid + '">Renew free</button></span>';
       }
@@ -1235,9 +1248,7 @@
         var li = document.createElement('li');
         var left = exp - now;
         if (left > 0) {
-          var days = Math.floor(left / 86400000);
-          var hours = Math.floor((left % 86400000) / 3600000);
-          li.innerHTML = '<span>' + r.name + ' <span class="count">active</span></span><span>' + days + 'd ' + hours + 'h left · ' + r.dailyRPO + ' RPO / day</span>';
+          li.innerHTML = '<span>' + r.name + ' <span class="count">active</span></span><span><span class="rig-clock" data-until="' + exp + '">' + clockText(left) + '</span> left · ' + r.dailyRPO + ' RPO / day</span>';
         } else {
           li.innerHTML = '<span>' + r.name + ' <span class="count">expired</span></span><span><button class="btn btn-sm" data-renew="' + r.id + '">Renew $' + r.rent + ' / 15 days</button></span>';
         }
@@ -1306,6 +1317,7 @@
       renderBalance();
     }
     refreshFreeUI();
+    tickClocks();
   }, 1000);
   // Persist balance every 10s
   setInterval(function () { saveBalance(balState.balance); }, 10000);
