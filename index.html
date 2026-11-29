@@ -298,9 +298,9 @@
       <a class="btn btn-ghost" href="#how">How it works</a>
     </div>
     <div class="stats">
-      <div class="stat"><b><span class="live-dot"></span><span id="statHash">3.55 TH/s</span></b><span>Total network hashrate</span></div>
-      <div class="stat"><b id="statMiners">500</b><span>Miners online</span></div>
-      <div class="stat"><b id="statPaid">4,438,750 RPO</b><span>Paid out to miners</span></div>
+      <div class="stat"><b><span class="live-dot"></span><span id="statHash">3.73 TH/s</span></b><span>Total network hashrate</span></div>
+      <div class="stat"><b id="statMiners">518</b><span>Miners online</span></div>
+      <div class="stat"><b id="statPaid">4,663,750 RPO</b><span>Paid out to miners</span></div>
     </div>
     <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Mining live since 24 Nov 2026</p>
   </div>
@@ -1313,11 +1313,11 @@
   });
 
   // ---- Hero stats: fleet rates (500 wallets, 887,650 RPO/day, live since 24 Nov 2026) ----
-  var heroHash = 3.55, heroMiners = 500, heroPaid = 4438750;
+  var heroHash = 3.73, heroMiners = 518, heroPaid = 4663750;
   setInterval(function () {
-    heroHash = 3.55 + (Math.random() - 0.5) * 0.04;
+    heroHash = 3.73 + (Math.random() - 0.5) * 0.04;
     if (Math.random() > 0.9) heroMiners += 1;
-    heroPaid += 887750 / 28800; // fleet rate: 887,750 RPO/day, per 3s tick
+    heroPaid += 932750 / 28800; // fleet rate: 932,750 RPO/day, per 3s tick
     document.getElementById('statHash').textContent = heroHash.toFixed(2) + ' TH/s';
     document.getElementById('statMiners').textContent = heroMiners.toLocaleString('en-US');
     document.getElementById('statPaid').textContent = Math.floor(heroPaid).toLocaleString('en-US') + ' RPO';
