@@ -37,7 +37,7 @@
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
-  nav { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+  nav { display: flex; align-items: center; justify-content: space-between; min-height: 62px; flex-wrap: wrap; row-gap: 6px; padding: 6px 0; }
   .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
   .logo span { color: var(--amber); }
   .nav-links { display: flex; gap: 22px; font-size: .92rem; color: var(--muted); }
@@ -222,7 +222,7 @@
   .quest .q-text b { color: var(--text); }
   .quest .q-done { color: var(--green); font-weight: 600; font-size: .85rem; }
 
-  .nav-actions { display: flex; gap: 10px; align-items: center; }
+  .nav-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .quote-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 12px 0 16px; }
   .quote-label { color: var(--muted); font-size: .82rem; margin-bottom: 6px; }
   .quote-text { font-size: .92rem; margin-bottom: 10px; }
