@@ -513,7 +513,7 @@
       </details>
       <details>
         <summary>What is the Junior rig?</summary>
-        <p>The Junior rig is for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. It costs $0.50 USDT for 15 days and mines 25 RPO per day — 5x the Free Miner. Connect your wallet to rent it.</p>
+        <p>The Junior rig is for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, M, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. It costs $0.50 USDT for 15 days and mines 25 RPO per day — 5x the Free Miner. Or FREE: hold the Junior minimum amounts of any holder token in one wallet and the Junior is free for 15 days — renew free as long as you still hold. Connect your wallet to rent it.</p>
       </details>
       <details>
         <summary>How do I get the Mini for free?</summary>
@@ -577,8 +577,8 @@
   // ---- Rig catalog ----
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 5,  tag: 'Free' },
-    { id: 'junior', name: 'RPO Junior', rent: 0.5, hashrate: 100, dailyRPO: 25, tag: 'Holders only', holderOnly: true },
-    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 1400,  dailyRPO: 350,  tag: '', holderFree: true },
+    { id: 'junior', name: 'RPO Junior', rent: 0.5, hashrate: 100, dailyRPO: 25, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold the Junior minimum amounts of any holder token in one wallet' },
+    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 1400,  dailyRPO: 350,  tag: '', holderFree: true, freeNote: 'hold 10x the Junior amounts of any holder token in one wallet' },
     { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 3600,  dailyRPO: 900, tag: '' },
     { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 7200, dailyRPO: 1800, tag: 'Most popular' },
     { id: 'max',  name: 'RPO Max',  rent: 18,  hashrate: 10000, dailyRPO: 2500, tag: 'Best value' }
@@ -588,6 +588,8 @@
   RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
   var MINI_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'mini') MINI_RIG = r; });
+  var JUNIOR_RIG = null;
+  RIGS.forEach(function (r) { if (r.id === 'junior') JUNIOR_RIG = r; });
   // Holder tiers: fixed TOKEN AMOUNTS, not $ values — set 29 Nov 2026 from live prices.
   // The site only reads how many tokens a wallet holds, so dumps/pumps change nothing.
   // Junior minimum (~$1 each at 29 Nov prices); free Mini needs 10x these amounts (~$10).
@@ -638,6 +640,13 @@
   // Free Mini for $10 holders: one per wallet, 15-day contracts, renew free while still holding
   var freeMiniUntil = parseInt(localStorage.getItem('rpo_mini_free_until') || '0', 10) || 0;
   function freeMiniActive() { return freeMiniUntil > Date.now(); }
+  // Free Junior for $1 holders: same 15-day free contract as the free Mini
+  var freeJuniorUntil = parseInt(localStorage.getItem('rpo_junior_free_until') || '0', 10) || 0;
+  function freeJuniorActive() { return freeJuniorUntil > Date.now(); }
+  function freeKey(id) { return id === 'mini' ? 'rpo_mini_free_until' : 'rpo_junior_free_until'; }
+  function freeRigActive(id) { return id === 'mini' ? freeMiniActive() : (id === 'junior' ? freeJuniorActive() : false); }
+  function freeRigUntil(id) { return id === 'mini' ? freeMiniUntil : (id === 'junior' ? freeJuniorUntil : 0); }
+  function setFreeRigUntil(id, ts) { if (id === 'mini') { freeMiniUntil = ts; } else if (id === 'junior') { freeJuniorUntil = ts; } localStorage.setItem(freeKey(id), String(ts)); }
   function freeSessionActive() { return freeSessionUntil > Date.now(); }
   function freeLeftText() {
     var ms = Math.max(0, freeSessionUntil - Date.now());
@@ -658,13 +667,14 @@
     return total;
   }
   function totalDailyRPO() {
-    return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0) + (freeMiniActive() ? MINI_RIG.dailyRPO : 0);
+    return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0) + (freeMiniActive() ? MINI_RIG.dailyRPO : 0) + (freeJuniorActive() ? JUNIOR_RIG.dailyRPO : 0);
   }
   function accrue() {
     var now = Date.now();
     var elapsedSec = Math.max(0, (now - balState.last) / 1000);
     var earned = rentedDailyRPO() / 86400 * elapsedSec;
     if (freeMiniActive()) earned += MINI_RIG.dailyRPO / 86400 * elapsedSec;
+    if (freeJuniorActive()) earned += JUNIOR_RIG.dailyRPO / 86400 * elapsedSec;
     // Free miner only earns inside its 12-hour session
     var sessStart = freeSessionUntil - 43200000;
     var freeSec = Math.max(0, (Math.min(now, freeSessionUntil) - Math.max(balState.last, sessStart)) / 1000);
@@ -1100,10 +1110,10 @@
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '15 days, hosted') + '</b></li>' +
       (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold the FAQ minimum amounts, connect a wallet to rent</li>' : '') +
-      (r.holderFree ? '<li>Or FREE: <b>hold 10x the Junior amounts of any holder token in one wallet</b> (see FAQ)</li>' : '') +
+      (r.holderFree ? '<li>Or FREE: <b>' + r.freeNote + '</b> (see FAQ)</li>' : '') +
       '</ul>' +
       '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>' +
-      (r.holderFree ? '<button class="btn btn-ghost" data-buy-free="' + r.id + '">' + (freeMiniActive() ? 'Free Mini running' : 'Free for holders') + '</button>' : '') +
+      (r.holderFree ? '<button class="btn btn-ghost" data-buy-free="' + r.id + '">' + (freeRigActive(r.id) ? 'Free ' + r.name.replace('RPO ', '') + ' running' : 'Free for holders') + '</button>' : '') +
       '<div class="owned" id="owned-' + r.id + '"></div>';
     grid.appendChild(card);
   });
@@ -1111,12 +1121,13 @@
   grid.addEventListener('click', function (e) {
     var freeBtn = e.target.closest('[data-buy-free]');
     if (freeBtn) {
-      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) first — the free Mini is for holders of 10x the Junior amounts of ' + HOLDER_TOKENS.join(', ') + ' in one wallet. Demo — on-chain check comes later.'); return; }
-      if (freeMiniActive()) { showToast('Your free Mini is already running.'); return; }
-      freeMiniUntil = Date.now() + PERIOD_DAYS * 86400000;
-      localStorage.setItem('rpo_mini_free_until', String(freeMiniUntil));
+      var freeId = freeBtn.getAttribute('data-buy-free');
+      var freeRig = RIGS.find(function (x) { return x.id === freeId; });
+      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) first — the free ' + freeRig.name + ' is for holders of ' + HOLDER_TOKENS.join(', ') + ' in one wallet. Demo — on-chain check comes later.'); return; }
+      if (freeRigActive(freeId)) { showToast('Your free ' + freeRig.name + ' is already running.'); return; }
+      setFreeRigUntil(freeId, Date.now() + PERIOD_DAYS * 86400000);
       renderDashboard();
-      showToast('Free Mini unlocked — mining ' + MINI_RIG.dailyRPO + ' RPO/day for 15 days. Demo — on-chain check comes later.');
+      showToast('Free ' + freeRig.name + ' unlocked — mining ' + freeRig.dailyRPO + ' RPO/day for 15 days. Demo — on-chain check comes later.');
       return;
     }
     var btn = e.target.closest('[data-buy]');
@@ -1172,6 +1183,7 @@
     });
     if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
     if (freeMiniActive()) { count += 1; hash += MINI_RIG.hashrate; }
+    if (freeJuniorActive()) { count += 1; hash += JUNIOR_RIG.hashrate; }
     document.getElementById('dashRigs').textContent = count;
     document.getElementById('dashHash').innerHTML = fmt(hash, 0) + ' <small>MH/s</small>';
 
@@ -1187,18 +1199,21 @@
       }
       list.appendChild(fli);
     }
-    if (freeMiniUntil > 0) {
-      var mli = document.createElement('li');
-      if (freeMiniActive()) {
-        var mleft = freeMiniUntil - now;
-        var mdays = Math.floor(mleft / 86400000);
-        var mhours = Math.floor((mleft % 86400000) / 3600000);
-        mli.innerHTML = '<span>RPO Mini (holder free) <span class="count">active</span></span><span>' + mdays + 'd ' + mhours + 'h left · ' + MINI_RIG.dailyRPO + ' RPO / day</span>';
+    ['mini', 'junior'].forEach(function (fid) {
+      var funtil = freeRigUntil(fid);
+      if (funtil <= 0) return;
+      var frig = fid === 'mini' ? MINI_RIG : JUNIOR_RIG;
+      var fli2 = document.createElement('li');
+      if (freeRigActive(fid)) {
+        var fleft = funtil - now;
+        var fdays = Math.floor(fleft / 86400000);
+        var fhours = Math.floor((fleft % 86400000) / 3600000);
+        fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">active</span></span><span>' + fdays + 'd ' + fhours + 'h left · ' + frig.dailyRPO + ' RPO / day</span>';
       } else {
-        mli.innerHTML = '<span>RPO Mini (holder free) <span class="count">expired</span></span><span><button class="btn btn-sm" data-renew-free="mini">Renew free</button></span>';
+        fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">expired</span></span><span><button class="btn btn-sm" data-renew-free="' + fid + '">Renew free</button></span>';
       }
-      list.appendChild(mli);
-    }
+      list.appendChild(fli2);
+    });
     RIGS.forEach(function (r) {
       (owned[r.id] || []).forEach(function (exp) {
         var li = document.createElement('li');
@@ -1220,11 +1235,12 @@
   document.getElementById('rigList').addEventListener('click', function (e) {
     var rfb = e.target.closest('[data-renew-free]');
     if (rfb) {
-      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) to renew your free Mini.'); return; }
-      freeMiniUntil = Date.now() + PERIOD_DAYS * 86400000;
-      localStorage.setItem('rpo_mini_free_until', String(freeMiniUntil));
+      var rfreeId = rfb.getAttribute('data-renew-free');
+      var rfreeRig = rfreeId === 'mini' ? MINI_RIG : JUNIOR_RIG;
+      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) to renew your free ' + rfreeRig.name + '.'); return; }
+      setFreeRigUntil(rfreeId, Date.now() + PERIOD_DAYS * 86400000);
       renderDashboard();
-      showToast('Free Mini renewed for 15 days. Demo — on-chain check comes later.');
+      showToast('Free ' + rfreeRig.name + ' renewed for 15 days. Demo — on-chain check comes later.');
       return;
     }
     var btn = e.target.closest('[data-renew]');
