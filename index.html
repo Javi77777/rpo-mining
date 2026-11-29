@@ -533,11 +533,11 @@
       </details>
       <details>
         <summary>How do I get the Mini for free?</summary>
-        <p>Hold 10x the Junior minimum of any holder token in one wallet and the Mini is free for 15 days — 350 RPO per day, ~10.6x the Junior. One free Mini per wallet; renew free as long as you still hold. Holding $10 in one wallet always beats splitting it into 10 wallets (350/day vs 10 x 33 = 330/day).</p>
+        <p>Hold 15x the Junior minimum of any holder token in one wallet and the Mini is free for 15 days — 350 RPO per day, ~10.6x the Junior. One free Mini per wallet; renew free as long as you still hold.</p>
       </details>
       <details>
         <summary>How many holder tokens do I need?</summary>
-        <p>Junior minimum (about $1 each, fixed 29 Nov 2026 from live prices): 0.25 UNI, 10 ARB, 15 OP, 300,000 SHIB, 4,500,000,000 BabyDoge, 1.5 M, 300,000 PEPE, 500,000 BONK, 250 PENGU, 5 JUP, 400 PUMP, 4,000 SAMO. Free Mini needs 10x these amounts in one wallet. Hold any ONE of the 12 tokens — you don't need all of them. The amounts never change: the site only reads how many tokens you hold, so price dumps and pumps don't affect your eligibility.</p>
+        <p>Junior minimum (about $1 each, fixed 29 Nov 2026 from live prices): 0.25 UNI, 10 ARB, 15 OP, 300,000 SHIB, 4,500,000,000 BabyDoge, 1.5 M, 300,000 PEPE, 500,000 BONK, 250 PENGU, 5 JUP, 400 PUMP, 4,000 SAMO. Free Mini needs 15x these amounts in one wallet. Hold any ONE of the 12 tokens — you don't need all of them. The amounts never change: the site only reads how many tokens you hold, so price dumps and pumps don't affect your eligibility.</p>
       </details>
       <details>
         <summary>How does the referral program work?</summary>
@@ -594,7 +594,7 @@
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 5,  tag: 'Free' },
     { id: 'junior', name: 'RPO Junior', rent: 0.5, hashrate: 100, dailyRPO: 33, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold the Junior minimum amounts of any holder token in one wallet' },
-    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 1400,  dailyRPO: 350,  tag: '', holderFree: true, freeNote: 'hold 10x the Junior amounts of any holder token in one wallet' },
+    { id: 'mini', name: 'RPO Mini', rent: 5,   hashrate: 1400,  dailyRPO: 350,  tag: '', holderFree: true, freeNote: 'hold 15x the Junior amounts of any holder token in one wallet' },
     { id: 'lite', name: 'RPO Lite', rent: 9,   hashrate: 3600,  dailyRPO: 700, tag: '' },
     { id: 'pro',  name: 'RPO Pro',  rent: 15,  hashrate: 7200, dailyRPO: 1150, tag: 'Most popular' },
     { id: 'max',  name: 'RPO Max',  rent: 18,  hashrate: 10000, dailyRPO: 1500, tag: 'Best value' }
@@ -608,10 +608,10 @@
   RIGS.forEach(function (r) { if (r.id === 'junior') JUNIOR_RIG = r; });
   // Holder tiers: fixed TOKEN AMOUNTS, not $ values — set 29 Nov 2026 from live prices.
   // The site only reads how many tokens a wallet holds, so dumps/pumps change nothing.
-  // Junior minimum (~$1 each at 29 Nov prices); free Mini needs 10x these amounts (~$10).
+  // Junior minimum (~$1 each at 29 Nov prices); free Mini needs 15x these amounts (~$15).
   var HOLDER_TOKENS = ['UNI', 'ARB', 'OP', 'SHIB', 'BabyDoge', 'M', 'PEPE', 'BONK', 'PENGU', 'JUP', 'PUMP', 'SAMO'];
   var HOLDER_MIN = { UNI: 0.25, ARB: 10, OP: 15, SHIB: 300000, BabyDoge: 4500000000, M: 1.5, PEPE: 300000, BONK: 500000, PENGU: 250, JUP: 5, PUMP: 400, SAMO: 4000 };
-  var HOLDER_FREE_MULT = 10; // free Mini needs 10x the Junior amounts
+  var HOLDER_FREE_MULT = 15; // free Mini needs 15x the Junior amounts (~$15)
   function holderWalletConnected() { return !!(connectedWallet || connectedSolWallet); }
 
   // ---- State (localStorage) ----
@@ -970,7 +970,7 @@
     { q: 'How long does a rig rental last?', opts: ['7 days', '15 days', '30 days', '1 day'], a: 1 },
     { q: 'Which rig costs $0?', opts: ['Junior', 'Mini', 'Free Miner', 'Max'], a: 2 },
     { q: 'How much is the Junior rig for 15 days?', opts: ['$0.50', '$5', '$9', '$18'], a: 0 },
-    { q: 'How do you get the Mini rig for free?', opts: ['Hold 10x the Junior amounts of any holder token in one wallet', 'Invite 10 friends', 'Check in 30 days in a row', 'Buy the Max rig'], a: 0 },
+    { q: 'How do you get the Mini rig for free?', opts: ['Hold 15x the Junior amounts of any holder token in one wallet', 'Invite 10 friends', 'Check in 30 days in a row', 'Buy the Max rig'], a: 0 },
     { q: 'What is the total supply of RPO?', opts: ['100,000,000', '500,000,000', '1,000,000,000', '77,777,777'], a: 2 },
     { q: 'What share of RPO goes to mining?', opts: ['10%', '20%', '50%', '80%'], a: 0 },
     { q: 'What do you pay rent with?', opts: ['BNB', 'USDC', 'USDT on BNB Chain', 'RPO'], a: 2 },
