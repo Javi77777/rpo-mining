@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPO Exchange — Trade RPO Peer-to-Peer</title>
+<meta name="description" content="RPO Exchange: buy and sell RPO for USDT, wallet to wallet. Crypto-only peer-to-peer trading on the RPO network.">
+<style>
+  :root {
+    --bg: #0b0b10;
+    --surface: #14141d;
+    --surface-2: #1b1b27;
+    --border: #262633;
+    --text: #f4f1ea;
+    --muted: #9a978c;
+    --amber: #ffb03a;
+    --amber-2: #f59e0b;
+    --green: #34d399;
+    --red: #f87171;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  h1, h2, h3, .logo { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+  .wrap-wide { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+  /* Nav */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,11,16,.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+  .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+  .logo span { color: var(--amber); }
+  .nav-links { display: flex; gap: 22px; font-size: .92rem; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .nav-wallets { display: flex; gap: 8px; align-items: center; }
+  .btn {
+    display: inline-block; cursor: pointer; border: none;
+    background: var(--amber); color: #1a1206; font-weight: 600;
+    padding: 10px 20px; border-radius: 10px; font-size: .95rem;
+    transition: transform .12s ease, background .12s ease;
+  }
+  .btn:hover { background: var(--amber-2); transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--amber); background: transparent; }
+  .btn-sm { padding: 8px 16px; font-size: .88rem; }
+  .btn-green { background: var(--green); color: #06130c; }
+  .btn-green:hover { background: #2bc48a; }
+  .btn-red { background: transparent; color: var(--red); border: 1px solid var(--red); }
+  .btn-red:hover { background: rgba(248,113,113,.1); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .disc { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: .8rem; padding: 4px 6px; }
+  .disc:hover { color: var(--red); }
+  .demo-badge {
+    display: inline-block;
+    font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--amber); border: 1px solid rgba(255,176,58,.4);
+    background: rgba(255,176,58,.08); padding: 6px 14px; border-radius: 999px;
+  }
+
+  /* Sections */
+  section { padding: 48px 0; }
+  section h2 { font-size: 1.9rem; margin-bottom: 8px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; max-width: 620px; margin: 0 auto 36px; }
+
+  /* Ticker bar */
+  .ticker {
+    display: flex; flex-wrap: wrap; gap: 10px 30px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 20px; margin-bottom: 16px;
+  }
+  .tk-pair { display: flex; align-items: center; gap: 12px; font-size: 1.15rem; font-family: 'Space Grotesk', sans-serif; }
+  .tk-pair b span { color: var(--muted); font-size: .9rem; }
+  .tk-item span { display: block; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+  .tk-item b { font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem; }
+  .tk-item b.up { color: var(--green); }
+  .tk-item b.down { color: var(--red); }
+
+  /* Trading terminal grid */
+  .trade-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start;
+  }
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 16px 8px; margin-bottom: 16px;
+  }
+  .chart-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: .92rem; }
+  .chart-head b { font-family: 'Space Grotesk', sans-serif; }
+  .chart-note { color: var(--amber); font-size: .82rem; }
+  #chartCanvas { width: 100%; height: 340px; display: block; }
+
+  /* Order book (single column, asks top / bids bottom) */
+  .book-panel h3, .trade-form h3, .recent h3 { font-size: 1.1rem; margin-bottom: 10px; }
+  .ob-head, .ob-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: center;
+    padding: 7px 6px; font-size: .9rem;
+  }
+  .ob-head { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+  .ob-row { cursor: pointer; border-radius: 6px; }
+  .ob-row:hover { outline: 1px solid var(--border); }
+  .ob-row .price { font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+  .ob-row .price.ask { color: var(--red); }
+  .ob-row .price.bid { color: var(--green); }
+  .ob-row .mine { color: var(--amber); font-size: .85rem; font-weight: 600; }
+  .book-mid {
+    text-align: center; padding: 10px 4px; margin: 4px 0;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    font-size: .92rem; color: var(--muted);
+  }
+  .book-mid b { font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; color: var(--amber); }
+  .book-hint { color: var(--muted); font-size: .82rem; margin-top: 12px; }
+
+  /* Buy / sell form */
+  .mode-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .mode-tabs button {
+    flex: 1; cursor: pointer; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-weight: 700; padding: 9px; border-radius: 8px; font-size: .92rem;
+  }
+  .mode-tabs button.on { background: rgba(255,176,58,.12); border-color: var(--amber); color: var(--amber); }
+  .side-toggle { display: flex; gap: 10px; margin-bottom: 18px; }
+  .side-toggle button {
+    flex: 1; cursor: pointer; border: 1px solid var(--border); background: transparent;
+    color: var(--text); font-weight: 700; padding: 12px; border-radius: 10px; font-size: 1rem;
+  }
+  .side-toggle button.on-buy { background: rgba(52,211,153,.14); border-color: var(--green); color: var(--green); }
+  .side-toggle button.on-sell { background: rgba(248,113,113,.12); border-color: var(--red); color: var(--red); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; color: var(--muted); font-size: .88rem; margin-bottom: 6px; }
+  .field input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 1rem; outline: none;
+  }
+  .field input:focus { border-color: var(--amber); }
+  .field input:disabled { opacity: .55; }
+  .total-line { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-top: 1px solid var(--border); margin: 6px 0 4px; }
+  .total-line span { color: var(--muted); font-size: .92rem; }
+  .total-line b { font-size: 1.25rem; font-family: 'Space Grotesk', sans-serif; }
+  .fee-line { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 12px; font-size: .9rem; color: var(--muted); }
+  .fee-line b { color: var(--text); font-weight: 600; }
+  .form-note { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 12px; }
+
+  /* Recent trades */
+  .rt-head, .rt-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: center;
+    padding: 7px 4px; font-size: .9rem;
+  }
+  .rt-head { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+  .rt-row { border-bottom: 1px dashed var(--border); }
+  .rt-row:last-child { border-bottom: none; }
+  .rt-row .price { font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+  .rt-row .price.up { color: var(--green); }
+  .rt-row .price.down { color: var(--red); }
+  .rt-row .muted { color: var(--muted); font-size: .85rem; }
+
+  /* My offers / trades */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 20px; margin-bottom: 16px;
+  }
+  .panel h3 { font-size: 1.1rem; margin-bottom: 10px; }
+  .pill {
+    display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .04em;
+    padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+  }
+  .pill.open { background: rgba(52,211,153,.14); color: var(--green); }
+  .pill.escrow { background: rgba(255,176,58,.14); color: var(--amber); }
+  .pill.completed { background: rgba(52,211,153,.14); color: var(--green); }
+  .pill.cancelled { background: rgba(154,151,140,.14); color: var(--muted); }
+  .trade-row {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    padding: 12px 4px; border-bottom: 1px dashed var(--border); font-size: .94rem;
+  }
+  .trade-row:last-child { border-bottom: none; }
+  .trade-row .tinfo { color: var(--muted); font-size: .88rem; }
+  .empty-note { color: var(--muted); font-size: .94rem; padding: 12px 4px; }
+
+  /* How it works */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 26px 22px;
+  }
+  .step .num {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,176,58,.14); color: var(--amber);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-family: 'Space Grotesk', sans-serif; margin-bottom: 14px;
+  }
+  .step h3 { margin-bottom: 6px; font-size: 1.08rem; }
+  .step p { color: var(--muted); font-size: .94rem; }
+
+  /* FAQ */
+  .faq { max-width: 720px; margin: 0 auto; }
+  details {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px;
+  }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin-top: 10px; font-size: .94rem; }
+
+  /* Footer + toast + picker */
+  footer { border-top: 1px solid var(--border); padding: 36px 0; text-align: center; color: var(--muted); font-size: .9rem; }
+  footer .warn {
+    max-width: 720px; margin: 0 auto 16px; text-align: left;
+    background: rgba(255,176,58,.08); border: 1px solid rgba(255,176,58,.35);
+    border-radius: 10px; padding: 14px 18px; font-size: .9rem; color: var(--text);
+  }
+  footer .warn b { color: var(--amber); }
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface-2); border: 1px solid var(--amber); color: var(--text);
+    padding: 12px 20px; border-radius: 10px; font-size: .92rem; z-index: 100;
+    opacity: 0; transition: all .25s ease; pointer-events: none; max-width: 90vw; text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #solPicker {
+    display: none; position: fixed; inset: 0; z-index: 90;
+    background: rgba(0,0,0,.7); align-items: center; justify-content: center;
+  }
+  #solPicker .picker-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 28px; width: min(420px, 92vw); text-align: center;
+  }
+  #solPicker .picker-card h3 { margin-bottom: 6px; }
+  #solPicker .picker-card p { color: var(--muted); font-size: .9rem; margin-bottom: 18px; }
+  #solPicker .picker-card .btn { display: block; width: 100%; margin-bottom: 10px; }
+
+  @media (max-width: 960px) {
+    .trade-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .steps { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .ob-head, .ob-row { grid-template-columns: 1fr 1fr auto; }
+    .ob-head span:nth-child(3), .ob-row span:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap-wide">
+    <nav>
+      <a class="logo" href="index.html">RPO <span>Exchange</span></a>
+      <div class="nav-links">
+        <a href="#trade">Trade</a>
+        <a href="index.html">Mining</a>
+        <a href="#mine">My Trades</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="nav-wallets">
+        <button class="btn btn-sm btn-ghost" id="walletBtn">Connect Wallet</button>
+        <button class="disc" id="walletDisconnectBtn" style="display:none;" title="Disconnect EVM wallet">✕</button>
+        <button class="btn btn-sm btn-ghost" id="solWalletBtn">Connect Solana</button>
+        <button class="disc" id="solWalletDisconnectBtn" style="display:none;" title="Disconnect Solana wallet">✕</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section id="trade" style="padding-top:28px;">
+  <div class="wrap-wide">
+    <div class="ticker">
+      <div class="tk-pair"><b>RPO <span>/ USDT</span></b><span class="demo-badge" style="margin:0; padding:4px 12px;">Demo</span></div>
+      <div class="tk-item"><span>Last Price</span><b id="tkLast">—</b></div>
+      <div class="tk-item"><span>24h Change</span><b id="tkChg">—</b></div>
+      <div class="tk-item"><span>24h High</span><b id="tkHigh">—</b></div>
+      <div class="tk-item"><span>24h Low</span><b id="tkLow">—</b></div>
+      <div class="tk-item"><span>24h Volume</span><b id="tkVol">—</b></div>
+      <div class="tk-item"><span>Active Offers</span><b id="tkOffers">0</b></div>
+    </div>
+
+    <div class="trade-grid">
+      <div class="trade-left">
+        <div class="chart-card">
+          <div class="chart-head"><b>RPO / USDT</b><span class="chart-note">Demo chart — simulated candles, not real market data</span></div>
+          <canvas id="chartCanvas"></canvas>
+        </div>
+        <div class="panel recent">
+          <h3>Recent trades</h3>
+          <div class="rt-head"><span>Price (USDT)</span><span>Amount</span><span>Time</span></div>
+          <div id="recentTrades"></div>
+        </div>
+      </div>
+
+      <div class="trade-right">
+        <div class="panel book-panel">
+          <h3>Order Book</h3>
+          <div class="ob-head"><span>Price (USDT)</span><span>Amount (RPO)</span><span>Total (USDT)</span><span></span></div>
+          <div id="askList"></div>
+          <div class="book-mid" id="bookLast"></div>
+          <div id="bidList"></div>
+          <p class="book-hint">Click a price to fill the order form. Prices are set by makers — there is no fixed RPO price.</p>
+        </div>
+
+        <div class="panel trade-form">
+          <h3>Buy / Sell RPO</h3>
+          <div class="mode-tabs">
+            <button type="button" id="modeLimit" class="on">Limit</button>
+            <button type="button" id="modeMarket">Market</button>
+          </div>
+          <div class="side-toggle">
+            <button type="button" id="sideBuy">Buy RPO</button>
+            <button type="button" id="sideSell" class="on-sell">Sell RPO</button>
+          </div>
+          <div class="field">
+            <label for="offerPrice">Price (USDT per RPO)</label>
+            <input id="offerPrice" type="number" min="0" step="0.0001" placeholder="e.g. 0.007">
+          </div>
+          <div class="field">
+            <label for="offerAmount">Amount (RPO)</label>
+            <input id="offerAmount" type="number" min="0" step="1" placeholder="e.g. 1000">
+          </div>
+          <div class="total-line"><span>Total</span><b id="offerTotal">0 USDT</b></div>
+          <div class="fee-line"><span>Fee</span><b id="feeLine">0 RPO (maker — no fee)</b></div>
+          <button class="btn" id="createOfferBtn" style="width:100%;">Post Sell Offer</button>
+          <p class="form-note">Demo only. Posting an offer moves no crypto — on-chain escrow is coming soon. The taker pays a 0.3% fee in RPO on completion; makers pay no fee.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="mine">
+  <div class="wrap">
+    <h2>My Offers &amp; Trades</h2>
+    <p class="sub">Your open offers, and trades you started. Accepting an offer moves it into escrow (simulated) until both sides confirm. The taker — whoever accepts an offer — pays a 0.3% trading fee in RPO when the trade completes.</p>
+    <div class="panel">
+      <h3>My open offers</h3>
+      <div id="myOffers"></div>
+    </div>
+    <div class="panel">
+      <h3>My trades</h3>
+      <div id="myTrades"></div>
+      <button class="btn btn-ghost btn-sm" id="resetDemoBtn" style="margin-top:14px;">Reset demo data</button>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Three steps. No account, no deposit to us — your wallet is your identity.</p>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Connect your wallet</h3><p>MetaMask or Rabby for EVM, Phantom or Solflare for Solana. No sign-up, no email.</p></div>
+      <div class="step"><div class="num">2</div><h3>Create or accept an offer</h3><p>Post your own price, or take the best offer in the book. The order book is the market.</p></div>
+      <div class="step"><div class="num">3</div><h3>Escrow, then release</h3><p>The seller's RPO is held in escrow while the USDT side confirms. Once both sides confirm, the trade completes and both sides are released. The taker pays a 0.3% fee in RPO on completion.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>FAQ</h2>
+    <div class="faq">
+      <details><summary>Is this real trading?</summary><p>No — this is a demo front-end. Offers, escrow and trades are simulated in your browser (localStorage). No real crypto moves. On-chain escrow on the RPO network is coming soon.</p></details>
+      <details><summary>What is the price of RPO?</summary><p>There is no fixed or official price. The price is whatever makers ask in the order book — the lowest sell offer and the highest buy offer are the market right now.</p></details>
+      <details><summary>Which wallets can I use?</summary><p>MetaMask or Rabby for EVM (BNB Chain), and Phantom, Solflare or MetaMask for Solana. Connect from the top bar.</p></details>
+      <details><summary>What happens when I accept an offer?</summary><p>The offer moves into escrow and a trade is created. In the demo, either side can confirm receipt to complete it. With on-chain escrow, the RPO will be locked in a contract until the USDT side confirms, then released automatically.</p></details>
+      <details><summary>Which pairs are listed?</summary><p>RPO / USDT only, for now. Crypto-only — no other pairs yet.</p></details>
+      <details><summary>What is the trading fee?</summary><p>The taker — whoever accepts an offer — pays a 0.3% fee when a trade completes. The fee is always paid in RPO, whether you buy or sell. Makers pay no fee.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="warn"><b>Demo notice:</b> this is a demo exchange. Offers, escrow and trades shown here are simulated in your browser — no real crypto changes hands until on-chain escrow on the RPO network is connected.</div>
+    <p>RPO Exchange — trade RPO peer-to-peer. &copy; 2026</p>
+  </div>
+</footer>
+
+<div id="solPicker">
+  <div class="picker-card">
+    <h3>Connect Solana</h3>
+    <p>Pick a wallet. Phantom is often buggy — Solflare or MetaMask are good backups.</p>
+    <button class="btn" data-sol="phantom">Phantom</button>
+    <button class="btn" data-sol="solflare">Solflare</button>
+    <button class="btn" data-sol="metamask">MetaMask</button>
+    <button class="btn btn-ghost" id="solPickerClose">Cancel</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+  // ---- Toast ----
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3500);
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmt(n, d) {
+    return Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  var FEE_RATE = 0.003; // taker fee 0.3%, always paid in RPO
+  function takerFeeRpo(amount) { return amount * FEE_RATE; }
+  function fmtRpo(n) { return Number(Number(n).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }); }
+  function shortAddr(addr) { return addr ? addr.slice(0, 6) + '...' + addr.slice(-4) : ''; }
+
+  // ---- Wallet connect (EVM: MetaMask / Rabby on BNB Chain) ----
+  var connectedWallet = localStorage.getItem('rpo_wallet') || '';
+  function renderWallet() {
+    var btn = document.getElementById('walletBtn');
+    var disc = document.getElementById('walletDisconnectBtn');
+    if (connectedWallet) {
+      btn.textContent = shortAddr(connectedWallet);
+      disc.style.display = '';
+    } else {
+      btn.textContent = 'Connect Wallet';
+      disc.style.display = 'none';
+    }
+  }
+  function setWallet(addr) {
+    connectedWallet = addr || '';
+    if (connectedWallet) localStorage.setItem('rpo_wallet', connectedWallet);
+    else localStorage.removeItem('rpo_wallet');
+    renderWallet();
+    renderAll();
+  }
+  async function connectWallet() {
+    if (!window.ethereum) { showToast('Install MetaMask / Rabby first.'); return; }
+    try {
+      var accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (!accounts || !accounts.length) return;
+      setWallet(accounts[0]);
+      showToast('Wallet connected: ' + shortAddr(accounts[0]));
+      try {
+        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x38' }] });
+      } catch (e) { /* user declined or switch failed — continue anyway */ }
+    } catch (e) {
+      showToast('Wallet connection cancelled.');
+    }
+  }
+  document.getElementById('walletBtn').addEventListener('click', function () {
+    if (connectedWallet) showToast('Connected: ' + connectedWallet);
+    else connectWallet();
+  });
+  document.getElementById('walletDisconnectBtn').addEventListener('click', function () {
+    setWallet('');
+    showToast('Wallet disconnected.');
+  });
+  if (window.ethereum && window.ethereum.on) {
+    window.ethereum.on('accountsChanged', function (accounts) {
+      if (accounts && accounts.length) setWallet(accounts[0]);
+      else setWallet('');
+    });
+  }
+  if (window.ethereum && connectedWallet) {
+    window.ethereum.request({ method: 'eth_accounts' }).then(function (accounts) {
+      if (accounts && accounts.length && accounts[0].toLowerCase() === connectedWallet.toLowerCase()) renderWallet();
+      else setWallet('');
+    }).catch(function () { renderWallet(); });
+  }
+  renderWallet();
+
+  // ---- Solana wallet connect (Phantom / Solflare / MetaMask) ----
+  var connectedSolWallet = null;
+  try { connectedSolWallet = JSON.parse(localStorage.getItem('rpo_sol_wallet') || 'null'); } catch (e) { connectedSolWallet = null; }
+  function renderSolWallet() {
+    var btn = document.getElementById('solWalletBtn');
+    var disc = document.getElementById('solWalletDisconnectBtn');
+    if (connectedSolWallet && connectedSolWallet.address) {
+      btn.textContent = connectedSolWallet.name + ' ' + shortAddr(connectedSolWallet.address);
+      disc.style.display = '';
+    } else {
+      btn.textContent = 'Connect Solana';
+      disc.style.display = 'none';
+    }
+  }
+  function setSolWallet(name, addr) {
+    connectedSolWallet = addr ? { name: name, address: addr } : null;
+    if (connectedSolWallet) localStorage.setItem('rpo_sol_wallet', JSON.stringify(connectedSolWallet));
+    else localStorage.removeItem('rpo_sol_wallet');
+    renderSolWallet();
+    renderAll();
+  }
+  function solProvider(kind) {
+    if (kind === 'phantom') return (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
+    if (kind === 'solflare') return window.solflare || null;
+    return null;
+  }
+  async function connectSol(kind) {
+    document.getElementById('solPicker').style.display = 'none';
+    if (kind === 'metamask') {
+      if (!window.ethereum || !window.ethereum.isMetaMask) { showToast('MetaMask not found — install it or pick Phantom / Solflare.'); return; }
+      try {
+        await window.ethereum.request({ method: 'wallet_connect', params: [{ chains: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] }] });
+        var session = await window.ethereum.request({ method: 'wallet_getSession' });
+        var scopes = (session && session.sessionScopes) || {};
+        var solScope = scopes['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] || {};
+        var accounts = solScope.accounts || [];
+        if (!accounts.length) { showToast('MetaMask Solana: no account shared. Try Phantom or Solflare.'); return; }
+        var addr = accounts[0].split(':').pop();
+        setSolWallet('MetaMask', addr);
+        showToast('Solana connected via MetaMask: ' + shortAddr(addr));
+      } catch (e) {
+        showToast('MetaMask Solana connect failed — try Phantom or Solflare.');
+      }
+      return;
+    }
+    var provider = solProvider(kind);
+    var label = kind === 'phantom' ? 'Phantom' : 'Solflare';
+    if (!provider) { showToast(label + ' not found — install it or pick another wallet.'); return; }
+    try {
+      var res = await provider.connect();
+      var addr2 = (res && res.publicKey && res.publicKey.toString()) || (provider.publicKey && provider.publicKey.toString());
+      if (!addr2) { showToast(label + ' connect returned no address.'); return; }
+      setSolWallet(label, addr2);
+      showToast('Solana connected via ' + label + ': ' + shortAddr(addr2));
+    } catch (e) {
+      showToast(label + ' connection cancelled.');
+    }
+  }
+  document.getElementById('solWalletBtn').addEventListener('click', function () {
+    if (connectedSolWallet) { showToast('Solana connected (' + connectedSolWallet.name + '): ' + connectedSolWallet.address); return; }
+    document.getElementById('solPicker').style.display = 'flex';
+  });
+  document.getElementById('solPickerClose').addEventListener('click', function () { document.getElementById('solPicker').style.display = 'none'; });
+  document.getElementById('solPicker').addEventListener('click', function (e) {
+    if (e.target.id === 'solPicker') e.target.style.display = 'none';
+    var b = e.target.closest('[data-sol]');
+    if (b) connectSol(b.getAttribute('data-sol'));
+  });
+  document.getElementById('solWalletDisconnectBtn').addEventListener('click', function () {
+    var p = connectedSolWallet && solProvider(connectedSolWallet.name.toLowerCase());
+    if (p && p.disconnect) { try { p.disconnect(); } catch (e) {} }
+    setSolWallet('', '');
+    showToast('Solana wallet disconnected.');
+  });
+  if (connectedSolWallet) {
+    var rp = solProvider(connectedSolWallet.name.toLowerCase());
+    if (rp && rp.connect) {
+      rp.connect({ onlyIfTrusted: true }).then(function (res) {
+        var a = res && res.publicKey && res.publicKey.toString();
+        if (a) setSolWallet(connectedSolWallet.name, a); else renderSolWallet();
+      }).catch(function () { renderSolWallet(); });
+    } else renderSolWallet();
+  } else renderSolWallet();
+
+  function myAddr() {
+    if (connectedWallet) return connectedWallet;
+    if (connectedSolWallet && connectedSolWallet.address) return connectedSolWallet.address;
+    return '';
+  }
+  function myKind() {
+    if (connectedWallet) return 'evm';
+    if (connectedSolWallet && connectedSolWallet.address) return 'sol';
+    return '';
+  }
+  function requireWallet() {
+    if (!myAddr()) { showToast('Connect your wallet first (EVM or Solana).'); return false; }
+    return true;
+  }
+
+  // ---- Exchange state (demo, localStorage) ----
+  function loadOffers() {
+    try { return JSON.parse(localStorage.getItem('rpox_offers') || '[]'); } catch (e) { return []; }
+  }
+  function saveOffers(list) { localStorage.setItem('rpox_offers', JSON.stringify(list)); }
+  function loadTrades() {
+    try { return JSON.parse(localStorage.getItem('rpox_trades') || '[]'); } catch (e) { return []; }
+  }
+  function saveTrades(list) { localStorage.setItem('rpox_trades', JSON.stringify(list)); }
+
+  function seedData() {
+    if (localStorage.getItem('rpox_seeded')) return;
+    var now = Date.now();
+    var offers = [
+      { id: 'seed-ask-1', side: 'sell', price: 0.0071, amount: 1200, maker: '0x7a3f9c1e5b2846a0d1f7c3e9a5b821d0f6a', kind: 'evm', createdAt: now - 86400000, status: 'open' },
+      { id: 'seed-ask-2', side: 'sell', price: 0.0072, amount: 800, maker: '0x2c9d44aa81f03e5b7a6c2d4f8e9b1a5c7d3', kind: 'evm', createdAt: now - 80000000, status: 'open' },
+      { id: 'seed-ask-3', side: 'sell', price: 0.0073, amount: 2500, maker: '7xKqRt9mP2vNwL4sYdH8jF3bG6cV1aZ5eQ0wXy', kind: 'sol', createdAt: now - 70000000, status: 'open' },
+      { id: 'seed-ask-4', side: 'sell', price: 0.0074, amount: 500, maker: '0x9e1b77f0a3c5d6e8f1a2b3c4d5e6f7a8b9c0', kind: 'evm', createdAt: now - 60000000, status: 'open' },
+      { id: 'seed-ask-5', side: 'sell', price: 0.0075, amount: 1500, maker: '0x4d6ac310e2f4a6b8c0d1e2f3a4b5c6d7e8f9', kind: 'evm', createdAt: now - 50000000, status: 'open' },
+      { id: 'seed-bid-1', side: 'buy', price: 0.0069, amount: 1000, maker: '0x1f8cd903a5b6c7d8e9f0a1b2c3d4e5f6a7b8', kind: 'evm', createdAt: now - 90000000, status: 'open' },
+      { id: 'seed-bid-2', side: 'buy', price: 0.0067, amount: 2000, maker: '0x6b2e18e5f7a8b9c0d1e2f3a4b5c6d7e8f9a0', kind: 'evm', createdAt: now - 75000000, status: 'open' },
+      { id: 'seed-bid-3', side: 'buy', price: 0.0066, amount: 750, maker: '8vRw3kQ7mN2pL5sYdH9jF4bG7cV1aZ6eQ0wXyT', kind: 'sol', createdAt: now - 65000000, status: 'open' },
+      { id: 'seed-bid-4', side: 'buy', price: 0.0065, amount: 3000, maker: '0x3a7df652b8c9d0e1f2a3b4c5d6e7f8a9b0c1', kind: 'evm', createdAt: now - 55000000, status: 'open' }
+    ];
+    var trades = [
+      { id: 'seed-trade-1', offerId: 'seed-done-1', takerSide: 'buy', price: 0.0068, amount: 500, total: 3.4, maker: '0x5e8a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6', taker: '0x8d3f7a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5', status: 'completed', createdAt: now - 172800000, completedAt: now - 172700000 },
+      { id: 'seed-trade-2', offerId: 'seed-done-2', takerSide: 'buy', price: 0.007, amount: 1200, total: 8.4, maker: '0x2a9c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a', taker: '0x6f1e8b3a4c5d6e7f8a9b0c1d2e3f4a5b6c7d', status: 'completed', createdAt: now - 90000000, completedAt: now - 89900000 }
+    ];
+    saveOffers(offers);
+    saveTrades(trades);
+    localStorage.setItem('rpox_seeded', '1');
+  }
+
+  // ---- Demo candles (seeded, chart only — not real market data) ----
+  var candles = [];
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function genCandles(lastPrice) {
+    var rnd = mulberry32(20261129);
+    var list = [];
+    var price = 0.0068;
+    for (var i = 0; i < 48; i++) {
+      var open = price;
+      var drift = (lastPrice - price) * 0.02;
+      var close = open + drift + (rnd() - 0.5) * 0.00015;
+      if (close < 0.0062) close = 0.0062 + rnd() * 0.0001;
+      var high = Math.max(open, close) + rnd() * 0.00006;
+      var low = Math.min(open, close) - rnd() * 0.00006;
+      if (low < 0.006) low = 0.006;
+      list.push({ o: open, h: high, l: low, c: close, v: 200 + rnd() * 1800 });
+      price = close;
+    }
+    var shift = lastPrice - list[list.length - 1].c;
+    list.forEach(function (cd) { cd.o += shift; cd.h += shift; cd.l += shift; cd.c += shift; });
+    return list;
+  }
+  function drawChart() {
+    var cv = document.getElementById('chartCanvas');
+    if (!cv || !candles.length) return;
+    var ctx = cv.getContext('2d');
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    var dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var padR = 58, padB = 20, padT = 10;
+    var cw = w - padR, ch = h - padB - padT;
+    var hi = Math.max.apply(null, candles.map(function (c) { return c.h; }));
+    var lo = Math.min.apply(null, candles.map(function (c) { return c.l; }));
+    var range = hi - lo || 0.001;
+    hi += range * 0.08; lo -= range * 0.08; range = hi - lo;
+    var maxV = Math.max.apply(null, candles.map(function (c) { return c.v; }));
+    function y(p) { return padT + (hi - p) / range * ch; }
+    var n = candles.length, bw = cw / n;
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillStyle = '#9a978c';
+    ctx.strokeStyle = '#262633';
+    ctx.lineWidth = 1;
+    for (var g = 0; g <= 4; g++) {
+      var p = lo + range * g / 4;
+      var yy = y(p);
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
+      ctx.fillText(p.toFixed(4), cw + 6, yy + 4);
+    }
+    var volH = ch * 0.16;
+    candles.forEach(function (cd, i) {
+      var x = i * bw;
+      var vh = (cd.v / maxV) * volH;
+      ctx.fillStyle = cd.c >= cd.o ? 'rgba(52,211,153,.35)' : 'rgba(248,113,113,.35)';
+      ctx.fillRect(x + 1, padT + ch - vh, Math.max(1, bw - 2), vh);
+    });
+    candles.forEach(function (cd, i) {
+      var x = i * bw + bw / 2;
+      var up = cd.c >= cd.o;
+      ctx.strokeStyle = up ? '#34d399' : '#f87171';
+      ctx.fillStyle = up ? '#34d399' : '#f87171';
+      ctx.beginPath(); ctx.moveTo(x, y(cd.h)); ctx.lineTo(x, y(cd.l)); ctx.stroke();
+      var yo = y(cd.o), yc = y(cd.c);
+      var top = Math.min(yo, yc), ht = Math.max(1.5, Math.abs(yc - yo));
+      var bwid = Math.max(3, bw - 3);
+      ctx.fillRect(x - bwid / 2, top, bwid, ht);
+    });
+    var last = candles[candles.length - 1].c;
+    var ly = y(last);
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#ffb03a';
+    ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffb03a';
+    ctx.fillRect(cw, ly - 9, padR, 18);
+    ctx.fillStyle = '#1a1206';
+    ctx.fillText(last.toFixed(4), cw + 6, ly + 4);
+  }
+  window.addEventListener('resize', drawChart);
+
+  // ---- Render: ticker + book + mine + recent trades ----
+  function renderStats() {
+    var offers = loadOffers();
+    var trades = loadTrades();
+    var open = offers.filter(function (o) { return o.status === 'open'; }).length;
+    var done = trades.filter(function (t) { return t.status === 'completed'; });
+    var volume = done.reduce(function (s, t) { return s + t.total; }, 0);
+    var last = done.length ? done[done.length - 1].price : null;
+    if (last === null) {
+      var asks = offers.filter(function (o) { return o.status === 'open' && o.side === 'sell'; });
+      if (asks.length) last = Math.min.apply(null, asks.map(function (o) { return o.price; }));
+    }
+    var lp = last || 0.007;
+    candles = genCandles(lp);
+    var firstOpen = candles[0].o, lastClose = candles[candles.length - 1].c;
+    var chg = (lastClose - firstOpen) / firstOpen * 100;
+    var hi = Math.max.apply(null, candles.map(function (c) { return c.h; }));
+    var lo = Math.min.apply(null, candles.map(function (c) { return c.l; }));
+    document.getElementById('tkLast').textContent = fmt(lp, 4) + ' USDT';
+    var chgEl = document.getElementById('tkChg');
+    chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+    chgEl.className = chg >= 0 ? 'up' : 'down';
+    document.getElementById('tkHigh').textContent = fmt(hi, 4);
+    document.getElementById('tkLow').textContent = fmt(lo, 4);
+    document.getElementById('tkVol').textContent = fmt(volume, 2) + ' USDT';
+    document.getElementById('tkOffers').textContent = open;
+    drawChart();
+  }
+
+  function offerRow(o, maxAmt) {
+    var me = myAddr();
+    var isMine = me && o.maker.toLowerCase() === me.toLowerCase();
+    var cls = o.side === 'sell' ? 'ask' : 'bid';
+    var depth = maxAmt > 0 ? Math.round(o.amount / maxAmt * 100) : 0;
+    var bg = o.side === 'sell'
+      ? 'linear-gradient(to left, rgba(248,113,113,.13) ' + depth + '%, transparent ' + depth + '%)'
+      : 'linear-gradient(to left, rgba(52,211,153,.12) ' + depth + '%, transparent ' + depth + '%)';
+    var action = isMine
+      ? '<span class="mine">You</span>'
+      : '<button class="btn btn-sm ' + (o.side === 'sell' ? 'btn-green' : 'btn-red') + '" data-accept="' + esc(o.id) + '">' + (o.side === 'sell' ? 'Buy' : 'Sell') + '</button>';
+    return '<div class="ob-row" style="background:' + bg + '" title="Maker ' + esc(o.maker) + ' — click to fill the order form" data-fill-price="' + o.price + '" data-fill-side="' + o.side + '">' +
+      '<span class="price ' + cls + '">' + fmt(o.price, 4) + '</span>' +
+      '<span>' + fmt(o.amount, 0) + '</span>' +
+      '<span>' + fmt(o.price * o.amount, 2) + '</span>' +
+      action + '</div>';
+  }
+
+  function renderBook() {
+    var offers = loadOffers().filter(function (o) { return o.status === 'open'; });
+    var asks = offers.filter(function (o) { return o.side === 'sell'; }).sort(function (a, b) { return b.price - a.price; });
+    var bids = offers.filter(function (o) { return o.side === 'buy'; }).sort(function (a, b) { return b.price - a.price; });
+    var maxAsk = asks.length ? Math.max.apply(null, asks.map(function (o) { return o.amount; })) : 0;
+    var maxBid = bids.length ? Math.max.apply(null, bids.map(function (o) { return o.amount; })) : 0;
+    document.getElementById('askList').innerHTML = asks.length
+      ? asks.map(function (o) { return offerRow(o, maxAsk); }).join('')
+      : '<p class="empty-note">No sell offers right now.</p>';
+    document.getElementById('bidList').innerHTML = bids.length
+      ? bids.map(function (o) { return offerRow(o, maxBid); }).join('')
+      : '<p class="empty-note">No buy offers right now.</p>';
+    var bestAsk = asks.length ? Math.min.apply(null, asks.map(function (o) { return o.price; })) : null;
+    var bestBid = bids.length ? Math.max.apply(null, bids.map(function (o) { return o.price; })) : null;
+    var spread = (bestAsk !== null && bestBid !== null) ? fmt(bestAsk - bestBid, 4) : '—';
+    var done = loadTrades().filter(function (t) { return t.status === 'completed'; });
+    var lp = done.length ? done[done.length - 1].price : (bestAsk !== null ? bestAsk : 0);
+    document.getElementById('bookLast').innerHTML = '<b>' + fmt(lp, 4) + '</b> USDT &nbsp;·&nbsp; Spread ' + spread;
+  }
+
+  function renderTrades() {
+    var trades = loadTrades().filter(function (t) { return t.status === 'completed'; }).slice(-10).reverse();
+    var el = document.getElementById('recentTrades');
+    el.innerHTML = trades.length
+      ? trades.map(function (t) {
+          var time = new Date(t.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          var cls = t.takerSide === 'buy' ? 'up' : 'down';
+          return '<div class="rt-row"><span class="price ' + cls + '">' + fmt(t.price, 4) + '</span><span>' + fmt(t.amount, 0) + ' RPO</span><span class="muted">' + time + '</span></div>';
+        }).join('')
+      : '<p class="empty-note">No completed trades yet.</p>';
+  }
+
+  function renderMine() {
+    var me = myAddr();
+    var offers = loadOffers();
+    var trades = loadTrades();
+    var mine = offers.filter(function (o) { return me && o.maker.toLowerCase() === me.toLowerCase() && o.status === 'open'; });
+    document.getElementById('myOffers').innerHTML = !me
+      ? '<p class="empty-note">Connect a wallet to see your offers.</p>'
+      : mine.length
+        ? mine.map(function (o) {
+            return '<div class="trade-row"><span><b>' + (o.side === 'sell' ? 'Sell' : 'Buy') + '</b> ' + fmt(o.amount, 0) + ' RPO @ ' + fmt(o.price, 4) + ' USDT &nbsp;·&nbsp; ' + fmt(o.price * o.amount, 2) + ' USDT</span><span><span class="pill open">Open</span> <button class="btn btn-sm btn-red" data-cancel="' + esc(o.id) + '">Cancel</button></span></div>';
+          }).join('')
+        : '<p class="empty-note">You have no open offers. Create one in the Buy / Sell panel.</p>';
+    var mineTrades = trades.filter(function (t) { return me && (t.maker.toLowerCase() === me.toLowerCase() || t.taker.toLowerCase() === me.toLowerCase()); });
+    document.getElementById('myTrades').innerHTML = !me
+      ? '<p class="empty-note">Connect a wallet to see your trades.</p>'
+      : mineTrades.length
+        ? mineTrades.map(function (t) {
+            var mySide = (t.taker.toLowerCase() === me.toLowerCase()) ? t.takerSide : (t.takerSide === 'buy' ? 'sell' : 'buy');
+            var label = mySide === 'buy' ? 'Bought' : 'Sold';
+            var other = (t.taker.toLowerCase() === me.toLowerCase()) ? t.maker : t.taker;
+            var isTaker = t.taker.toLowerCase() === me.toLowerCase();
+            var feeRpo = (typeof t.feeRpo === 'number') ? t.feeRpo : takerFeeRpo(t.amount);
+            var feeLine = isTaker ? '<br><span class="tinfo">' + (t.status === 'escrow' ? 'Fee on completion: ' : 'Fee paid: ') + fmtRpo(feeRpo) + ' RPO (0.3%)</span>' : '';
+            var btn = t.status === 'escrow'
+              ? ' <button class="btn btn-sm" data-complete="' + esc(t.id) + '">Confirm receipt &amp; complete</button>'
+              : '';
+            return '<div class="trade-row"><span><b>' + label + '</b> ' + fmt(t.amount, 0) + ' RPO @ ' + fmt(t.price, 4) + ' USDT &nbsp;·&nbsp; ' + fmt(t.total, 2) + ' USDT<br><span class="tinfo">with ' + esc(shortAddr(other)) + ' · ' + new Date(t.createdAt).toLocaleString() + '</span>' + feeLine + '</span><span><span class="pill ' + t.status + '">' + (t.status === 'escrow' ? 'In escrow' : 'Completed') + '</span>' + btn + '</span></div>';
+          }).join('')
+        : '<p class="empty-note">No trades yet. Accept an offer in the order book to start one.</p>';
+  }
+
+  function renderAll() {
+    renderStats();
+    renderBook();
+    renderMine();
+    renderTrades();
+  }
+
+  // ---- Buy / sell form (Limit / Market) ----
+  var formSide = 'sell';
+  var orderMode = 'limit';
+  function bestOfferFor(side) {
+    var offers = loadOffers().filter(function (o) { return o.status === 'open'; });
+    if (side === 'buy') {
+      var asks = offers.filter(function (o) { return o.side === 'sell'; }).sort(function (a, b) { return a.price - b.price; });
+      return asks[0] || null;
+    }
+    var bids = offers.filter(function (o) { return o.side === 'buy'; }).sort(function (a, b) { return b.price - a.price; });
+    return bids[0] || null;
+  }
+  function syncSubmitBtn() {
+    var btn = document.getElementById('createOfferBtn');
+    if (orderMode === 'market') btn.textContent = formSide === 'buy' ? 'Buy RPO (Market)' : 'Sell RPO (Market)';
+    else btn.textContent = formSide === 'buy' ? 'Post Buy Offer' : 'Post Sell Offer';
+  }
+  function updateTotal() {
+    var p = parseFloat(document.getElementById('offerPrice').value) || 0;
+    var a = parseFloat(document.getElementById('offerAmount').value) || 0;
+    document.getElementById('offerTotal').textContent = fmt(p * a, 2) + ' USDT';
+  }
+  function updateFeeLine() {
+    var a = parseFloat(document.getElementById('offerAmount').value) || 0;
+    var el = document.getElementById('feeLine');
+    if (orderMode === 'market') {
+      el.textContent = a > 0 ? 'Fee: ' + fmtRpo(takerFeeRpo(a)) + ' RPO (0.3%, taker)' : 'Fee: — RPO (0.3%, taker)';
+    } else {
+      el.textContent = 'Fee: 0 RPO (maker — no fee)';
+    }
+  }
+  function setFormSide(side) {
+    formSide = side;
+    document.getElementById('sideBuy').className = side === 'buy' ? 'on-buy' : '';
+    document.getElementById('sideSell').className = side === 'sell' ? 'on-sell' : '';
+    if (orderMode === 'market') {
+      var best = bestOfferFor(side);
+      document.getElementById('offerPrice').value = best ? best.price : '';
+      document.getElementById('offerAmount').value = best ? best.amount : '';
+    }
+    syncSubmitBtn();
+    updateTotal();
+    updateFeeLine();
+  }
+  function setOrderMode(mode) {
+    orderMode = mode;
+    document.getElementById('modeLimit').className = mode === 'limit' ? 'on' : '';
+    document.getElementById('modeMarket').className = mode === 'market' ? 'on' : '';
+    var priceInput = document.getElementById('offerPrice');
+    if (mode === 'market') {
+      priceInput.disabled = true;
+      var best = bestOfferFor(formSide);
+      priceInput.value = best ? best.price : '';
+      document.getElementById('offerAmount').value = best ? best.amount : '';
+    } else {
+      priceInput.disabled = false;
+    }
+    syncSubmitBtn();
+    updateTotal();
+    updateFeeLine();
+  }
+  document.getElementById('sideBuy').addEventListener('click', function () { setFormSide('buy'); });
+  document.getElementById('sideSell').addEventListener('click', function () { setFormSide('sell'); });
+  document.getElementById('modeLimit').addEventListener('click', function () { setOrderMode('limit'); });
+  document.getElementById('modeMarket').addEventListener('click', function () { setOrderMode('market'); });
+  document.getElementById('offerPrice').addEventListener('input', function () { updateTotal(); updateFeeLine(); });
+  document.getElementById('offerAmount').addEventListener('input', function () { updateTotal(); updateFeeLine(); });
+  document.getElementById('createOfferBtn').addEventListener('click', function () {
+    if (!requireWallet()) return;
+    if (orderMode === 'market') {
+      var best = bestOfferFor(formSide);
+      if (!best) { showToast('No open offers on the other side right now.'); return; }
+      acceptOffer(best.id);
+      return;
+    }
+    var p = parseFloat(document.getElementById('offerPrice').value);
+    var a = parseFloat(document.getElementById('offerAmount').value);
+    if (!p || p <= 0) { showToast('Enter a price above 0 USDT per RPO.'); return; }
+    if (!a || a <= 0) { showToast('Enter an amount above 0 RPO.'); return; }
+    var offers = loadOffers();
+    offers.push({
+      id: 'o' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+      side: formSide, price: p, amount: a,
+      maker: myAddr(), kind: myKind(),
+      createdAt: Date.now(), status: 'open'
+    });
+    saveOffers(offers);
+    document.getElementById('offerAmount').value = '';
+    updateTotal();
+    updateFeeLine();
+    renderAll();
+    showToast((formSide === 'sell' ? 'Sell' : 'Buy') + ' offer posted: ' + fmt(a, 0) + ' RPO @ ' + fmt(p, 4) + ' USDT (demo).');
+  });
+  setFormSide('sell');
+
+  // ---- Accept / complete / cancel (demo escrow) ----
+  function acceptOffer(offerId) {
+    if (!requireWallet()) return;
+    var offers = loadOffers();
+    var o = null;
+    for (var i = 0; i < offers.length; i++) { if (offers[i].id === offerId) { o = offers[i]; break; } }
+    if (!o || o.status !== 'open') { showToast('That offer is no longer open.'); renderAll(); return; }
+    if (o.maker.toLowerCase() === myAddr().toLowerCase()) { showToast('That is your own offer.'); return; }
+    var takerSide = o.side === 'sell' ? 'buy' : 'sell';
+    var trades = loadTrades();
+    trades.push({
+      id: 't' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+      offerId: o.id, takerSide: takerSide, price: o.price, amount: o.amount,
+      total: o.price * o.amount, maker: o.maker, taker: myAddr(),
+      feeRpo: takerFeeRpo(o.amount),
+      status: 'escrow', createdAt: Date.now(), completedAt: 0
+    });
+    o.status = 'escrow';
+    saveOffers(offers);
+    saveTrades(trades);
+    renderAll();
+    showToast('Offer accepted — trade is now in escrow (demo). Fee: ' + fmtRpo(takerFeeRpo(o.amount)) + ' RPO (0.3%). Confirm receipt in My Trades to complete it.');
+    document.getElementById('mine').scrollIntoView({ behavior: 'smooth' });
+  }
+  document.addEventListener('click', function (e) {
+    var acc = e.target.closest('[data-accept]');
+    if (acc) {
+      acceptOffer(acc.getAttribute('data-accept'));
+      return;
+    }
+    var comp = e.target.closest('[data-complete]');
+    if (comp) {
+      var trades2 = loadTrades();
+      var offers2 = loadOffers();
+      var t = null;
+      for (var j = 0; j < trades2.length; j++) { if (trades2[j].id === comp.getAttribute('data-complete')) { t = trades2[j]; break; } }
+      if (!t || t.status !== 'escrow') { showToast('That trade is already completed.'); renderAll(); return; }
+      t.status = 'completed';
+      t.completedAt = Date.now();
+      for (var k = 0; k < offers2.length; k++) {
+        if (offers2[k].id === t.offerId) offers2[k].status = 'completed';
+      }
+      saveTrades(trades2);
+      saveOffers(offers2);
+      renderAll();
+      showToast('Trade completed (demo). ' + fmt(t.amount, 0) + ' RPO @ ' + fmt(t.price, 4) + ' USDT. Taker fee paid: ' + fmtRpo((typeof t.feeRpo === 'number') ? t.feeRpo : takerFeeRpo(t.amount)) + ' RPO (0.3%).');
+      return;
+    }
+    var canc = e.target.closest('[data-cancel]');
+    if (canc) {
+      var offers3 = loadOffers();
+      for (var m = 0; m < offers3.length; m++) {
+        if (offers3[m].id === canc.getAttribute('data-cancel') && offers3[m].status === 'open') {
+          offers3[m].status = 'cancelled';
+        }
+      }
+      saveOffers(offers3);
+      renderAll();
+      showToast('Offer cancelled.');
+      return;
+    }
+    var fill = e.target.closest('[data-fill-price]');
+    if (fill && !e.target.closest('[data-accept]')) {
+      var fp = parseFloat(fill.getAttribute('data-fill-price'));
+      var fside = fill.getAttribute('data-fill-side');
+      setOrderMode('limit');
+      setFormSide(fside === 'sell' ? 'buy' : 'sell');
+      document.getElementById('offerPrice').value = fp;
+      updateTotal();
+      updateFeeLine();
+      return;
+    }
+  });
+
+  document.getElementById('resetDemoBtn').addEventListener('click', function () {
+    localStorage.removeItem('rpox_offers');
+    localStorage.removeItem('rpox_trades');
+    localStorage.removeItem('rpox_seeded');
+    seedData();
+    renderAll();
+    showToast('Demo data reset.');
+  });
+
+  // ---- Init ----
+  seedData();
+  renderAll();
+</script>
+</body>
+</html>
