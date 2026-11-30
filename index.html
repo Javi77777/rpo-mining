@@ -186,6 +186,17 @@
   .mine-progress-fill.fill-holder { background: #38bdf8; }
   .mine-progress-fill.fill-rent { background: var(--green); }
   .rig-bar { margin: 0 0 12px; }
+  /* Circular usage wheel (donut ring) on rig cards — % of the 10-day contract left */
+  .rig-wheel { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; }
+  .rig-wheel .wheel-wrap { position: relative; width: 56px; height: 56px; flex: none; }
+  .rig-wheel .wheel-wrap svg { display: block; transform: rotate(-90deg); }
+  .rig-wheel .wheel-track { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 6; }
+  .rig-wheel .wheel-fill { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 150.8; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear, opacity 1s linear; }
+  .rig-wheel .wheel-fill.fill-holder { stroke: #38bdf8; }
+  .rig-wheel .wheel-fill.fill-rent { stroke: var(--green); }
+  .rig-wheel .wheel-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; }
+  .rig-wheel .wheel-label { color: var(--muted); font-size: .85rem; font-weight: 600; }
+  .rig.slim .rig-wheel { flex: none; margin: 0; }
   .empty-note { color: var(--muted); font-size: .94rem; }
   .dash-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .dash-note { color: var(--muted); font-size: .85rem; }
@@ -935,6 +946,31 @@
       el.textContent = pct10(until, now);
     });
   }
+  // Circular usage wheel on each rig card: % of the 10-day contract left.
+  // Ring r=24 -> circumference = 2*pi*24 = 150.8; offset = C * (1 - pct/100).
+  var WHEEL_C = 150.8;
+  function updateWheel(r, now) {
+    var bar = document.getElementById('bar-' + r.id);
+    if (!bar) return;
+    var fill = bar.querySelector('.wheel-fill');
+    var center = bar.querySelector('.wheel-center');
+    var label = bar.querySelector('.wheel-label');
+    if (!fill || !center) return;
+    var soonest = null;
+    (owned[r.id] || []).forEach(function (exp) { if (exp > now && (soonest === null || exp < soonest)) soonest = exp; });
+    if (soonest !== null) {
+      var pct = Math.max(0, Math.min(100, Math.round((soonest - now) / 864000000 * 100)));
+      fill.style.strokeDashoffset = (WHEEL_C * (1 - pct / 100)).toFixed(1);
+      fill.style.opacity = '1';
+      center.textContent = pct + '%';
+      if (label) label.textContent = pct + '% left';
+    } else {
+      fill.style.strokeDashoffset = '0';
+      fill.style.opacity = '.25';
+      center.textContent = '10d';
+      if (label) label.textContent = '10-day contract';
+    }
+  }
   function freeLeftText() {
     var left = freeSessionUntil - Date.now();
     if (left <= 0) return '0%';
@@ -1480,7 +1516,7 @@
       '</ul>' +
       (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>') +
       (r.holderFree ? '<button class="btn btn-ghost" data-buy-free="' + r.id + '">' + (freeRigActive(r.id) ? 'Free ' + r.name.replace('RPO ', '') + ' running' : 'Free for holders') + '</button>' : '') +
-      (r.id !== 'free' ? '<div class="mine-progress rig-bar" id="bar-' + r.id + '" style="display:none"><div class="mine-progress-fill ' + (r.holderOnly ? 'fill-holder' : 'fill-rent') + '" style="width:0%"></div></div>' : '') +
+      (r.id !== 'free' ? '<div class="rig-wheel" id="bar-' + r.id + '"><div class="wheel-wrap"><svg viewBox="0 0 56 56" width="56" height="56"><circle class="wheel-track" cx="28" cy="28" r="24"></circle><circle class="wheel-fill ' + (r.holderOnly ? 'fill-holder' : 'fill-rent') + '" cx="28" cy="28" r="24"></circle></svg><span class="wheel-center">10d</span></div><span class="wheel-label">10-day contract</span></div>' : '') +
       '<div class="owned" id="owned-' + r.id + '"></div>';
     grid.appendChild(card);
   });
@@ -1592,18 +1628,8 @@
       hash += a * r.hashrate;
       var el = document.getElementById('owned-' + r.id);
       if (el) el.textContent = a > 0 ? 'Active: ' + a + (a > 1 ? ' rigs' : ' rig') + (e > 0 ? ' · ' + e + ' expired' : '') : (e > 0 ? e + ' expired — renew in dashboard' : '');
-      // Rounded contract-progress bar above the button: soonest-expiring active rig
-      var bar = document.getElementById('bar-' + r.id);
-      if (bar) {
-        var soonest = null;
-        (owned[r.id] || []).forEach(function (exp) { if (exp > now && (soonest === null || exp < soonest)) soonest = exp; });
-        if (soonest !== null) {
-          var pct = Math.max(0, Math.min(100, Math.round((soonest - now) / 864000000 * 100)));
-          bar.style.display = '';
-          bar.firstElementChild.style.width = pct + '%';
-          bar.firstElementChild.style.opacity = '1';
-        } else { bar.style.display = ''; bar.firstElementChild.style.width = '100%'; bar.firstElementChild.style.opacity = '.25'; }
-      }
+      // Circular usage wheel on the card: soonest-expiring active rig
+      updateWheel(r, now);
     });
     if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
     if (freeH5Active()) { count += 1; hash += H5_RIG.hashrate; }
@@ -1715,6 +1741,7 @@
     }
     refreshFreeUI();
     tickClocks();
+    RIGS.forEach(function (r) { if (r.id !== 'free') updateWheel(r, Date.now()); });
     refreshDashStats();
   }, 1000);
   // Persist balance every 10s

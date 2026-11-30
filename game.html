@@ -2089,9 +2089,13 @@ function mapDraw(){
   const hud = document.getElementById('map-hud');
   if (hud) hud.textContent = '📅 Day '+mapGameDay()+' · 🕐 '+mapClock()+' · '+(near?('📍 '+near.it.zone+' — press E: '+near.it.label):'📍 '+mapZoneName());
   const prompt = document.getElementById('map-prompt');
+  let lastWheelZoom = 0;
   mapCanvas.addEventListener('wheel', e=>{
     e.preventDefault();
-    setZoom(mapZoom * (e.deltaY<0 ? 1.15 : 1/1.15));
+    const now = Date.now();
+    if (now - lastWheelZoom < 80) return; // throttle: one step per wheel notch, no jump
+    lastWheelZoom = now;
+    setZoom(mapZoom + (e.deltaY<0 ? 0.25 : -0.25));
   }, {passive:false});
   const zi = document.getElementById('zoom-in');
   if (zi) zi.onclick = ()=>setZoom(mapZoom*1.25);
