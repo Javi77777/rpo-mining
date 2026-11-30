@@ -453,7 +453,8 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Post about RPO on X and tag the network, then submit your X name + post link. 10 RPO + 1 REP each, once per quest. Connect your wallet first to claim.</p>
+        <p>Post about RPO on X, or share it on Telegram, then submit your username + post link. 4 quests, once each — 40 RPO total. Connect your wallet first to claim.</p>
+        <div class="earn-reward">+10 <small>RPO / quest</small> · +1 <small>REP</small></div>
         <div class="quote-box">
           <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
           <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO? Mine $RPO FREE. Rent a rig, earn 24/7 — start free. #REPO #RPO $REPO</div>
@@ -492,6 +493,18 @@
             <div class="quest-inputs">
               <input type="text" placeholder="@your_x_name" data-xname>
               <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
+              <button class="btn btn-sm" data-submit>Submit</button>
+            </div>
+            <div class="quest-status"></div>
+          </div>
+          <div class="quest-form" data-quest="telegram">
+            <div class="quest-head">
+              <span class="q-text"><b>Share on Telegram</b></span>
+              <button class="btn btn-ghost btn-sm" data-share-tg>Share on Telegram</button>
+            </div>
+            <div class="quest-inputs">
+              <input type="text" placeholder="@your_telegram_name" data-xname>
+              <input type="text" placeholder="https://t.me/..." data-qlink>
               <button class="btn btn-sm" data-submit>Submit</button>
             </div>
             <div class="quest-status"></div>
@@ -1246,11 +1259,12 @@
   renderQuiz();
   renderCheckin();
 
-  // Quests: one-time, 10 RPO each
+  // Quests: one-time, 10 RPO each (3 X + 1 Telegram = 40 RPO total)
   var QUESTS = [
     { id: 'bnbchain', handle: '@BNBCHAIN', url: 'https://x.com/BNBCHAIN' },
     { id: 'binance', handle: '@binance', url: 'https://x.com/binance' },
-    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' }
+    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' },
+    { id: 'telegram', handle: 'Telegram', url: 'https://t.me/share/url' }
   ];
   var QUOTE_TEXT = 'Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO? Mine $RPO FREE. Rent a rig, earn 24/7 — start free. #REPO #RPO $REPO';
   // Quote carries the sharer's referral link so the quote introduces the mining + credits them.
@@ -1310,6 +1324,13 @@
       showToast('X composer opened with the text — hit Post, then submit the link here.');
       return;
     }
+    // Share on Telegram: open the share sheet with the quote text + referral link.
+    var tbtn = e.target.closest('[data-share-tg]');
+    if (tbtn) {
+      window.open('https://t.me/share/url?url=' + encodeURIComponent(myRefLink) + '&text=' + encodeURIComponent(QUOTE_TEXT), '_blank', 'noopener');
+      showToast('Telegram share opened — pick a group or channel, hit Send, then submit the message link here.');
+      return;
+    }
     var btn = e.target.closest('[data-submit]');
     if (!btn) return;
     if (!requireWallet()) return;
@@ -1319,23 +1340,39 @@
     var qInput = form.querySelector('[data-qlink]');
     var xName = normalizeXName(xInput.value);
     var qLink = (qInput.value || '').trim();
-    if (!isValidXName(xName)) {
-      showToast('Enter a valid X handle, e.g. @yourname (1–15 letters, numbers or _).');
-      return;
+    var isTg = (questId === 'telegram');
+    var statusKey;
+    if (isTg) {
+      // Telegram: username 5-32 chars, starts with a letter; link must be a t.me message link.
+      // (Client-side only — we trust players; a forged link can still slip through, accepted by design.)
+      if (!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(xName)) {
+        showToast('Enter a valid Telegram username, e.g. @yourname (5–32 letters, numbers or _).');
+        return;
+      }
+      var tm = qLink.match(/^https?:\/\/t\.me\/([A-Za-z0-9_][A-Za-z0-9_\-\/]*)$/i);
+      if (!tm) {
+        showToast('Enter the link of your Telegram share (t.me/...).');
+        return;
+      }
+      statusKey = 'tg:' + tm[1].toLowerCase().replace(/\/+$/, '');
+    } else {
+      if (!isValidXName(xName)) {
+        showToast('Enter a valid X handle, e.g. @yourname (1–15 letters, numbers or _).');
+        return;
+      }
+      // The link must be a real X status URL whose author is the submitted handle.
+      // (Client-side only — we trust players; a forged URL can still slip through, accepted by design.)
+      var qm = qLink.match(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/(\d{6,})(?:[/?#].*)?$/i);
+      if (!qm) {
+        showToast('Enter the link of your own quote post (x.com/yourname/status/...).');
+        return;
+      }
+      if (('@' + qm[1]).toLowerCase() !== xName.toLowerCase()) {
+        showToast('The post link must be from the same X handle you entered (' + xName + ').');
+        return;
+      }
+      statusKey = qm[1].toLowerCase() + '/' + qm[2];
     }
-    // The link must be a real X status URL whose author is the submitted handle.
-    // (Client-side only: a determined faker can still forge a URL — server-side
-    // verification is required at launch. See the launch note below.)
-    var qm = qLink.match(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/(\d{6,})(?:[/?#].*)?$/i);
-    if (!qm) {
-      showToast('Enter the link of your own quote post (x.com/yourname/status/...).');
-      return;
-    }
-    if (('@' + qm[1]).toLowerCase() !== xName.toLowerCase()) {
-      showToast('The post link must be from the same X handle you entered (' + xName + ').');
-      return;
-    }
-    var statusKey = qm[1].toLowerCase() + '/' + qm[2];
     var subs = loadSubmissions();
     if (subs[questId]) return;
     // Same post cannot be reused for another quest — each quest needs its own post.
