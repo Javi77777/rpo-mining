@@ -340,14 +340,14 @@
       <a class="btn btn-ghost" href="#how">How it works</a>
     </div>
     <div class="stats">
-      <div class="stat"><b><span class="live-dot"></span><span id="statHash">3.73 TH/s</span></b><span>Total network hashrate</span></div>
-      <div class="stat"><b id="statMiners">518</b><span>Miners online</span></div>
-      <div class="stat"><b id="statPaid">2,948,450 RPO</b><span>Paid out to miners</span></div>
+      <div class="stat"><b><span class="live-dot"></span><span id="statHash">5.59 TH/s</span></b><span>Total network hashrate</span></div>
+      <div class="stat"><b id="statMiners">777</b><span>Miners online</span></div>
+      <div class="stat"><b id="statPaid">207,512 RPO</b><span>Paid out to miners</span></div>
     </div>
     <div class="stats" style="margin-top: 12px;">
-      <div class="stat"><b id="statMonthly">11,305,500 RPO</b><span>Mined per month</span></div>
-      <div class="stat"><b id="statPool">97,051,550 RPO</b><span>Left in mining pool</span></div>
-      <div class="stat"><b>728 RPO/day</b><span>Average per miner</span></div>
+      <div class="stat"><b id="statMonthly">6,225,360 RPO</b><span>Mined per month</span></div>
+      <div class="stat"><b id="statPool">99,792,488 RPO</b><span>Left in mining pool</span></div>
+      <div class="stat"><b>267 RPO/day</b><span>Average per miner</span></div>
     </div>
     <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Mining live since 24 Nov 2026</p>
   </div>
@@ -1563,12 +1563,12 @@
     showToast('Demo withdrawal: ' + fmt(amount, 4) + ' RPO sent (simulated — no real crypto).');
   });
 
-  // ---- Hero stats: fleet rates (500 wallets, 887,650 RPO/day, live since 24 Nov 2026) ----
-  var heroHash = 3.73, heroMiners = 518, heroPaid = 2948450;
+  // ---- Hero stats: armada (777 wallets, 207,512 RPO/day) ----
+  var heroHash = 5.59, heroMiners = 777, heroPaid = 207512;
   setInterval(function () {
-    heroHash = 3.73 + (Math.random() - 0.5) * 0.04;
+    heroHash = 5.59 + (Math.random() - 0.5) * 0.04;
     if (Math.random() > 0.9) heroMiners += 1;
-    heroPaid += 589690 / 28800; // fleet rate: 589,690 RPO/day, per 3s tick
+    heroPaid += 207512 / 28800; // armada rate: 207,512 RPO/day, per 3s tick
     document.getElementById('statHash').textContent = heroHash.toFixed(2) + ' TH/s';
     document.getElementById('statMiners').textContent = heroMiners.toLocaleString('en-US');
     document.getElementById('statPaid').textContent = Math.floor(heroPaid).toLocaleString('en-US') + ' RPO';

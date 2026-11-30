@@ -1271,97 +1271,44 @@ function drawBuilding(ctx, b, isNight){
 }
 
 /* ---------- orang: sosok chibi yang jelas (bukan emoji saja) ---------- */
-const ROLE_SHIRT = {Farmer:'#4c8a3f', Chef:'#f5f5f5', Fisher:'#2b8a8a', Builder:'#e07b39', 'Office Worker':'#334155', Courier:'#b45309', Blacksmith:'#374151', Shopkeeper:'#2e7d32', Student:'#3b82f6', 'Pet Lover':'#ec4899'};
-const HAIR_COLORS = ['#5a3a1a','#222222','#8a5a2b','#b45309','#4a3728'];
-function personLook(gender, role, id, o){
+const ROLE_ACCENT = {Farmer:'#4c8a3f', Chef:'#e07b39', Fisher:'#2b8a8a', Builder:'#f5c518', 'Office Worker':'#334155', Courier:'#b45309', Blacksmith:'#c0392b', Shopkeeper:'#2e7d32', Student:'#3b82f6', 'Pet Lover':'#ec4899'};
+function robotLook(role, id, o){
   let h = 0; for (const ch of String(id||'')) h += ch.charCodeAt(0);
-  return Object.assign({gender:gender, role:role, hair:HAIR_COLORS[h%HAIR_COLORS.length], shirt:ROLE_SHIRT[role]||'#3b82f6'}, o||{});
+  const accents = ['#22d3ee','#e8c85a','#ff5a5a','#a78bfa'];
+  return Object.assign({role:role, accent:ROLE_ACCENT[role]||accents[h%accents.length]}, o||{});
 }
-function drawHat(ctx, role, hair){
-  switch(role){
-    case 'Farmer':
-      ctx.fillStyle='#e8c85a';
-      ctx.beginPath(); ctx.ellipse(0, -19, 12, 3.5, 0, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(0, -20, 6, Math.PI, 0); ctx.fill();
-      break;
-    case 'Chef':
-      ctx.fillStyle='#ffffff';
-      ctx.fillRect(-6, -26, 12, 8);
-      ctx.beginPath(); ctx.arc(-4, -26, 4, 0, Math.PI*2); ctx.arc(0, -28, 4.5, 0, Math.PI*2); ctx.arc(4, -26, 4, 0, Math.PI*2); ctx.fill();
-      break;
-    case 'Fisher':
-      ctx.fillStyle='#2b6cb0';
-      ctx.beginPath(); ctx.arc(0, -17, 7, Math.PI, 0); ctx.fill();
-      ctx.fillRect(0, -19, 10, 3);
-      break;
-    case 'Builder':
-      ctx.fillStyle='#f5c518';
-      ctx.beginPath(); ctx.arc(0, -17, 7.5, Math.PI, 0); ctx.fill();
-      ctx.fillRect(-9, -19, 18, 3);
-      break;
-    case 'Courier':
-      ctx.fillStyle='#e07b39';
-      ctx.beginPath(); ctx.arc(0, -17, 7, Math.PI, 0); ctx.fill();
-      ctx.fillRect(0, -19, 9, 3);
-      ctx.fillStyle='#8a5a2b'; ctx.fillRect(8, -2, 5, 7);
-      break;
-    case 'Blacksmith':
-      ctx.fillStyle='#c0392b'; ctx.fillRect(-7, -19, 14, 3);
-      break;
-    case 'Shopkeeper':
-      ctx.fillStyle='#2e7d32'; ctx.fillRect(-7, -19, 14, 3);
-      break;
-    case 'Student':
-      ctx.fillStyle='#111827';
-      ctx.fillRect(-8, -24, 16, 4);
-      ctx.beginPath(); ctx.moveTo(-8, -24); ctx.lineTo(0, -19); ctx.lineTo(8, -24); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle='#f5c518'; ctx.lineWidth=1;
-      ctx.beginPath(); ctx.moveTo(8, -23); ctx.lineTo(8, -16); ctx.stroke();
-      break;
-    case 'Pet Lover':
-      ctx.fillStyle=hair;
-      ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(-3, -25); ctx.lineTo(0, -19); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(3, -25); ctx.lineTo(6, -18); ctx.closePath(); ctx.fill();
-      break;
-  }
-}
-function drawPerson(ctx, x, y, o){
-  const skin='#f2c89b', pants='#2d3748';
+function drawRobot(ctx, x, y, o){
+  const metal='#b8c0cc', dark='#4a5568', glow='#22d3ee';
   const swing = o.moving ? Math.sin(o.bob||0)*3 : 0;
   const bobY = o.moving ? -Math.abs(Math.sin(o.bob||0))*2 : Math.sin(mapTime*2)*0.8;
   ctx.save();
   ctx.translate(x, y+bobY);
   if (o.dir==='left') ctx.scale(-1, 1);
-  ctx.fillStyle=pants;
+  ctx.fillStyle=dark;
   ctx.fillRect(-6, 6+Math.max(0, swing)*0.6, 5, 8-Math.max(0, swing)*0.6);
   ctx.fillRect(1, 6+Math.max(0, -swing)*0.6, 5, 8-Math.max(0, -swing)*0.6);
-  ctx.fillStyle=o.shirt;
-  if (o.gender==='female'){
-    ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(8, -6); ctx.lineTo(10, 7); ctx.lineTo(-10, 7); ctx.closePath(); ctx.fill();
-  } else {
-    ctx.fillRect(-8, -6, 16, 13);
-  }
-  if (o.role==='Office Worker'){
-    ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(2, -6); ctx.lineTo(0, 2); ctx.closePath(); ctx.fill();
-  }
-  ctx.fillStyle=skin;
+  ctx.fillStyle=metal;
+  ctx.fillRect(-8, -6, 16, 13);
+  ctx.fillStyle=o.accent;
+  ctx.fillRect(-8, -6, 16, 4);
+  ctx.fillStyle=glow;
+  ctx.beginPath(); ctx.arc(0, 2, 3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle=metal;
   ctx.fillRect(-11, -4-Math.max(0, -swing)*0.5, 4, 9);
   ctx.fillRect(7, -4-Math.max(0, swing)*0.5, 4, 9);
-  ctx.fillStyle=skin;
-  ctx.beginPath(); ctx.arc(0, -13, 7, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle=o.hair;
-  if (o.gender==='female'){
-    ctx.beginPath(); ctx.arc(0, -14, 7.5, Math.PI, 0); ctx.fill();
-    ctx.fillRect(-8, -14, 3, 9); ctx.fillRect(5, -14, 3, 9);
-  } else {
-    ctx.beginPath(); ctx.arc(0, -15, 7, Math.PI*1.05, Math.PI*1.95); ctx.fill();
-  }
-  ctx.fillStyle='#222';
-  if (o.blink){ ctx.fillRect(-4, -14, 3, 1); ctx.fillRect(2, -14, 3, 1); }
-  else { ctx.beginPath(); ctx.arc(-3, -14, 1.1, 0, Math.PI*2); ctx.arc(3, -14, 1.1, 0, Math.PI*2); ctx.fill(); }
-  ctx.strokeStyle='#b3543f'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.arc(0, -11, 2, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
-  drawHat(ctx, o.role, o.hair);
+  ctx.fillStyle=metal;
+  ctx.fillRect(-7, -20, 14, 11);
+  ctx.fillStyle=dark;
+  ctx.fillRect(-7, -20, 14, 3);
+  ctx.fillStyle=glow;
+  if (o.blink){ ctx.fillRect(-4, -16, 3, 1); ctx.fillRect(2, -16, 3, 1); }
+  else { ctx.fillRect(-5, -17, 4, 3); ctx.fillRect(2, -17, 4, 3); }
+  ctx.strokeStyle=dark; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -26); ctx.stroke();
+  ctx.globalAlpha = 0.4 + 0.6*Math.abs(Math.sin(mapTime*3 + x*0.1));
+  ctx.fillStyle='#ff3b30';
+  ctx.beginPath(); ctx.arc(0, -27, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
   if (o.role==='Fisher'){
     ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.moveTo(9, -2); ctx.lineTo(20, -18); ctx.stroke();
@@ -1370,6 +1317,7 @@ function drawPerson(ctx, x, y, o){
   }
   ctx.restore();
 }
+
 
 function mapDraw(){
   if (!mapCtx || !mapCanvas) return;
@@ -1458,15 +1406,15 @@ function mapDraw(){
   }
   ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
   const NPC_LOOK = [
-    {gender:'female', role:'Farmer', hair:'#6b3a1a', shirt:'#4c8a3f'},
-    {gender:'male', role:'Chef', hair:'#222222', shirt:'#f5f5f5'},
-    {gender:'male', role:'Fisher', hair:'#3a2a18', shirt:'#2b8a8a'},
+    {role:'Farmer', accent:'#4c8a3f'},
+    {role:'Chef', accent:'#e07b39'},
+    {role:'Fisher', accent:'#2b8a8a'},
   ];
   MAP_NPCS.forEach(function(n, i){
     const nb = Math.sin(mapTime*2.2 + i*2)*1.5;
     ctx.fillStyle='rgba(0,0,0,.25)';
     ctx.beginPath(); ctx.ellipse(n.x, n.y+13, 11, 4, 0, 0, Math.PI*2); ctx.fill();
-    drawPerson(ctx, n.x, n.y, Object.assign({}, NPC_LOOK[i], {moving:!!n.moving, bob:n.bob||0, dir:n.dir||'down', blink:((mapTime+i*1.3)%4)<0.15}));
+    drawRobot(ctx, n.x, n.y, Object.assign({}, NPC_LOOK[i], {moving:!!n.moving, bob:n.bob||0, dir:n.dir||'down', blink:((mapTime+i*1.3)%4)<0.15}));
     ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
     ctx.strokeText(n.name, n.x, n.y-32+nb);
     ctx.fillStyle='#fff'; ctx.fillText(n.name, n.x, n.y-32+nb);
@@ -1484,7 +1432,7 @@ function mapDraw(){
     }
     ctx.globalAlpha = 1;
   }
-  drawPerson(ctx, mapPlayer.x, mapPlayer.y, personLook(S.player.gender, S.player.role, S.player.charId, {moving:mapPlayer.moving, bob:mapPlayer.bob, dir:mapPlayer.dir, blink:(mapTime%4)<0.15}));
+  drawRobot(ctx, mapPlayer.x, mapPlayer.y, robotLook(S.player.role, S.player.charId, {moving:mapPlayer.moving, bob:mapPlayer.bob, dir:mapPlayer.dir, blink:(mapTime%4)<0.15}));
   ctx.font='bold 12px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.7)';
   ctx.strokeText(S.player.name, mapPlayer.x, mapPlayer.y-32+bob);
   ctx.fillStyle='#ffc53d'; ctx.fillText(S.player.name, mapPlayer.x, mapPlayer.y-32+bob);
