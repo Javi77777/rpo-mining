@@ -67,6 +67,12 @@
   .hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.12; position: relative; }
   .hero h1 span { color: var(--amber); }
   .hero-brand { font-family: 'Space Grotesk', sans-serif; font-size: clamp(3rem, 9vw, 5.2rem); font-weight: 700; letter-spacing: .35em; text-indent: .35em; color: var(--amber); line-height: 1; margin: 18px 0 6px; position: relative; }
+  .hero-tagline { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.15rem, 3.2vw, 1.6rem); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; margin: 2px 0 12px; }
+  .hero-tagline .w1 { color: #ffb03a; }
+  .hero-tagline .w2 { color: #34d399; }
+  .hero-tagline .w3 { color: #38bdf8; }
+  .hero-tagline .w4 { color: #fb7185; }
+  .hero-tagline .sep { color: var(--muted); margin: 0 .4em; }
   .hero p { color: var(--muted); max-width: 620px; margin: 18px auto 0; font-size: 1.08rem; position: relative; }
   .hero-cta { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; position: relative; }
   .demo-badge {
@@ -340,6 +346,7 @@
     <span class="demo-badge">100% unlock · Listing soon</span>
     <span class="demo-badge">No vesting</span>
     <div class="hero-brand">REPO</div>
+    <div class="hero-tagline"><span class="w1">Rig</span><span class="sep">·</span><span class="w2">Earn</span><span class="sep">·</span><span class="w3">Play</span><span class="sep">·</span><span class="w4">Own</span></div>
     <h1>Rent a rig.<br>Your rig mines <span>RPO</span> for you.</h1>
     <p>No hardware. No setup. No noise. Pick a mining rig, rent it for 10 days, and it works for you 24/7 — RPO lands in your dashboard every second. No budget? The Free Miner costs $0.</p>
     <div class="hero-cta">
@@ -453,8 +460,8 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Post about RPO on X, or share it on Telegram, then submit your username + post link. 4 quests, once each — 40 RPO total. Connect your wallet first to claim.</p>
-        <div class="earn-reward">+10 <small>RPO / quest</small> · +1 <small>REP</small></div>
+        <p>Post about RPO on X, or share it on Telegram, then submit your username + post link. 4 quests, every day — 5 RPO each. Connect your wallet first to claim.</p>
+        <div class="earn-reward">+5 <small>RPO / quest / day</small> · +1 <small>REP</small></div>
         <div class="quote-box">
           <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
           <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO? Mine $RPO FREE. Rent a rig, earn 24/7 — start free. #REPO #RPO $REPO</div>
@@ -1259,7 +1266,7 @@
   renderQuiz();
   renderCheckin();
 
-  // Quests: one-time, 10 RPO each (3 X + 1 Telegram = 40 RPO total)
+  // Quests: daily, 5 RPO each (3 X + 1 Telegram = 20 RPO/day max)
   var QUESTS = [
     { id: 'bnbchain', handle: '@BNBCHAIN', url: 'https://x.com/BNBCHAIN' },
     { id: 'binance', handle: '@binance', url: 'https://x.com/binance' },
@@ -1294,6 +1301,12 @@
     return '@' + name;
   }
   function isValidXName(name) { return /^@[A-Za-z0-9_]{1,15}$/.test(name); }
+  function isToday(iso) {
+    if (!iso) return false;
+    var d = new Date(iso);
+    var now = new Date();
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  }
   function renderQuests() {
     var subs = loadSubmissions();
     QUESTS.forEach(function (quest) {
@@ -1301,12 +1314,13 @@
       if (!form) return;
       var status = form.querySelector('.quest-status');
       var sub = subs[quest.id];
-      if (sub) {
-        status.textContent = 'Submitted ✓ ' + sub.xName + ' — +10 RPO';
+      if (sub && isToday(sub.submittedAt)) {
+        status.textContent = 'Done today ✓ ' + sub.xName + ' — +5 RPO (come back tomorrow)';
         form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = true; });
         return;
       }
       status.textContent = '';
+      form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = false; });
     });
   }
   document.getElementById('copyQuoteBtn').addEventListener('click', function () {
@@ -1374,7 +1388,7 @@
       statusKey = qm[1].toLowerCase() + '/' + qm[2];
     }
     var subs = loadSubmissions();
-    if (subs[questId]) return;
+    if (subs[questId] && isToday(subs[questId].submittedAt)) return;
     // Same post cannot be reused for another quest — each quest needs its own post.
     var reused = Object.keys(subs).some(function (k) { return subs[k] && subs[k].statusKey === statusKey; });
     if (reused) {
@@ -1383,10 +1397,10 @@
     }
     subs[questId] = { xName: xName, quoteLink: qLink, statusKey: statusKey, submittedAt: new Date().toISOString() };
     saveSubmissions(subs);
-    creditRPO(10);
+    creditRPO(5);
     addRep(1);
     renderQuests();
-    showToast('Quest submitted! +10 RPO +1 REP.');
+    showToast('Quest submitted! +5 RPO +1 REP.');
   });
   renderQuests();
 
