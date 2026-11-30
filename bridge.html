@@ -113,6 +113,43 @@
   .mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: .82rem; word-break: break-all; }
   .note { color: var(--muted); font-size: .9rem; text-align: center; max-width: 620px; margin: 0 auto; }
   .note b { color: var(--amber); }
+  /* Bridge form */
+  .bridge-card {
+    max-width: 520px; margin: 0 auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+  }
+  .bridge-balance {
+    display: flex; justify-content: space-between; gap: 12px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; font-size: .92rem;
+  }
+  .bridge-balance span { color: var(--muted); }
+  .bridge-balance b { color: var(--amber); font-family: 'Space Grotesk', sans-serif; }
+  .dir-toggle { display: flex; gap: 10px; margin-bottom: 18px; }
+  .dir-toggle button {
+    flex: 1; cursor: pointer; background: transparent; color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 8px;
+    font-size: .92rem; font-weight: 600;
+  }
+  .dir-toggle button.on { background: rgba(255,176,58,.12); border-color: var(--amber); color: var(--amber); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
+  .field input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text);
+    font-size: 1.05rem; font-family: 'Space Grotesk', sans-serif; outline: none;
+  }
+  .field input:focus { border-color: var(--amber); }
+  .min-hint { color: var(--amber); font-size: .82rem; font-weight: 600; margin-top: 6px; }
+  .bridge-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: .88rem; margin: 14px 0 18px; }
+  .bridge-meta b { color: var(--text); }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--surface-2); border: 1px solid var(--amber); color: var(--text);
+    padding: 12px 20px; border-radius: 10px; font-size: .92rem; z-index: 100;
+    box-shadow: 0 8px 30px rgba(0,0,0,.5); max-width: 90vw; text-align: center;
+  }
   footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: .88rem; text-align: center; }
   @media (max-width: 700px) { .nav-links { display: none; } }
 </style>
@@ -144,6 +181,38 @@
     <p>Mine RPO on the RPO L1, then bridge it to BNB Smart Chain — swap to USDT or BNB and withdraw. One bridge, both directions.</p>
   </div>
 </div>
+
+<section id="bridge-form">
+  <div class="wrap">
+    <h2>Bridge RPO</h2>
+    <p class="sub">Same form on testnet and mainnet — only the network changes. Testnet demo for now.</p>
+    <div class="bridge-card">
+      <div class="bridge-balance">
+        <span>Your balance</span>
+        <b id="bridgeBal">0 RPO</b>
+      </div>
+      <div class="dir-toggle">
+        <button type="button" id="dirL1Bsc" class="on">L1 → BSC</button>
+        <button type="button" id="dirBscL1">BSC → L1</button>
+      </div>
+      <div class="field">
+        <label for="bridgeAmount">Amount (RPO)</label>
+        <input id="bridgeAmount" type="number" min="0" step="any" placeholder="e.g. 1000" autocomplete="off">
+        <div class="min-hint">Minimum bridge: 1,000 RPO</div>
+      </div>
+      <div class="bridge-meta">
+        <span>Bridge fee</span><b id="bridgeFeeLine">Paid by you (testnet: free demo)</b>
+      </div>
+      <button class="btn btn-block" id="bridgeBtn" type="button">Bridge RPO</button>
+      <p class="form-note" id="bridgeNote" style="margin-top:14px;">Testnet demo — no real RPO moves. Mainnet uses this same form.</p>
+    </div>
+    <div class="list-box" style="max-width:520px;margin:24px auto 0;">
+      <h3 style="text-align:left;">Your bridge history (demo)</h3>
+      <ul id="bridgeHistory"></ul>
+      <p class="empty-note" id="bridgeHistoryEmpty">No bridge yet — try one above.</p>
+    </div>
+  </div>
+</section>
 
 <section id="how">
   <div class="wrap">
@@ -204,5 +273,76 @@
 <footer>
   RPO Bridge — Demo. Testnet contracts are live; mainnet deploys with the mainnet launch. · <a href="index.html">RPO Mining</a>
 </footer>
+<script>
+  // Bridge config — testnet now, mainnet later. Only these values change; the form stays the same.
+  var BRIDGE_CONFIG = {
+    network: 'testnet', // 'testnet' | 'mainnet'
+    bscChainId: 97,
+    token: '0xE66D29989591966C7e28d0C442B8d701Ead580f7',
+    bridge: '0x9BA8299d4233654956E6B0927057C8d0ffA81f67',
+    minRpo: 1000,
+    limitTotal: 10000000
+  };
+  function fmt(n, dp) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: dp == null ? 0 : dp, maximumFractionDigits: dp == null ? 0 : dp }); }
+  function showToast(msg) {
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3500);
+  }
+  function playerRpo() { return parseFloat(localStorage.getItem('rpo_balance') || '0') || 0; }
+  function renderBridgeBal() {
+    var el = document.getElementById('bridgeBal');
+    if (el) el.textContent = fmt(playerRpo(), 2) + ' RPO';
+  }
+  var bridgeDir = 'l1-bsc';
+  function setDir(d) {
+    bridgeDir = d;
+    document.getElementById('dirL1Bsc').className = d === 'l1-bsc' ? 'on' : '';
+    document.getElementById('dirBscL1').className = d === 'bsc-l1' ? 'on' : '';
+    document.getElementById('bridgeBtn').textContent = d === 'l1-bsc' ? 'Bridge RPO to BSC' : 'Bridge RPO to L1';
+  }
+  function loadBridgeHistory() {
+    try { return JSON.parse(localStorage.getItem('rpo_bridge_history') || '[]'); } catch (e) { return []; }
+  }
+  function saveBridgeHistory(h) { localStorage.setItem('rpo_bridge_history', JSON.stringify(h)); }
+  function renderBridgeHistory() {
+    var h = loadBridgeHistory();
+    var ul = document.getElementById('bridgeHistory');
+    var empty = document.getElementById('bridgeHistoryEmpty');
+    if (!ul) return;
+    ul.innerHTML = '';
+    empty.style.display = h.length ? 'none' : '';
+    h.slice().reverse().forEach(function (x) {
+      var li = document.createElement('li');
+      var left = document.createElement('span');
+      left.textContent = fmt(x.amount) + ' RPO · ' + (x.dir === 'l1-bsc' ? 'L1 → BSC' : 'BSC → L1');
+      var mid = document.createElement('span');
+      mid.className = 'muted';
+      mid.textContent = x.status + ' · ' + x.time;
+      li.appendChild(left);
+      li.appendChild(mid);
+      ul.appendChild(li);
+    });
+  }
+  document.getElementById('dirL1Bsc').addEventListener('click', function () { setDir('l1-bsc'); });
+  document.getElementById('dirBscL1').addEventListener('click', function () { setDir('bsc-l1'); });
+  document.getElementById('bridgeBtn').addEventListener('click', function () {
+    var amt = parseFloat(document.getElementById('bridgeAmount').value) || 0;
+    if (amt < BRIDGE_CONFIG.minRpo) { showToast('Minimum bridge is 1,000 RPO.'); return; }
+    if (amt > playerRpo()) { showToast('Not enough RPO — your balance is ' + fmt(playerRpo(), 2) + ' RPO.'); return; }
+    // Testnet demo: record locally, no real tokens move. Mainnet will call the bridge contract here.
+    var h = loadBridgeHistory();
+    h.push({ amount: amt, dir: bridgeDir, status: BRIDGE_CONFIG.network === 'testnet' ? 'Demo — testnet' : 'Bridged', time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) });
+    saveBridgeHistory(h);
+    renderBridgeHistory();
+    showToast('Demo bridge recorded: ' + fmt(amt) + ' RPO ' + (bridgeDir === 'l1-bsc' ? 'L1 → BSC' : 'BSC → L1') + '.');
+    document.getElementById('bridgeAmount').value = '';
+  });
+  renderBridgeBal();
+  renderBridgeHistory();
+  setDir('l1-bsc');
+</script>
 </body>
 </html>
