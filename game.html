@@ -123,6 +123,8 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 .map-zoom button{width:38px;height:38px;background:rgba(20,25,38,.85);border:1px solid var(--line);color:var(--text);border-radius:10px;font-size:1.2rem;cursor:pointer}
 .map-zoom button:active{background:var(--amber);color:#1a1206}
 .map-zoom span{background:rgba(20,25,38,.85);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font-size:.8rem;font-weight:700}
+.npc-dialog{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:rgba(20,25,38,.96);border:1px solid var(--amber);border-radius:14px;padding:12px 16px;max-width:min(430px,92%);z-index:4;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.npc-dialog p{margin:4px 0 10px}
 @media (max-width:600px){#map-canvas{height:560px}}
 </style>
 </head>
@@ -185,6 +187,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
             <button id="zoom-in" aria-label="Zoom in">+</button>
           </div>
           <div class="map-prompt" id="map-prompt" style="display:none"></div>
+          <div class="npc-dialog" id="npc-dialog" style="display:none"></div>
           <div class="map-dpad" id="map-dpad">
             <button data-dir="up" aria-label="Up">▲</button>
             <button data-dir="left" aria-label="Left">◀</button>
@@ -1347,6 +1350,9 @@ const MAP_SOLIDS = [
   {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE},  // school
   {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // pet shop
   {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // offices
+  {x:2.3*TILE,y:2.2*TILE,w:2.4*TILE,h:1.5*TILE}, // farmhouse
+  {x:5.0*TILE,y:2.2*TILE,w:2.2*TILE,h:1.5*TILE}, // barn
+  {x:7.7*TILE,y:6.4*TILE,w:1.2*TILE,h:1.3*TILE}, // farm pond
 ];
 const MAP_BUILDINGS = [
   {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE, kind:'market', emoji:'🛒', label:'Market', color:'#8a5a2b', roof:'#6b4423'},
@@ -1361,11 +1367,62 @@ const MAP_BUILDINGS = [
 const MAP_PLOTS = [];
 for (let r=0;r<2;r++) for (let i=0;i<5;i++)
   MAP_PLOTS.push({x:(2+i*7)*TILE, y:(19+r*4)*TILE, w:5*TILE, h:3*TILE});
+/* NPC bots you can talk to — they wander their home zone; walk up and press E, or click them. */
 const MAP_NPCS = [
-  {name:'Sophia', emoji:'👩‍🌾', x:16*TILE, y:16*TILE, tx:16*TILE, ty:16*TILE, wait:0},
-  {name:'Oliver', emoji:'🧑‍🍳', x:21*TILE, y:16*TILE, tx:21*TILE, ty:16*TILE, wait:0},
-  {name:'Harper', emoji:'🎣', x:26*TILE, y:10*TILE, tx:26*TILE, ty:10*TILE, wait:0},
+  {name:'Sophia', emoji:'👩‍🌾', role:'Farmer', zoneLabel:'Farm', x:4*TILE, y:7*TILE, tx:4*TILE, ty:7*TILE, wait:0, zone:{x0:2.5,x1:7.5,y0:6.2,y1:7.6}},
+  {name:'Oliver', emoji:'🧑‍🍳', role:'Chef', zoneLabel:'Main Street', x:16*TILE, y:16*TILE, tx:16*TILE, ty:16*TILE, wait:0, zone:{x0:13,x1:19,y0:15,y1:17}},
+  {name:'Harper', emoji:'🎣', role:'Fisher', zoneLabel:'Lake Shore', x:31*TILE, y:10*TILE, tx:31*TILE, ty:10*TILE, wait:0, zone:{x0:28,x1:36,y0:9.3,y1:10.8}},
+  {name:'Max', emoji:'🧑‍🔧', role:'Builder', zoneLabel:'Main Street', x:22*TILE, y:16*TILE, tx:22*TILE, ty:16*TILE, wait:0, zone:{x0:20,x1:26,y0:15,y1:17}},
+  {name:'Emma', emoji:'🏪', role:'Shopkeeper', zoneLabel:'Main Street', x:19*TILE, y:16.5*TILE, tx:19*TILE, ty:16.5*TILE, wait:0, zone:{x0:14,x1:26,y0:15,y1:17}},
 ];
+const NPC_LINES = {
+  Sophia: [
+    'Pumpkins take 2 days to grow, but they pay the best — 200 RPO when you sell the harvest back to us!',
+    'Strawberries are my favorite — 80 RPO a day, every single day.',
+    'Buy seeds from us, grow them, sell the harvest back. That is how the farm pays.',
+    'A ready crop glows gold on the map. Harvest it before it waits too long!',
+  ],
+  Oliver: [
+    'A meal costs 25 RPO and feeds your hungriest worker. A feast feeds them all for 60.',
+    'Hungry workers stop working. Keep them fed and they earn for you day and night.',
+    'I cook with farm produce — fresh eggs, fresh milk. That is the good stuff!',
+    'Eat regularly yourself, or you will end up at the hospital like the rest of us.',
+  ],
+  Harper: [
+    'The lake is full of fish! Fishing is free and pays 15 RPO a cast.',
+    'Rare fish sell for more. Keep casting — patience pays.',
+    'There is a little pond on the farm too. Same fish, quieter spot.',
+    'I caught a big one yesterday. You should try your luck at the lake!',
+  ],
+  Max: [
+    'The barn costs 20 wood and 10 stone. Buy the materials in the Market first.',
+    'A cottage takes 10 wood. Your workers need a roof over their heads!',
+    'Each garden bed is 5 wood. Five beds, five crops growing at once.',
+    'Wood is 50 RPO, stone is 100. Cheap materials, big farm.',
+  ],
+  Emma: [
+    'The Market sells land and materials — everything in RPO.',
+    'Small Land is only 1,000 RPO. That is the cheapest way into the city.',
+    'You can sell your land to other players. Sales are P2P — no system buyback.',
+    'Shops replace land yield and earn much more. Save up and build one!',
+  ],
+};
+let npcChat = null;
+function talkToNPC(n){
+  const lines = NPC_LINES[n.name] || ['Hello there!'];
+  const line = lines[Math.floor(Math.random()*lines.length)];
+  npcChat = {name:n.name, emoji:n.emoji, role:n.role, line};
+  const d = document.getElementById('npc-dialog');
+  if (d){
+    d.innerHTML = '<b>'+n.emoji+' '+esc(n.name)+' <span class="small">· '+esc(n.role)+'</span></b><p>'+esc(line)+'</p><button class="btn btn-sm" onclick="closeNpcDialog()">Close</button>';
+    d.style.display = 'block';
+  }
+}
+function closeNpcDialog(){
+  npcChat = null;
+  const d = document.getElementById('npc-dialog');
+  if (d) d.style.display = 'none';
+}
 let mapPlayer = {x:16*TILE, y:16.5*TILE, dir:'down', moving:false, bob:0};
 let mapTarget = null;
 let mapKeys = {};
@@ -1380,6 +1437,7 @@ function mapInteractables(){
   const list = [
     {key:'fish', x:27.5*TILE, y:6*TILE, label:'🎣 Fish at the Lake', zone:'Lake', run:()=>doActivity('fishing')},
     {key:'farm', x:5.5*TILE, y:5*TILE, label:'🌾 Farm Crops', zone:'Farm', run:()=>doActivity('farming')},
+    {key:'farmpond', x:8.3*TILE, y:7*TILE, label:'🎣 Fish at the Farm Pond', zone:'Farm', run:()=>doActivity('fishing')},
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
@@ -1390,6 +1448,9 @@ function mapInteractables(){
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'💼 Work Daily Job', zone:'Civic Center', run:()=>doActivity('job')},
     {key:'park', x:31.5*TILE, y:14*TILE, label:'🌳 Relax in the Park', zone:'Park', run:()=>visitPark()},
   ];
+  MAP_NPCS.forEach(n=>{
+    list.push({key:'npc-'+n.name, x:n.x, y:n.y, label:'💬 Talk to '+n.name, zone:n.zoneLabel, run:()=>talkToNPC(n)});
+  });
   MAP_PLOTS.forEach((pl,i)=>{
     const owned = S.land[i];
     list.push({key:'plot'+i, x:pl.x+pl.w/2, y:pl.y+pl.h/2,
@@ -1447,7 +1508,13 @@ function mapStep(dt){
   for (const n of MAP_NPCS){
     if (n.wait>0){ n.wait-=dt; n.moving=false; continue; }
     const ddx=n.tx-n.x, ddy=n.ty-n.y, dist=Math.hypot(ddx,ddy);
-    if (dist<4){ n.wait=2+Math.random()*4; n.tx=13*TILE+Math.random()*14*TILE; n.ty=15*TILE+Math.random()*2*TILE; n.moving=false; }
+    if (dist<4){
+      n.wait=2+Math.random()*4;
+      const z = n.zone || {x0:13,x1:27,y0:15,y1:17};
+      n.tx=(z.x0+Math.random()*(z.x1-z.x0))*TILE;
+      n.ty=(z.y0+Math.random()*(z.y1-z.y0))*TILE;
+      n.moving=false;
+    }
     else { n.x+=ddx/dist*38*dt; n.y+=ddy/dist*38*dt; n.moving=true; n.bob=(n.bob||0)+dt*7; n.dir = Math.abs(ddx)>Math.abs(ddy) ? (ddx>0?'right':'left') : (ddy>0?'down':'up'); }
   }
 }
@@ -1628,6 +1695,98 @@ function drawRobot(ctx, x, y, o){
 }
 
 
+/* ---------- Stardew Valley-style farm: ONE farm spot on the map ----------
+   Farmhouse + barn at the top, 5 tilled garden beds in a row (each shows its
+   real crop: sprout → growing → ready with a golden glow), a small fishable
+   pond in the corner, trees / bushes / rocks / grass around the edges. */
+function drawFarm(ctx){
+  if (!S || !S.farm) return;
+  ensureFarm();
+  const now = Date.now();
+  // --- farmhouse (top-left of the farm) ---
+  const hx=2.3*TILE, hy=2.2*TILE, hw=2.4*TILE, hh=1.5*TILE;
+  ctx.fillStyle='#8a6a42'; ctx.fillRect(hx, hy+18, hw, hh-18);
+  ctx.fillStyle='#a34d3d';
+  ctx.beginPath(); ctx.moveTo(hx-6, hy+22); ctx.lineTo(hx+hw/2, hy-8); ctx.lineTo(hx+hw+6, hy+22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#6b4423'; ctx.fillRect(hx+hw-22, hy-14, 10, 26);
+  for (let k=0;k<3;k++){
+    const ph=(mapTime*0.35+k/3)%1;
+    ctx.globalAlpha=(1-ph)*0.4; ctx.fillStyle='#d8d8d8';
+    ctx.beginPath(); ctx.arc(hx+hw-17+Math.sin(ph*5+k)*4, hy-16-ph*34, 2.5+ph*5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#ffd97a'; ctx.fillRect(hx+12, hy+28, 16, 14);
+  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect(hx+12, hy+28, 16, 14);
+  ctx.fillStyle='#4a3220'; ctx.fillRect(hx+hw/2-9, hy+hh-24, 18, 24);
+  // --- barn (top-right of the farm) ---
+  const bx=5.0*TILE, by=2.2*TILE, bw=2.2*TILE, bh=1.5*TILE;
+  ctx.fillStyle='#a33327'; ctx.fillRect(bx, by+16, bw, bh-16);
+  ctx.fillStyle='#7e2a20';
+  ctx.beginPath(); ctx.moveTo(bx-4, by+20); ctx.lineTo(bx+bw/2, by-6); ctx.lineTo(bx+bw+4, by+20); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#f5f0e6'; ctx.lineWidth=3;
+  ctx.strokeRect(bx+bw/2-14, by+bh-26, 28, 26);
+  ctx.beginPath(); ctx.moveTo(bx+bw/2-14, by+bh-26); ctx.lineTo(bx+bw/2+14, by+bh); ctx.moveTo(bx+bw/2+14, by+bh-26); ctx.lineTo(bx+bw/2-14, by+bh); ctx.stroke();
+  // --- 5 garden beds: tilled dirt, one crop per bed, live growth stage ---
+  for (let i=0;i<FARM_BEDS;i++){
+    const bx2=2.3*TILE+i*(1.15*TILE+8), by2=4.3*TILE, bw2=1.1*TILE, bh2=1.1*TILE;
+    const g=S.farm.crops.find(x=>x.bed===i);
+    const built=!!(S.farm.built && S.farm.built.beds[i]);
+    ctx.fillStyle = built ? '#7a5230' : '#8a7a5a';
+    ctx.fillRect(bx2, by2, bw2, bh2);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=1; ctx.strokeRect(bx2+0.5, by2+0.5, bw2-1, bh2-1);
+    ctx.font='20px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    if (!built){
+      ctx.font='14px sans-serif';
+      ctx.fillText('🔨', bx2+bw2/2, by2+bh2/2);
+    } else {
+      ctx.strokeStyle='rgba(0,0,0,.25)';
+      for (let f=1;f<4;f++){ ctx.beginPath(); ctx.moveTo(bx2+3, by2+f*bh2/4); ctx.lineTo(bx2+bw2-3, by2+f*bh2/4); ctx.stroke(); }
+      if (g){
+        const c=CROPS[g.crop];
+        const pct=Math.min(1,(now-g.plantedAt)/(c.hours*HOUR));
+        if (pct>=1){
+          ctx.globalAlpha=0.35+0.25*Math.abs(Math.sin(mapTime*3+i));
+          ctx.fillStyle='#ffd97a';
+          ctx.beginPath(); ctx.arc(bx2+bw2/2, by2+bh2/2, 20, 0, Math.PI*2); ctx.fill();
+          ctx.globalAlpha=1;
+          ctx.fillText(c.emoji, bx2+bw2/2, by2+bh2/2+1);
+        } else if (pct<0.33){
+          ctx.fillText('🌱', bx2+bw2/2, by2+bh2/2+1);
+        } else {
+          ctx.fillText('🌿', bx2+bw2/2, by2+bh2/2+1);
+        }
+      }
+    }
+    ctx.font='bold 10px sans-serif'; ctx.fillStyle='rgba(255,255,255,.75)';
+    ctx.fillText(String(i+1), bx2+7, by2+bh2-7);
+  }
+  // --- farm pond (bottom-right corner, fish here) ---
+  const px=7.7*TILE, py=6.4*TILE, pw=1.2*TILE, ph=1.3*TILE;
+  ctx.fillStyle='#2b6cb0';
+  ctx.beginPath(); ctx.ellipse(px+pw/2, py+ph/2, pw/2, ph/2, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#e8d9a0'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(px+pw/2, py+ph/2, pw/2, ph/2, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.5;
+  for (let i=0;i<2;i++){
+    ctx.beginPath(); ctx.ellipse(px+pw/2, py+ph/2-6+i*14, 10+Math.sin(mapTime*2+i*1.7)*3, 3, 0, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.fillStyle='#3a7d33';
+  ctx.beginPath(); ctx.arc(px+12, py+12, 6, 0, Math.PI*2); ctx.fill();
+  // --- trees, bushes, rocks and grass around the farm edges ---
+  ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  [[2.1,6.8],[8.7,3.2],[8.7,5.2]].forEach(function(p){
+    ctx.fillText('🌳', p[0]*TILE+20+Math.sin(mapTime*1.2+p[0])*2, p[1]*TILE+20);
+  });
+  ctx.font='18px sans-serif';
+  [[4.2,7.4],[6.8,7.4]].forEach(function(p){ ctx.fillText('🌿', p[0]*TILE+20, p[1]*TILE+20); });
+  [[3.4,7.2],[7.2,3.6]].forEach(function(p){ ctx.fillText('🪨', p[0]*TILE+20, p[1]*TILE+20); });
+  ctx.strokeStyle='#5da24a'; ctx.lineWidth=2;
+  [[3.0,3.0],[6.0,7.0],[8.2,7.8],[2.6,5.6]].forEach(function(p){
+    const gx=p[0]*TILE, gy=p[1]*TILE;
+    ctx.beginPath(); ctx.moveTo(gx, gy+8); ctx.lineTo(gx-3, gy); ctx.moveTo(gx+3, gy+8); ctx.lineTo(gx+3, gy+1); ctx.moveTo(gx+6, gy+8); ctx.lineTo(gx+9, gy+2); ctx.stroke();
+  });
+}
+
 function mapDraw(){
   if (!mapCtx || !mapCanvas) return;
   const cw = mapCanvas.width, ch = mapCanvas.height;
@@ -1664,14 +1823,7 @@ function mapDraw(){
   ctx.fillStyle='#e8d9a0';
   ctx.fillRect(28*TILE-6, 1*TILE, 6, 8*TILE);
   ctx.fillRect(28*TILE, 9*TILE, 12*TILE, 6);
-  for (let r=2;r<8;r++) for (let c=2;c<9;c++){
-    ctx.fillStyle = ((r+c)%2===0)?'#7a5230':'#6f4a2b';
-    ctx.fillRect(c*TILE, r*TILE, TILE, TILE);
-  }
-  ctx.font='20px sans-serif';
-  for (let r=2;r<8;r++) for (let c=2;c<9;c++){
-    ctx.fillText(((r+c)%3===0)?'🥕':'🌾', c*TILE+20, r*TILE+22);
-  }
+  drawFarm(ctx);
   ctx.fillStyle='#3a7d33';
   ctx.fillRect(27*TILE, 11*TILE, 10*TILE, 6*TILE);
   ctx.font='26px sans-serif';
@@ -1718,6 +1870,8 @@ function mapDraw(){
     {role:'Farmer', accent:'#4c8a3f'},
     {role:'Chef', accent:'#e07b39'},
     {role:'Fisher', accent:'#2b8a8a'},
+    {role:'Builder', accent:'#f5c518'},
+    {role:'Shopkeeper', accent:'#2e7d32'},
   ];
   MAP_NPCS.forEach(function(n, i){
     const nb = Math.sin(mapTime*2.2 + i*2)*1.5;
@@ -1727,6 +1881,7 @@ function mapDraw(){
     ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
     ctx.strokeText(n.name, n.x, n.y-32+nb);
     ctx.fillStyle='#fff'; ctx.fillText(n.name, n.x, n.y-32+nb);
+    if (Math.hypot(n.x-mapPlayer.x, n.y-mapPlayer.y) <= 95){ ctx.font='16px sans-serif'; ctx.fillText('💬', n.x+16, n.y-40+nb); }
     ctx.font='26px sans-serif';
   });
   const bob = mapPlayer.moving ? Math.sin(mapPlayer.bob)*3 : Math.sin(mapTime*2)*1.5;
@@ -1863,7 +2018,12 @@ function mapInit(){
   });
   mapCanvas.addEventListener('click', e=>{
     const r = mapCanvas.getBoundingClientRect();
-    mapTarget = {x: mapCam.x + (e.clientX-r.left)/mapZoom, y: mapCam.y + (e.clientY-r.top)/mapZoom};
+    const wx = mapCam.x + (e.clientX-r.left)/mapZoom;
+    const wy = mapCam.y + (e.clientY-r.top)/mapZoom;
+    const npc = MAP_NPCS.find(n=>Math.hypot(n.x-wx, n.y-wy)<=34);
+    if (npc){ talkToNPC(npc); return; }
+    closeNpcDialog();
+    mapTarget = {x:wx, y:wy};
   });
   const btn = document.getElementById('btn-interact');
   if (btn) btn.onclick = mapInteract;
