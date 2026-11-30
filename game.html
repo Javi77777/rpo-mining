@@ -242,7 +242,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="panel" id="panel-farm">
       <h2>🌾 My Farm</h2>
       <p class="small">One starter plot — it starts empty. Build the cottage, barn and garden beds with materials (wood, stone) bought in the Market, then plant, raise animals and hire workers. Your house, livestock and garden all live on this one plot.</p>
-      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal.</div>
+      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 1 day — treat them for 50 RPO or they die in 7 days.</div>
       <h3 class="mt">🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage houses your workers, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
@@ -250,7 +250,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <p class="small">5 garden beds — build a bed (5 wood) first, then plant one crop per bed. Buy a seed from us, grow it, sell the harvest back to us.</p>
       <div class="grid" id="farm-crops"></div>
       <h3 class="mt">🐄 Livestock — we buy your produce</h3>
-      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Uncollected produce caps at 3 days.</p>
+      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Collect every day — leave produce uncollected for 1 day and your animals get sick; treat them for 50 RPO or they die in 7 days.</p>
       <div class="grid" id="farm-animals"></div>
       <div class="grid2 mt">
         <div class="card" id="farm-workers"></div>
@@ -427,6 +427,11 @@ const ANIMALS = {
   cow:    {name:'Cow',     emoji:'🐄', price:800, produce:'Milk', perDay:18},
 };
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
+/* Neglect: crops wither 24h after they are ready (warn when <6h left);
+   animals get sick if produce is left uncollected >1 day (treat 50 RPO),
+   and die if left sick for 7 days. */
+const CROP_WITHER_AFTER = 24*HOUR, CROP_WITHER_WARN = 6*HOUR;
+const ANIMAL_SICK_AFTER = 1*DAY, ANIMAL_TREAT = 50, ANIMAL_DIE_AFTER = 7*DAY;
 const WORKER_NAMES = ['Budi','Sari','Agus','Dewi','Joko','Rina','Eko','Maya'];
 /* Build costs (materials bought in the Market) — the plot starts empty. */
 const FARM_BUILD = {
@@ -437,7 +442,7 @@ const FARM_BUILD = {
 const FARM_BEDS = 5;
 function freshFarm(){
   const animals = {};
-  Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0});
+  Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0});
   return {crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
 }
 function ensureFarm(){
@@ -449,13 +454,24 @@ function ensureFarm(){
   }
   if (!Array.isArray(S.farm.crops)) S.farm.crops = [];
   if (!S.farm.animals) S.farm.animals = {};
-  Object.keys(ANIMALS).forEach(k=>{ if (!S.farm.animals[k]) S.farm.animals[k] = {count:0, lastCollect:0}; });
+  Object.keys(ANIMALS).forEach(k=>{
+    if (!S.farm.animals[k]) S.farm.animals[k] = {count:0, lastCollect:0, sick:false, sickSince:0};
+    if (S.farm.animals[k].sick === undefined) S.farm.animals[k].sick = false;
+    if (!S.farm.animals[k].sickSince) S.farm.animals[k].sickSince = 0;
+  });
   if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
   if (!S.farm.workerLast) S.farm.workerLast = Date.now();
   // migration: existing progress implies the structure was already built
   if (S.farm.workers.length) S.farm.built.cottage = true;
   if (Object.keys(ANIMALS).some(k=>S.farm.animals[k] && S.farm.animals[k].count>0)) S.farm.built.barn = true;
   S.farm.crops.forEach((g,i)=>{ if (i < FARM_BEDS){ S.farm.built.beds[i] = true; if (g.bed === undefined) g.bed = i; } });
+  // migration: neglect fields — readyAt is when the crop became ready
+  S.farm.crops.forEach(g=>{
+    if (CROPS[g.crop]){
+      if (!g.readyAt) g.readyAt = g.plantedAt + CROPS[g.crop].hours*HOUR;
+      if (g.withered === undefined) g.withered = false;
+    }
+  });
 }
 function workingWorkers(){ ensureFarm(); return S.farm.workers.filter(w=>!w.sick); }
 function pendingWorkerRPO(){
@@ -480,6 +496,34 @@ function farmTick(){
     }
   }
   if (workingWorkers().length === 0) S.farm.workerLast = now; // no pay accrues while nobody works
+  // --- neglect: crops wither 24h after they are ready ---
+  for (const g of S.farm.crops){
+    if (!g.withered && CROPS[g.crop]){
+      if (!g.readyAt) g.readyAt = g.plantedAt + CROPS[g.crop].hours*HOUR;
+      if (now >= g.readyAt + CROP_WITHER_AFTER){
+        g.withered = true; changed = true;
+        toast('🥀 Your '+CROPS[g.crop].name+' withered — it was ready for 24h without being harvested. The seed is lost. Clear the bed to replant.', true);
+      }
+    }
+  }
+  // --- neglect: animals get sick if produce is left >1 day, die if sick 7 days ---
+  for (const k of Object.keys(ANIMALS)){
+    const st = S.farm.animals[k];
+    if (!st || !st.count) continue;
+    if (st.sick){
+      if (now - (st.sickSince||now) >= ANIMAL_DIE_AFTER){
+        const n = st.count;
+        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0;
+        changed = true;
+        toast('💀 Your '+ANIMALS[k].name+'(s) died — left sick and untreated for 7 days. You will need to buy new ones.', true);
+      }
+    } else if (now - (st.lastCollect||now) > ANIMAL_SICK_AFTER){
+      st.sick = true;
+      st.sickSince = (st.lastCollect||now) + ANIMAL_SICK_AFTER;
+      changed = true;
+      toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — produce was left uncollected for 1 day. Treat them for '+fmt(ANIMAL_TREAT)+' RPO or they will die in 7 days.', true);
+    }
+  }
   if (changed) save();
 }
 function fmtDur(ms){
@@ -890,13 +934,21 @@ function renderFarm(){
     }
     if (g){
       const c = CROPS[g.crop];
+      if (g.withered){
+        return '<div class="card" style="opacity:.8;border-color:var(--amber)"><h3>🥀 Withered '+c.name+' <span class="tag">Bed '+(i+1)+'</span></h3>' +
+          '<p class="small">This crop withered — it was ready for 24h without being harvested. The seed is lost.</p>' +
+          '<button class="btn btn-block mt" onclick="clearBed('+i+')">🧹 Clear Bed</button></div>';
+      }
       const total = c.hours*HOUR;
       const el = now - g.plantedAt;
       const pct = Math.max(0, Math.min(100, Math.round(el/total*100)));
       const ready = el >= total;
+      const witherIn = ready ? (g.readyAt + CROP_WITHER_AFTER - now) : null;
+      const witherWarn = ready && witherIn <= CROP_WITHER_WARN;
       return '<div class="card"><h3>'+c.emoji+' '+c.name+' <span class="tag">Bed '+(i+1)+' · +'+fmt(c.sell-c.seed)+' RPO profit</span></h3>' +
         '<div class="progress mb"><i style="width:'+pct+'%"></i></div>' +
         '<div class="kv"><span>Status</span><b>'+(ready?'✅ Ready to harvest!':'🌱 Growing — '+fmtDur(total-el)+' left')+'</b></div>' +
+        (ready ? '<div class="kv"><span>⏳ Withers in</span><b style="'+(witherWarn?'color:var(--red)':'')+'">'+fmtDur(witherIn)+(witherWarn?' — ⚠️ harvest now or it withers!':'')+'</b></div>' : '') +
         '<button class="btn btn-green btn-block mt" onclick="harvestCropBed('+i+')" '+(ready?'':'disabled')+'>'+(ready?'🌾 Harvest & Sell — +'+fmt(c.sell)+' RPO':'Growing '+pct+'%')+'</button></div>';
     }
     const opts = Object.keys(CROPS).map(k=>'<option value="'+k+'">'+CROPS[k].emoji+' '+CROPS[k].name+' — seed '+fmt(CROPS[k].seed)+' RPO, we buy for '+fmt(CROPS[k].sell)+' RPO</option>').join('');
@@ -909,13 +961,23 @@ function renderFarm(){
   $('#farm-animals').innerHTML = (b.barn ? '' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (20 wood + 10 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
     const a = ANIMALS[k];
     const st = S.farm.animals[k];
-    const days = st.count>0 ? Math.min(3, (now-(st.lastCollect||now))/DAY) : 0;
+    const sick = !!st.sick;
+    // a sick animal stops producing — pending is frozen at what it made before getting sick
+    const refTime = sick ? (st.sickSince||now) : now;
+    const days = st.count>0 ? Math.min(ANIMAL_SICK_AFTER/DAY, (refTime-(st.lastCollect||now))/DAY) : 0;
     const pend = Math.floor(st.count * a.perDay * days);
-    return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span></h3>' +
+    const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
+    const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
+    return '<div class="card"'+(sick?' style="border-color:var(--red)"':'')+'><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span>'+(sick?' <span class="pill red">🤒 Sick</span>':'')+'</h3>' +
       '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
       '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
-      '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
-      '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>';
+      (sick
+        ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat soon or it will die in '+fmtDur(dieIn)+'.</p>' +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="treatAnimal(\''+k+'\')" '+(S.rpo>=ANIMAL_TREAT?'':'disabled')+'>💊 Treat — '+fmt(ANIMAL_TREAT)+' RPO</button>' +
+          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'
+        : (uncollectedDays>=0.5 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 1 day.</p>' : '') +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
+          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>');
   }).join('');
   // --- workers (cottage required) ---
   const pendW = pendingWorkerRPO();
@@ -971,13 +1033,14 @@ function plantCropBed(i){
   const c = CROPS[k];
   if (S.rpo < c.seed){ toast('Not enough RPO. A '+c.name+' seed costs '+fmt(c.seed)+' RPO.', true); return; }
   S.rpo -= c.seed;
-  S.farm.crops.push({crop:k, plantedAt:Date.now(), bed:i});
+  S.farm.crops.push({crop:k, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false});
   save(); render();
-  toast(c.emoji+' Planted '+c.name+' in Bed '+(i+1)+'! Ready in '+c.hours+'h — then harvest & sell it to us for '+fmt(c.sell)+' RPO.');
+  toast(c.emoji+' Planted '+c.name+' in Bed '+(i+1)+'! Ready in '+c.hours+'h — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell)+' RPO.');
 }
 function harvestCropBed(i){
   const g = S.farm.crops.find(x=>x.bed===i);
   if (!g) return;
+  if (g.withered){ toast('That crop withered. Clear the bed to replant.', true); return; }
   const c = CROPS[g.crop];
   if (Date.now()-g.plantedAt < c.hours*HOUR){ toast('Not ready yet.', true); return; }
   S.farm.crops.splice(S.farm.crops.indexOf(g),1);
@@ -985,9 +1048,17 @@ function harvestCropBed(i){
   save(); render();
   toast('🌾 Harvested '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell)+' RPO (profit +'+fmt(c.sell-c.seed)+' RPO after the seed) +1 REP.');
 }
+function clearBed(i){
+  const g = S.farm.crops.find(x=>x.bed===i);
+  if (!g || !g.withered) return;
+  S.farm.crops.splice(S.farm.crops.indexOf(g),1);
+  save(); render();
+  toast('🧹 Cleared the withered crop from Bed '+(i+1)+' — ready to plant again.');
+}
 function buyAnimal(k){
   ensureFarm();
   if (!S.farm.built.barn){ toast('Build the barn first (20 wood + 10 stone). Buy materials in the Market.', true); return; }
+  if (S.farm.animals[k].sick){ toast('Your '+ANIMALS[k].name+'(s) are sick — treat them first (50 RPO).', true); return; }
   const a = ANIMALS[k];
   if (S.rpo < a.price){ toast('Not enough RPO. A '+a.name+' costs '+fmt(a.price)+' RPO.', true); return; }
   S.rpo -= a.price;
@@ -1001,13 +1072,29 @@ function collectAnimal(k){
   const a = ANIMALS[k];
   const st = S.farm.animals[k];
   if (!st.count) return;
-  const days = Math.min(3, (Date.now()-(st.lastCollect||Date.now()))/DAY);
+  // a sick animal stops producing — only what it made before getting sick can be sold
+  const refTime = st.sick ? (st.sickSince||Date.now()) : Date.now();
+  const days = Math.min(ANIMAL_SICK_AFTER/DAY, (refTime-(st.lastCollect||refTime))/DAY);
   const amt = Math.floor(st.count * a.perDay * days);
   if (amt<=0){ toast('Nothing to collect yet — produce accrues daily.', true); return; }
   st.lastCollect = Date.now();
   S.rpo += amt;
   save(); render();
-  toast(a.emoji+' Sold '+a.produce+' to us for +'+fmt(amt)+' RPO.');
+  toast(a.emoji+' Sold '+a.produce+' to us for +'+fmt(amt)+' RPO.'+(st.sick ? ' Your '+a.name+'(s) are still sick — treat them for '+fmt(ANIMAL_TREAT)+' RPO to make them produce again.' : ''));
+}
+function treatAnimal(k){
+  ensureFarm();
+  const st = S.farm.animals[k];
+  if (!st || !st.sick || !st.count) return;
+  if (S.rpo < ANIMAL_TREAT){ toast('Need '+fmt(ANIMAL_TREAT)+' RPO to treat.', true); return; }
+  // collect the produce it made before getting sick first, so nothing is lost
+  const days = Math.min(ANIMAL_SICK_AFTER/DAY, ((st.sickSince||Date.now())-(st.lastCollect||Date.now()))/DAY);
+  const pend = Math.floor(st.count * ANIMALS[k].perDay * days);
+  S.rpo -= ANIMAL_TREAT;
+  if (pend > 0) S.rpo += pend;
+  st.sick = false; st.sickSince = 0; st.lastCollect = Date.now();
+  save(); render();
+  toast('💊 Treated your '+ANIMALS[k].name+'(s) — healthy and producing again!'+(pend>0 ? ' Also sold the produce from before they got sick: +'+fmt(pend)+' RPO.' : ''));
 }
 function hireWorker(){
   ensureFarm();
@@ -1380,7 +1467,7 @@ const NPC_LINES = {
     'Pumpkins take 2 days to grow, but they pay the best — 200 RPO when you sell the harvest back to us!',
     'Strawberries are my favorite — 80 RPO a day, every single day.',
     'Buy seeds from us, grow them, sell the harvest back. That is how the farm pays.',
-    'A ready crop glows gold on the map. Harvest it before it waits too long!',
+    'A ready crop glows gold on the map. Harvest it within a day or it withers — and collect your animals’ produce every day or they get sick!',
   ],
   Oliver: [
     'A meal costs 25 RPO and feeds your hungriest worker. A feast feeds them all for 60.',
@@ -1744,7 +1831,9 @@ function drawFarm(ctx){
       if (g){
         const c=CROPS[g.crop];
         const pct=Math.min(1,(now-g.plantedAt)/(c.hours*HOUR));
-        if (pct>=1){
+        if (g.withered){
+          ctx.fillText('🥀', bx2+bw2/2, by2+bh2/2+1);
+        } else if (pct>=1){
           ctx.globalAlpha=0.35+0.25*Math.abs(Math.sin(mapTime*3+i));
           ctx.fillStyle='#ffd97a';
           ctx.beginPath(); ctx.arc(bx2+bw2/2, by2+bh2/2, 20, 0, Math.PI*2); ctx.fill();
