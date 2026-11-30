@@ -97,7 +97,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 
 /* ---- Harvest Moon 2D map ---- */
 .map-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
-#map-canvas{display:block;width:100%;height:520px;background:#4c8a3f;touch-action:none}
+#map-canvas{display:block;width:100%;height:720px;background:#4c8a3f;touch-action:none}
 .map-prompt{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,25,38,.92);border:1px solid var(--amber);border-radius:999px;padding:6px 14px;font-size:.85rem;white-space:nowrap;z-index:3}
 .map-dpad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:4px;z-index:3}
 .map-dpad button{background:rgba(20,25,38,.85);border:1px solid var(--line);color:var(--text);border-radius:10px;font-size:1.15rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -106,7 +106,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 .map-dpad button[data-dir=left]{grid-column:1;grid-row:2}
 .map-dpad button[data-dir=down]{grid-column:2;grid-row:2}
 .map-dpad button[data-dir=right]{grid-column:3;grid-row:2}
-@media (max-width:600px){#map-canvas{height:420px}}
+@media (max-width:600px){#map-canvas{height:560px}}
 </style>
 </head>
 <body>
@@ -997,6 +997,7 @@ function visitFriend(id){
 
 /* ---------- Harvest Moon 2D map (canvas, no external assets) ---------- */
 const TILE = 40, MAP_COLS = 40, MAP_ROWS = 30;
+const MAP_ZOOM = 1.5; // tampilan lebih besar: tile + karakter 1,5x
 const WORLD_W = MAP_COLS*TILE, WORLD_H = MAP_ROWS*TILE;
 const MAP_SOLIDS = [
   {x:28*TILE,y:1*TILE,w:12*TILE,h:8*TILE},   // lake
@@ -1114,13 +1115,15 @@ function mapStep(dt){
 function mapDraw(){
   if (!mapCtx || !mapCanvas) return;
   const cw = mapCanvas.width, ch = mapCanvas.height;
-  mapCam.x = Math.max(0, Math.min(WORLD_W-cw, mapPlayer.x - cw/2));
-  mapCam.y = Math.max(0, Math.min(WORLD_H-ch, mapPlayer.y - ch/2));
-  if (WORLD_W<cw) mapCam.x = (WORLD_W-cw)/2;
-  if (WORLD_H<ch) mapCam.y = (WORLD_H-ch)/2;
+  const vw = cw/MAP_ZOOM, vh = ch/MAP_ZOOM;
+  mapCam.x = Math.max(0, Math.min(WORLD_W-vw, mapPlayer.x - vw/2));
+  mapCam.y = Math.max(0, Math.min(WORLD_H-vh, mapPlayer.y - vh/2));
+  if (WORLD_W<vw) mapCam.x = (WORLD_W-vw)/2;
+  if (WORLD_H<vh) mapCam.y = (WORLD_H-vh)/2;
   const ctx = mapCtx;
   ctx.save();
   ctx.clearRect(0,0,cw,ch);
+  ctx.scale(MAP_ZOOM, MAP_ZOOM);
   ctx.translate(-mapCam.x, -mapCam.y);
   for (let r=0;r<MAP_ROWS;r++) for (let c=0;c<MAP_COLS;c++){
     ctx.fillStyle = ((r+c)%2===0)?'#4c8a3f':'#47853c';
@@ -1286,7 +1289,7 @@ function mapInit(){
   });
   mapCanvas.addEventListener('click', e=>{
     const r = mapCanvas.getBoundingClientRect();
-    mapTarget = {x: mapCam.x + (e.clientX-r.left), y: mapCam.y + (e.clientY-r.top)};
+    mapTarget = {x: mapCam.x + (e.clientX-r.left)/MAP_ZOOM, y: mapCam.y + (e.clientY-r.top)/MAP_ZOOM};
   });
   const btn = document.getElementById('btn-interact');
   if (btn) btn.onclick = mapInteract;
