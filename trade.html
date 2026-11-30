@@ -94,7 +94,7 @@
 
   /* Trading terminal grid */
   .trade-grid {
-    display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) 300px 320px; gap: 14px; align-items: start;
   }
   .chart-card {
     background: var(--surface); border: 1px solid var(--border);
@@ -104,6 +104,13 @@
   .chart-head b { font-family: 'Space Grotesk', sans-serif; }
   .chart-note { color: var(--amber); font-size: .82rem; }
   #chartCanvas { width: 100%; height: 260px; display: block; }
+  .tf-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tf-row button {
+    cursor: pointer; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-weight: 700; padding: 4px 9px; border-radius: 6px; font-size: .85rem;
+  }
+  .tf-row button:hover { color: var(--text); }
+  .tf-row button.on { background: rgba(255,176,58,.12); border-color: var(--amber); color: var(--amber); }
 
   /* Order book (single column, asks top / bids bottom) */
   .book-panel h3, .trade-form h3, .recent h3 { font-size: 1.1rem; margin-bottom: 10px; }
@@ -161,6 +168,10 @@
   }
   .pct-row button:hover { border-color: var(--amber); color: var(--amber); }
   .pct-row button.on { border-color: var(--amber); color: var(--amber); background: rgba(255,176,58,.12); }
+  .pct-slider { width: 100%; accent-color: var(--amber); margin: 0 0 2px; cursor: pointer; }
+  .pct-marks { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); padding: 0 2px 10px; }
+  #createOfferBtn.buy-side { background: var(--green); border-color: var(--green); color: #06281a; }
+  #createOfferBtn.sell-side { background: var(--red); border-color: var(--red); color: #fff; }
   .avail-line { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 10px; font-size: .88rem; color: var(--muted); }
   .avail-line b { color: var(--text); font-weight: 600; }
 
@@ -307,6 +318,15 @@
       <div class="trade-left">
         <div class="chart-card">
           <div class="chart-head"><b>RPO / USDT</b><span class="chart-note">Demo chart — simulated candles, not real market data</span></div>
+          <div class="tf-row" id="tfRow">
+            <button type="button" data-tf="1m">1m</button>
+            <button type="button" data-tf="5m">5m</button>
+            <button type="button" data-tf="15m" class="on">15m</button>
+            <button type="button" data-tf="30m">30m</button>
+            <button type="button" data-tf="1h">1h</button>
+            <button type="button" data-tf="4h">4h</button>
+            <button type="button" data-tf="1d">1d</button>
+          </div>
           <canvas id="chartCanvas"></canvas>
         </div>
         <div class="panel recent">
@@ -316,7 +336,7 @@
         </div>
       </div>
 
-      <div class="trade-right">
+      <div class="trade-mid">
         <div class="panel book-panel">
           <h3>Order Book</h3>
           <div class="ob-head"><span>Price (USDT)</span><span>Amount (RPO)</span><span>Total (USDT)</span><span></span></div>
@@ -325,7 +345,9 @@
           <div id="bidList"></div>
           <p class="book-hint">Click a price to fill the order form. Prices are set by makers — there is no fixed RPO price.</p>
         </div>
+      </div>
 
+      <div class="trade-right">
         <div class="panel trade-form">
           <h3>Buy / Sell RPO</h3>
           <div class="mode-tabs">
@@ -350,6 +372,8 @@
             <button type="button" data-pct="75">75%</button>
             <button type="button" data-pct="100">Max</button>
           </div>
+          <input type="range" id="pctSlider" min="0" max="100" step="25" value="0" class="pct-slider" aria-label="Order size percent">
+          <div class="pct-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
           <div class="avail-line"><span>Available (demo)</span><b id="availLine">—</b></div>
           <div class="total-line"><span>Total</span><b id="offerTotal">0 USDT</b></div>
           <div class="fee-line"><span>Fee</span><b id="feeLine">0 RPO (maker — no fee)</b></div>
@@ -641,17 +665,28 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  function genCandles(lastPrice) {
-    var rnd = mulberry32(20261129);
+  var TF_CONFIG = {
+    '1m': { n: 60, vol: 0.00006, seed: 11 },
+    '5m': { n: 60, vol: 0.00009, seed: 22 },
+    '15m': { n: 48, vol: 0.00015, seed: 0 },
+    '30m': { n: 48, vol: 0.0002, seed: 33 },
+    '1h': { n: 48, vol: 0.0003, seed: 44 },
+    '4h': { n: 40, vol: 0.00045, seed: 55 },
+    '1d': { n: 30, vol: 0.0007, seed: 66 }
+  };
+  var chartTf = '15m';
+  function genCandles(lastPrice, tf) {
+    var cfg = TF_CONFIG[tf] || TF_CONFIG['15m'];
+    var rnd = mulberry32(20261129 + cfg.seed);
     var list = [];
     var price = 0.00069;
-    for (var i = 0; i < 48; i++) {
+    for (var i = 0; i < cfg.n; i++) {
       var open = price;
       var drift = (lastPrice - price) * 0.02;
-      var close = open + drift + (rnd() - 0.5) * 0.00015;
+      var close = open + drift + (rnd() - 0.5) * cfg.vol;
       if (close < 0.0062) close = 0.0062 + rnd() * 0.0001;
-      var high = Math.max(open, close) + rnd() * 0.00006;
-      var low = Math.min(open, close) - rnd() * 0.00006;
+      var high = Math.max(open, close) + rnd() * cfg.vol * 0.4;
+      var low = Math.min(open, close) - rnd() * cfg.vol * 0.4;
       if (low < 0.006) low = 0.006;
       list.push({ o: open, h: high, l: low, c: close, v: 200 + rnd() * 1800 });
       price = close;
@@ -736,7 +771,7 @@
       if (asks.length) last = Math.min.apply(null, asks.map(function (o) { return o.price; }));
     }
     var lp = last || 0.0007;
-    candles = genCandles(lp);
+    candles = genCandles(lp, chartTf);
     var firstOpen = candles[0].o, lastClose = candles[candles.length - 1].c;
     var chg = (lastClose - firstOpen) / firstOpen * 100;
     var hi = Math.max.apply(null, candles.map(function (c) { return c.h; }));
@@ -854,6 +889,7 @@
   }
   function syncSubmitBtn() {
     var btn = document.getElementById('createOfferBtn');
+    btn.className = 'btn ' + (formSide === 'buy' ? 'buy-side' : 'sell-side');
     if (orderMode === 'market') btn.textContent = formSide === 'buy' ? 'Buy RPO (Market)' : 'Sell RPO (Market)';
     else btn.textContent = formSide === 'buy' ? 'Post Buy Offer' : 'Post Sell Offer';
   }
@@ -942,7 +978,25 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('#pctRow button').forEach(function (x) { x.className = ''; });
       b.className = 'on';
+      var sl = document.getElementById('pctSlider');
+      if (sl) sl.value = b.getAttribute('data-pct');
       fillPct(parseFloat(b.getAttribute('data-pct')));
+    });
+  });
+  var pctSlider = document.getElementById('pctSlider');
+  if (pctSlider) {
+    pctSlider.addEventListener('input', function () {
+      var v = parseFloat(pctSlider.value) || 0;
+      document.querySelectorAll('#pctRow button').forEach(function (x) { x.className = (v > 0 && parseFloat(x.getAttribute('data-pct')) === v) ? 'on' : ''; });
+      if (v > 0) fillPct(v);
+    });
+  }
+  document.querySelectorAll('#tfRow button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#tfRow button').forEach(function (x) { x.className = ''; });
+      b.className = 'on';
+      chartTf = b.getAttribute('data-tf');
+      renderStats();
     });
   });
   document.getElementById('createOfferBtn').addEventListener('click', function () {
