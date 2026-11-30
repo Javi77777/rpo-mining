@@ -94,7 +94,7 @@
 
   /* Trading terminal grid */
   .trade-grid {
-    display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start;
   }
   .chart-card {
     background: var(--surface); border: 1px solid var(--border);
@@ -103,7 +103,7 @@
   .chart-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: .92rem; }
   .chart-head b { font-family: 'Space Grotesk', sans-serif; }
   .chart-note { color: var(--amber); font-size: .82rem; }
-  #chartCanvas { width: 100%; height: 340px; display: block; }
+  #chartCanvas { width: 100%; height: 260px; display: block; }
 
   /* Order book (single column, asks top / bids bottom) */
   .book-panel h3, .trade-form h3, .recent h3 { font-size: 1.1rem; margin-bottom: 10px; }
@@ -136,7 +136,7 @@
   .side-toggle { display: flex; gap: 10px; margin-bottom: 18px; }
   .side-toggle button {
     flex: 1; cursor: pointer; border: 1px solid var(--border); background: transparent;
-    color: var(--text); font-weight: 700; padding: 12px; border-radius: 10px; font-size: 1rem;
+    color: var(--text); font-weight: 700; padding: 10px; border-radius: 10px; font-size: .95rem;
   }
   .side-toggle button.on-buy { background: rgba(52,211,153,.14); border-color: var(--green); color: var(--green); }
   .side-toggle button.on-sell { background: rgba(248,113,113,.12); border-color: var(--red); color: var(--red); }
@@ -144,7 +144,7 @@
   .field label { display: block; color: var(--muted); font-size: .88rem; margin-bottom: 6px; }
   .field input {
     width: 100%; background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 1rem; outline: none;
+    color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: .95rem; outline: none;
   }
   .field input:focus { border-color: var(--amber); }
   .field input:disabled { opacity: .55; }
@@ -154,6 +154,15 @@
   .fee-line { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 12px; font-size: .9rem; color: var(--muted); }
   .fee-line b { color: var(--text); font-weight: 600; }
   .form-note { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 12px; }
+  .pct-row { display: flex; gap: 6px; margin: 2px 0 8px; }
+  .pct-row button {
+    flex: 1; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--muted); font-weight: 700; padding: 7px 0; border-radius: 7px; font-size: .85rem;
+  }
+  .pct-row button:hover { border-color: var(--amber); color: var(--amber); }
+  .pct-row button.on { border-color: var(--amber); color: var(--amber); background: rgba(255,176,58,.12); }
+  .avail-line { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 10px; font-size: .88rem; color: var(--muted); }
+  .avail-line b { color: var(--text); font-weight: 600; }
 
   /* Recent trades */
   .rt-head, .rt-row {
@@ -335,6 +344,13 @@
             <label for="offerAmount">Amount (RPO)</label>
             <input id="offerAmount" type="number" min="0" step="1" placeholder="e.g. 1000">
           </div>
+          <div class="pct-row" id="pctRow">
+            <button type="button" data-pct="25">25%</button>
+            <button type="button" data-pct="50">50%</button>
+            <button type="button" data-pct="75">75%</button>
+            <button type="button" data-pct="100">Max</button>
+          </div>
+          <div class="avail-line"><span>Available (demo)</span><b id="availLine">—</b></div>
           <div class="total-line"><span>Total</span><b id="offerTotal">0 USDT</b></div>
           <div class="fee-line"><span>Fee</span><b id="feeLine">0 RPO (maker — no fee)</b></div>
           <button class="btn" id="createOfferBtn" style="width:100%;">Post Sell Offer</button>
@@ -855,6 +871,36 @@
       el.textContent = 'Fee: 0 RPO (maker — no fee)';
     }
   }
+  // ---- Available balance (demo) + % sizing, ala exchange ----
+  function availRpo() { return parseFloat(localStorage.getItem('rpo_balance') || '0') || 0; }
+  function availUsdt() {
+    var v = localStorage.getItem('rpo_usdt_balance');
+    if (v === null) { localStorage.setItem('rpo_usdt_balance', '10'); return 10; }
+    return parseFloat(v) || 0;
+  }
+  function updateAvail() {
+    var el = document.getElementById('availLine');
+    if (!el) return;
+    el.textContent = formSide === 'sell' ? fmt(availRpo(), 2) + ' RPO' : fmt(availUsdt(), 2) + ' USDT';
+  }
+  function fillPct(pct) {
+    if (orderMode === 'market') setOrderMode('limit');
+    var amt = 0;
+    if (formSide === 'sell') {
+      amt = Math.floor(availRpo() * pct / 100);
+    } else {
+      var pr = parseFloat(document.getElementById('offerPrice').value) || 0;
+      if (!pr || pr <= 0) {
+        var best = bestOfferFor('buy');
+        if (best) { pr = best.price; document.getElementById('offerPrice').value = best.price; }
+        else { showToast('Enter a price first, then tap a %.'); return; }
+      }
+      amt = Math.floor(availUsdt() * pct / 100 / pr);
+    }
+    document.getElementById('offerAmount').value = amt > 0 ? amt : '';
+    updateTotal();
+    updateFeeLine();
+  }
   function setFormSide(side) {
     formSide = side;
     document.getElementById('sideBuy').className = side === 'buy' ? 'on-buy' : '';
@@ -867,6 +913,7 @@
     syncSubmitBtn();
     updateTotal();
     updateFeeLine();
+    updateAvail();
   }
   function setOrderMode(mode) {
     orderMode = mode;
@@ -891,6 +938,13 @@
   document.getElementById('modeMarket').addEventListener('click', function () { setOrderMode('market'); });
   document.getElementById('offerPrice').addEventListener('input', function () { updateTotal(); updateFeeLine(); });
   document.getElementById('offerAmount').addEventListener('input', function () { updateTotal(); updateFeeLine(); });
+  document.querySelectorAll('#pctRow button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#pctRow button').forEach(function (x) { x.className = ''; });
+      b.className = 'on';
+      fillPct(parseFloat(b.getAttribute('data-pct')));
+    });
+  });
   document.getElementById('createOfferBtn').addEventListener('click', function () {
     if (!requireWallet()) return;
     if (orderMode === 'market') {
@@ -918,6 +972,7 @@
     showToast((formSide === 'sell' ? 'Sell' : 'Buy') + ' offer posted: ' + fmt(a, 0) + ' RPO @ ' + fmt(p, 4) + ' USDT (demo).');
   });
   setFormSide('sell');
+  updateAvail();
 
   // ---- Accept / complete / cancel (demo escrow) ----
   function acceptOffer(offerId) {
