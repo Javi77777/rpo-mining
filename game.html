@@ -116,6 +116,10 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 .map-dpad button[data-dir=left]{grid-column:1;grid-row:2}
 .map-dpad button[data-dir=down]{grid-column:2;grid-row:2}
 .map-dpad button[data-dir=right]{grid-column:3;grid-row:2}
+.map-zoom{position:absolute;left:12px;top:12px;display:flex;gap:4px;align-items:center;z-index:3}
+.map-zoom button{width:38px;height:38px;background:rgba(20,25,38,.85);border:1px solid var(--line);color:var(--text);border-radius:10px;font-size:1.2rem;cursor:pointer}
+.map-zoom button:active{background:var(--amber);color:#1a1206}
+.map-zoom span{background:rgba(20,25,38,.85);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font-size:.8rem;font-weight:700}
 @media (max-width:600px){#map-canvas{height:560px}}
 </style>
 </head>
@@ -166,10 +170,15 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <div class="card" style="padding:12px">
         <div class="row-flex" style="justify-content:space-between">
           <div><b>🗺️ REPO City Map</b> <span class="small mono" id="map-hud">Day 1</span></div>
-          <div class="small">Move: <b>WASD / Arrow keys</b> · Interact: <b>E</b> · Click a spot to walk there</div>
+          <div class="small">Move: <b>WASD / Arrow keys</b> · Interact: <b>E</b> · Click a spot to walk there · Zoom: <b>scroll / + −</b></div>
         </div>
         <div class="map-wrap">
           <canvas id="map-canvas"></canvas>
+          <div class="map-zoom" id="map-zoom">
+            <button id="zoom-out" aria-label="Zoom out">−</button>
+            <span id="map-zoom-label">150%</span>
+            <button id="zoom-in" aria-label="Zoom in">+</button>
+          </div>
           <div class="map-prompt" id="map-prompt" style="display:none"></div>
           <div class="map-dpad" id="map-dpad">
             <button data-dir="up" aria-label="Up">▲</button>
@@ -1011,7 +1020,13 @@ function visitFriend(id){
 
 /* ---------- Harvest Moon 2D map (canvas, no external assets) ---------- */
 const TILE = 40, MAP_COLS = 40, MAP_ROWS = 30;
-const MAP_ZOOM = 1.5; // tampilan lebih besar: tile + karakter 1,5x
+let mapZoom = 1.5; // zoom peta (0.75x-3x): scroll / tombol +- / tombol keyboard
+const ZOOM_MIN = 0.75, ZOOM_MAX = 3;
+function setZoom(z){
+  mapZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+  const lbl = document.getElementById('map-zoom-label');
+  if (lbl) lbl.textContent = Math.round(mapZoom*100)+'%';
+}
 const WORLD_W = MAP_COLS*TILE, WORLD_H = MAP_ROWS*TILE;
 const MAP_SOLIDS = [
   {x:28*TILE,y:1*TILE,w:12*TILE,h:8*TILE},   // lake
@@ -1025,14 +1040,14 @@ const MAP_SOLIDS = [
   {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // offices
 ];
 const MAP_BUILDINGS = [
-  {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE, emoji:'🛒', label:'Market', color:'#8a5a2b', roof:'#6b4423'},
-  {x:20*TILE,y:3*TILE,w:4*TILE,h:3*TILE, emoji:'🧱', label:'Materials', color:'#7a6a55', roof:'#5d5142'},
-  {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE, emoji:'🍽️', label:'Restaurant', color:'#a34d3d', roof:'#7e3a2d'},
-  {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE, emoji:'🏦', label:'Bank', color:'#4d6a8a', roof:'#38506b'},
-  {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🏥', label:'Hospital', color:'#e8e8e8', roof:'#c0392b'},
-  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🎓', label:'School', color:'#c9a227', roof:'#9c7f1e'},
-  {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🐾', label:'Pet Shop', color:'#8a6fb8', roof:'#6b55a0'},
-  {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🏢', label:'Offices', color:'#5a6b7d', roof:'#43525f'},
+  {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE, kind:'market', emoji:'🛒', label:'Market', color:'#8a5a2b', roof:'#6b4423'},
+  {x:20*TILE,y:3*TILE,w:4*TILE,h:3*TILE, kind:'materials', emoji:'🧱', label:'Materials', color:'#7a6a55', roof:'#5d5142'},
+  {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE, kind:'restaurant', emoji:'🍽️', label:'Restaurant', color:'#a34d3d', roof:'#7e3a2d'},
+  {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE, kind:'bank', emoji:'🏦', label:'Bank', color:'#4d6a8a', roof:'#38506b'},
+  {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'hospital', emoji:'🏥', label:'Hospital', color:'#e8e8e8', roof:'#c0392b'},
+  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'school', emoji:'🎓', label:'School', color:'#c9a227', roof:'#9c7f1e'},
+  {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'petshop', emoji:'🐾', label:'Pet Shop', color:'#8a6fb8', roof:'#6b55a0'},
+  {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'offices', emoji:'🏢', label:'Offices', color:'#5a6b7d', roof:'#43525f'},
 ];
 const MAP_PLOTS = [];
 for (let r=0;r<2;r++) for (let i=0;i<5;i++)
@@ -1121,16 +1136,245 @@ function mapStep(dt){
     mapPlayer.bob += dt*10;
   }
   for (const n of MAP_NPCS){
-    if (n.wait>0){ n.wait-=dt; continue; }
+    if (n.wait>0){ n.wait-=dt; n.moving=false; continue; }
     const ddx=n.tx-n.x, ddy=n.ty-n.y, dist=Math.hypot(ddx,ddy);
-    if (dist<4){ n.wait=2+Math.random()*4; n.tx=13*TILE+Math.random()*14*TILE; n.ty=15*TILE+Math.random()*2*TILE; }
-    else { n.x+=ddx/dist*38*dt; n.y+=ddy/dist*38*dt; }
+    if (dist<4){ n.wait=2+Math.random()*4; n.tx=13*TILE+Math.random()*14*TILE; n.ty=15*TILE+Math.random()*2*TILE; n.moving=false; }
+    else { n.x+=ddx/dist*38*dt; n.y+=ddy/dist*38*dt; n.moving=true; n.bob=(n.bob||0)+dt*7; n.dir = Math.abs(ddx)>Math.abs(ddy) ? (ddx>0?'right':'left') : (ddy>0?'down':'up'); }
   }
 }
+
+/* ---------- bangunan mirip aslinya (per jenis) ---------- */
+function drawBuilding(ctx, b, isNight){
+  const x=b.x, y=b.y, w=b.w, h=b.h;
+  ctx.fillStyle=b.color; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2; ctx.strokeRect(x+1, y+1, w-2, h-2);
+  const win=function(wx, wy, ww, wh){
+    if (isNight){ ctx.fillStyle='rgba(255,217,122,.35)'; ctx.fillRect(wx-3, wy-3, ww+6, wh+6); }
+    ctx.fillStyle = isNight ? '#ffd97a' : '#2b3a4a';
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect(wx, wy, ww, wh);
+  };
+  const door=function(dx, dw, dh){
+    ctx.fillStyle = isNight ? '#ffca6a' : '#4a3220';
+    ctx.fillRect(dx, y+h-dh, dw, dh);
+  };
+  switch(b.kind){
+    case 'market': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      for (let i=0;i<8;i++){ ctx.fillStyle = i%2 ? '#f5f0e6' : '#c0392b'; ctx.fillRect(x+i*(w/8), y+16, w/8, 14); }
+      win(x+14, y+44, w-64, 34);
+      ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x+20, y+48, 10, 26);
+      ctx.fillStyle='#8a5a2b'; ctx.fillRect(x+8, y+h-22, 16, 16); ctx.fillRect(x+26, y+h-16, 14, 10);
+      ctx.fillStyle='#a06a35'; ctx.fillRect(x+8, y+h-22, 16, 4); ctx.fillRect(x+26, y+h-16, 14, 3);
+      door(x+w-44, 24, 34);
+      break;
+    }
+    case 'materials': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      ctx.fillStyle='#5d5142'; ctx.fillRect(x+w/2-28, y+40, 56, h-40);
+      ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1;
+      for (let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(x+w/2-28+i*14, y+40); ctx.lineTo(x+w/2-28+i*14, y+h); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(x+w/2-28, y+h-24); ctx.lineTo(x+w/2+28, y+h-24); ctx.stroke();
+      ctx.fillStyle='#a0522d';
+      for (let r=0;r<2;r++) for (let c=0;c<3;c++){ ctx.fillRect(x+10+c*12, y+76+r*10, 11, 9); ctx.fillRect(x+w-46+c*12, y+76+r*10, 11, 9); }
+      ctx.font='18px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🧱', x+w/2, y+28);
+      break;
+    }
+    case 'restaurant': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      for (let i=0;i<8;i++){ ctx.fillStyle = i%2 ? '#f5f0e6' : '#2e7d32'; ctx.fillRect(x+i*(w/8), y+16, w/8, 14); }
+      win(x+16, y+44, 20, 20); win(x+w-36, y+44, 20, 20);
+      door(x+w/2-12, 24, 34);
+      ctx.fillStyle='#f5f0e6';
+      ctx.beginPath(); ctx.arc(x+26, y+h-12, 8, 0, Math.PI*2); ctx.arc(x+w-26, y+h-12, 8, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='#8a5a2b';
+      ctx.fillRect(x+24, y+h-12, 4, 12); ctx.fillRect(x+w-28, y+h-12, 4, 12);
+      break;
+    }
+    case 'bank': {
+      ctx.fillStyle=b.roof;
+      ctx.beginPath(); ctx.moveTo(x-4, y+16); ctx.lineTo(x+w/2, y-14); ctx.lineTo(x+w+4, y+16); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#f5e6c8'; ctx.beginPath(); ctx.arc(x+w/2, y+4, 7, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='#8a6d2b'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('$', x+w/2, y+4);
+      for (let i=0;i<4;i++){
+        const cx = x+22+i*40;
+        ctx.fillStyle='#f0ead8'; ctx.fillRect(cx-6, y+24, 12, h-46);
+        ctx.fillStyle='#d8cfae'; ctx.fillRect(cx-8, y+20, 16, 5); ctx.fillRect(cx-8, y+h-26, 16, 5);
+      }
+      ctx.fillStyle='#cbb98a'; ctx.fillRect(x, y+h-16, w, 5); ctx.fillRect(x+6, y+h-11, w-12, 5); ctx.fillRect(x+12, y+h-6, w-24, 5);
+      door(x+w/2-12, 24, 26);
+      break;
+    }
+    case 'hospital': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      ctx.fillStyle='#fff'; ctx.fillRect(x+w/2-22, y+22, 44, 44);
+      ctx.fillStyle='#c0392b';
+      ctx.fillRect(x+w/2-6, y+26, 12, 36);
+      ctx.fillRect(x+w/2-18, y+38, 36, 12);
+      win(x+16, y+76, 18, 18); win(x+w-34, y+76, 18, 18);
+      door(x+w/2-12, 24, 26);
+      break;
+    }
+    case 'school': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      const now = new Date();
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x+w/2, y+34, 14, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#222'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x+w/2, y+34, 14, 0, Math.PI*2); ctx.stroke();
+      const ha = ((now.getHours()%12) + now.getMinutes()/60) * Math.PI/6 - Math.PI/2;
+      const ma = now.getMinutes() * Math.PI/30 - Math.PI/2;
+      ctx.strokeStyle='#222'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+w/2, y+34); ctx.lineTo(x+w/2+Math.cos(ha)*7, y+34+Math.sin(ha)*7); ctx.stroke();
+      ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(x+w/2, y+34); ctx.lineTo(x+w/2+Math.cos(ma)*10, y+34+Math.sin(ma)*10); ctx.stroke();
+      const wave = Math.sin(mapTime*3 + x*0.05)*3;
+      ctx.strokeStyle='#d8d8d8'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+w-12, y-18); ctx.lineTo(x+w-12, y); ctx.stroke();
+      ctx.fillStyle='#ff5a5a';
+      ctx.beginPath(); ctx.moveTo(x+w-12, y-18); ctx.lineTo(x+w+6, y-15+wave); ctx.lineTo(x+w-12, y-9); ctx.closePath(); ctx.fill();
+      win(x+16, y+58, 16, 16); win(x+w/2-8, y+58, 16, 16); win(x+w-32, y+58, 16, 16);
+      door(x+w/2-12, 24, 28);
+      break;
+    }
+    case 'petshop': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      const paw=function(px, py){
+        ctx.fillStyle='rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.arc(px, py+3, 4, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px-5, py-2, 2.2, 0, Math.PI*2); ctx.arc(px, py-4, 2.2, 0, Math.PI*2); ctx.arc(px+5, py-2, 2.2, 0, Math.PI*2); ctx.fill();
+      };
+      paw(x+30, y+44); paw(x+w-30, y+44);
+      ctx.fillStyle = isNight ? '#ffca6a' : '#4a3220';
+      ctx.fillRect(x+w/2-12, y+h-28, 24, 28);
+      ctx.beginPath(); ctx.arc(x+w/2, y+h-28, 12, Math.PI, 0); ctx.fill();
+      win(x+16, y+66, 18, 18); win(x+w-34, y+66, 18, 18);
+      break;
+    }
+    case 'offices': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      for (let j=0;j<3;j++) for (let i=0;i<4;i++) win(x+14+i*36, y+24+j*24, 24, 16);
+      ctx.strokeStyle='#8a8a8a'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+w/2, y); ctx.lineTo(x+w/2, y-22); ctx.stroke();
+      ctx.globalAlpha = 0.4 + 0.6*Math.abs(Math.sin(mapTime*3));
+      ctx.fillStyle='#ff3b30';
+      ctx.beginPath(); ctx.arc(x+w/2, y-24, 3.5, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1;
+      door(x+w/2-12, 24, 22);
+      break;
+    }
+    default: {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      win(x+18, y+20, 16, 16); win(x+w-34, y+20, 16, 16);
+      door(x+w/2-10, 20, 26);
+    }
+  }
+}
+
+/* ---------- orang: sosok chibi yang jelas (bukan emoji saja) ---------- */
+const ROLE_SHIRT = {Farmer:'#4c8a3f', Chef:'#f5f5f5', Fisher:'#2b8a8a', Builder:'#e07b39', 'Office Worker':'#334155', Courier:'#b45309', Blacksmith:'#374151', Shopkeeper:'#2e7d32', Student:'#3b82f6', 'Pet Lover':'#ec4899'};
+const HAIR_COLORS = ['#5a3a1a','#222222','#8a5a2b','#b45309','#4a3728'];
+function personLook(gender, role, id, o){
+  let h = 0; for (const ch of String(id||'')) h += ch.charCodeAt(0);
+  return Object.assign({gender:gender, role:role, hair:HAIR_COLORS[h%HAIR_COLORS.length], shirt:ROLE_SHIRT[role]||'#3b82f6'}, o||{});
+}
+function drawHat(ctx, role, hair){
+  switch(role){
+    case 'Farmer':
+      ctx.fillStyle='#e8c85a';
+      ctx.beginPath(); ctx.ellipse(0, -19, 12, 3.5, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -20, 6, Math.PI, 0); ctx.fill();
+      break;
+    case 'Chef':
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(-6, -26, 12, 8);
+      ctx.beginPath(); ctx.arc(-4, -26, 4, 0, Math.PI*2); ctx.arc(0, -28, 4.5, 0, Math.PI*2); ctx.arc(4, -26, 4, 0, Math.PI*2); ctx.fill();
+      break;
+    case 'Fisher':
+      ctx.fillStyle='#2b6cb0';
+      ctx.beginPath(); ctx.arc(0, -17, 7, Math.PI, 0); ctx.fill();
+      ctx.fillRect(0, -19, 10, 3);
+      break;
+    case 'Builder':
+      ctx.fillStyle='#f5c518';
+      ctx.beginPath(); ctx.arc(0, -17, 7.5, Math.PI, 0); ctx.fill();
+      ctx.fillRect(-9, -19, 18, 3);
+      break;
+    case 'Courier':
+      ctx.fillStyle='#e07b39';
+      ctx.beginPath(); ctx.arc(0, -17, 7, Math.PI, 0); ctx.fill();
+      ctx.fillRect(0, -19, 9, 3);
+      ctx.fillStyle='#8a5a2b'; ctx.fillRect(8, -2, 5, 7);
+      break;
+    case 'Blacksmith':
+      ctx.fillStyle='#c0392b'; ctx.fillRect(-7, -19, 14, 3);
+      break;
+    case 'Shopkeeper':
+      ctx.fillStyle='#2e7d32'; ctx.fillRect(-7, -19, 14, 3);
+      break;
+    case 'Student':
+      ctx.fillStyle='#111827';
+      ctx.fillRect(-8, -24, 16, 4);
+      ctx.beginPath(); ctx.moveTo(-8, -24); ctx.lineTo(0, -19); ctx.lineTo(8, -24); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='#f5c518'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(8, -23); ctx.lineTo(8, -16); ctx.stroke();
+      break;
+    case 'Pet Lover':
+      ctx.fillStyle=hair;
+      ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(-3, -25); ctx.lineTo(0, -19); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(3, -25); ctx.lineTo(6, -18); ctx.closePath(); ctx.fill();
+      break;
+  }
+}
+function drawPerson(ctx, x, y, o){
+  const skin='#f2c89b', pants='#2d3748';
+  const swing = o.moving ? Math.sin(o.bob||0)*3 : 0;
+  const bobY = o.moving ? -Math.abs(Math.sin(o.bob||0))*2 : Math.sin(mapTime*2)*0.8;
+  ctx.save();
+  ctx.translate(x, y+bobY);
+  if (o.dir==='left') ctx.scale(-1, 1);
+  ctx.fillStyle=pants;
+  ctx.fillRect(-6, 6+Math.max(0, swing)*0.6, 5, 8-Math.max(0, swing)*0.6);
+  ctx.fillRect(1, 6+Math.max(0, -swing)*0.6, 5, 8-Math.max(0, -swing)*0.6);
+  ctx.fillStyle=o.shirt;
+  if (o.gender==='female'){
+    ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(8, -6); ctx.lineTo(10, 7); ctx.lineTo(-10, 7); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillRect(-8, -6, 16, 13);
+  }
+  if (o.role==='Office Worker'){
+    ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(2, -6); ctx.lineTo(0, 2); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle=skin;
+  ctx.fillRect(-11, -4-Math.max(0, -swing)*0.5, 4, 9);
+  ctx.fillRect(7, -4-Math.max(0, swing)*0.5, 4, 9);
+  ctx.fillStyle=skin;
+  ctx.beginPath(); ctx.arc(0, -13, 7, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle=o.hair;
+  if (o.gender==='female'){
+    ctx.beginPath(); ctx.arc(0, -14, 7.5, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-8, -14, 3, 9); ctx.fillRect(5, -14, 3, 9);
+  } else {
+    ctx.beginPath(); ctx.arc(0, -15, 7, Math.PI*1.05, Math.PI*1.95); ctx.fill();
+  }
+  ctx.fillStyle='#222';
+  if (o.blink){ ctx.fillRect(-4, -14, 3, 1); ctx.fillRect(2, -14, 3, 1); }
+  else { ctx.beginPath(); ctx.arc(-3, -14, 1.1, 0, Math.PI*2); ctx.arc(3, -14, 1.1, 0, Math.PI*2); ctx.fill(); }
+  ctx.strokeStyle='#b3543f'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.arc(0, -11, 2, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  drawHat(ctx, o.role, o.hair);
+  if (o.role==='Fisher'){
+    ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(9, -2); ctx.lineTo(20, -18); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(20, -18); ctx.lineTo(22, -6); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function mapDraw(){
   if (!mapCtx || !mapCanvas) return;
   const cw = mapCanvas.width, ch = mapCanvas.height;
-  const vw = cw/MAP_ZOOM, vh = ch/MAP_ZOOM;
+  const vw = cw/mapZoom, vh = ch/mapZoom;
   mapCam.x = Math.max(0, Math.min(WORLD_W-vw, mapPlayer.x - vw/2));
   mapCam.y = Math.max(0, Math.min(WORLD_H-vh, mapPlayer.y - vh/2));
   if (WORLD_W<vw) mapCam.x = (WORLD_W-vw)/2;
@@ -1138,7 +1382,7 @@ function mapDraw(){
   const ctx = mapCtx;
   ctx.save();
   ctx.clearRect(0,0,cw,ch);
-  ctx.scale(MAP_ZOOM, MAP_ZOOM);
+  ctx.scale(mapZoom, mapZoom);
   ctx.translate(-mapCam.x, -mapCam.y);
   for (let r=0;r<MAP_ROWS;r++) for (let c=0;c<MAP_COLS;c++){
     ctx.fillStyle = ((r+c)%2===0)?'#4c8a3f':'#47853c';
@@ -1175,12 +1419,9 @@ function mapDraw(){
   ctx.fillRect(27*TILE, 11*TILE, 10*TILE, 6*TILE);
   ctx.font='26px sans-serif';
   [[28,12],[31,13],[34,12],[29,15],[33,15],[36,14]].forEach(function(pair){ ctx.fillText('🌳', pair[0]*TILE+20+Math.sin(mapTime*1.2+pair[0])*2, pair[1]*TILE+20); });
+  const isNight = (function(){ const h=new Date().getHours(); return h>=20||h<6; })();
   for (const b of MAP_BUILDINGS){
-    ctx.fillStyle=b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle=b.roof; ctx.fillRect(b.x, b.y, b.w, 14);
-    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2; ctx.strokeRect(b.x+1, b.y+1, b.w-2, b.h-2);
-    ctx.font='30px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(b.emoji, b.x+b.w/2, b.y+b.h/2+6);
+    drawBuilding(ctx, b, isNight);
     ctx.font='bold 12px sans-serif';
     ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.6)';
     ctx.strokeText(b.label, b.x+b.w/2, b.y+b.h+12);
@@ -1216,19 +1457,37 @@ function mapDraw(){
     ctx.beginPath(); ctx.arc(near.it.x, near.it.y, 26+Math.sin(Date.now()/200)*4, 0, Math.PI*2); ctx.stroke();
   }
   ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  for (const n of MAP_NPCS){
-    ctx.fillText(n.emoji, n.x, n.y);
+  const NPC_LOOK = [
+    {gender:'female', role:'Farmer', hair:'#6b3a1a', shirt:'#4c8a3f'},
+    {gender:'male', role:'Chef', hair:'#222222', shirt:'#f5f5f5'},
+    {gender:'male', role:'Fisher', hair:'#3a2a18', shirt:'#2b8a8a'},
+  ];
+  MAP_NPCS.forEach(function(n, i){
+    const nb = Math.sin(mapTime*2.2 + i*2)*1.5;
+    ctx.fillStyle='rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.ellipse(n.x, n.y+13, 11, 4, 0, 0, Math.PI*2); ctx.fill();
+    drawPerson(ctx, n.x, n.y, Object.assign({}, NPC_LOOK[i], {moving:!!n.moving, bob:n.bob||0, dir:n.dir||'down', blink:((mapTime+i*1.3)%4)<0.15}));
     ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
-    ctx.strokeText(n.name, n.x, n.y-24);
-    ctx.fillStyle='#fff'; ctx.fillText(n.name, n.x, n.y-24);
+    ctx.strokeText(n.name, n.x, n.y-32+nb);
+    ctx.fillStyle='#fff'; ctx.fillText(n.name, n.x, n.y-32+nb);
     ctx.font='26px sans-serif';
+  });
+  const bob = mapPlayer.moving ? Math.sin(mapPlayer.bob)*3 : Math.sin(mapTime*2)*1.5;
+  ctx.fillStyle='rgba(0,0,0,.28)';
+  ctx.beginPath(); ctx.ellipse(mapPlayer.x, mapPlayer.y+15, 13-Math.abs(bob)*0.8, 5, 0, 0, Math.PI*2); ctx.fill();
+  if (mapPlayer.moving){
+    for (let d=0;d<2;d++){
+      const ph = (((mapPlayer.bob/2 + d*0.5) % 1) + 1) % 1;
+      ctx.globalAlpha = (1-ph)*0.35;
+      ctx.fillStyle='#d8c9a8';
+      ctx.beginPath(); ctx.arc(mapPlayer.x + Math.sin(ph*5+d)*4, mapPlayer.y+13-ph*8, 2+ph*3, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
-  const bob = mapPlayer.moving ? Math.sin(mapPlayer.bob)*3 : 0;
-  ctx.font='30px sans-serif';
-  ctx.fillText(S.player.charEmoji, mapPlayer.x, mapPlayer.y+bob);
+  drawPerson(ctx, mapPlayer.x, mapPlayer.y, personLook(S.player.gender, S.player.role, S.player.charId, {moving:mapPlayer.moving, bob:mapPlayer.bob, dir:mapPlayer.dir, blink:(mapTime%4)<0.15}));
   ctx.font='bold 12px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.7)';
-  ctx.strokeText(S.player.name, mapPlayer.x, mapPlayer.y-26+bob);
-  ctx.fillStyle='#ffc53d'; ctx.fillText(S.player.name, mapPlayer.x, mapPlayer.y-26+bob);
+  ctx.strokeText(S.player.name, mapPlayer.x, mapPlayer.y-32+bob);
+  ctx.fillStyle='#ffc53d'; ctx.fillText(S.player.name, mapPlayer.x, mapPlayer.y-32+bob);
   ctx.font='14px sans-serif'; ctx.fillStyle='#fff';
   const arrow = {up:'▲',down:'▼',left:'◀',right:'▶'}[mapPlayer.dir];
   ctx.fillText(arrow, mapPlayer.x, mapPlayer.y+24+bob);
@@ -1253,7 +1512,7 @@ function mapDraw(){
     const by = (4+b*7)*TILE + Math.sin(mapTime*2+b*2)*10;
     ctx.fillText('🐦', bx, by);
   }
-  for (const sm of [[17*TILE, 3*TILE],[17*TILE, 7*TILE]]){
+  for (const sm of [[17*TILE, 3*TILE],[17*TILE, 7*TILE],[17*TILE, 11*TILE],[4*TILE, 11*TILE]]){
     for (let k=0;k<3;k++){
       const ph = (mapTime*0.4 + k/3) % 1;
       ctx.globalAlpha = (1-ph)*0.45;
@@ -1265,13 +1524,20 @@ function mapDraw(){
   }
   ctx.restore();
   ctx.restore();
-  const hr = new Date().getHours();
-  if (hr>=20 || hr<6){
+  if (isNight){
     ctx.fillStyle='rgba(8,10,40,0.28)'; ctx.fillRect(0,0,cw,ch);
   }
   const hud = document.getElementById('map-hud');
   if (hud) hud.textContent = '📅 Day '+mapGameDay()+' · 🕐 '+mapClock()+' · '+(near?('📍 '+near.it.zone+' — press E: '+near.it.label):'📍 '+mapZoneName());
   const prompt = document.getElementById('map-prompt');
+  mapCanvas.addEventListener('wheel', e=>{
+    e.preventDefault();
+    setZoom(mapZoom * (e.deltaY<0 ? 1.15 : 1/1.15));
+  }, {passive:false});
+  const zi = document.getElementById('zoom-in');
+  if (zi) zi.onclick = ()=>setZoom(mapZoom*1.25);
+  const zo = document.getElementById('zoom-out');
+  if (zo) zo.onclick = ()=>setZoom(mapZoom/1.25);
   const btn = document.getElementById('btn-interact');
   if (near){
     if (prompt){ prompt.style.display='block'; prompt.textContent = 'Press E — '+near.it.label; }
@@ -1328,6 +1594,8 @@ function mapInit(){
     else if (k==='arrowleft'||k==='a'){ mapKeys.left=true; mapTarget=null; e.preventDefault(); }
     else if (k==='arrowright'||k==='d'){ mapKeys.right=true; mapTarget=null; e.preventDefault(); }
     else if (k==='e'||k==='enter'){ mapInteract(); e.preventDefault(); }
+    else if (k==='+'||k==='='){ setZoom(mapZoom*1.25); e.preventDefault(); }
+    else if (k==='-'||k==='_'){ setZoom(mapZoom/1.25); e.preventDefault(); }
   });
   window.addEventListener('keyup', e=>{
     const k = e.key.toLowerCase();
@@ -1338,7 +1606,7 @@ function mapInit(){
   });
   mapCanvas.addEventListener('click', e=>{
     const r = mapCanvas.getBoundingClientRect();
-    mapTarget = {x: mapCam.x + (e.clientX-r.left)/MAP_ZOOM, y: mapCam.y + (e.clientY-r.top)/MAP_ZOOM};
+    mapTarget = {x: mapCam.x + (e.clientX-r.left)/mapZoom, y: mapCam.y + (e.clientY-r.top)/mapZoom};
   });
   const btn = document.getElementById('btn-interact');
   if (btn) btn.onclick = mapInteract;
