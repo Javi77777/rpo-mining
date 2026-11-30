@@ -164,6 +164,7 @@
   .fee-line { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 12px; font-size: .9rem; color: var(--muted); }
   .fee-line b { color: var(--text); font-weight: 600; }
   .form-note { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 12px; }
+  .min-hint { color: var(--amber); font-size: .82rem; font-weight: 600; margin-top: 6px; }
   .pct-row { display: flex; gap: 6px; margin: 2px 0 8px; }
   .pct-row button {
     flex: 1; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
@@ -284,7 +285,7 @@
       <div class="nav-links">
         <a href="#trade">Trade</a>
         <a href="index.html">Mining</a>
-        <a href="dex.html">DEX</a>
+        <a href="dex.html">Swap</a>
         <a href="game.html">Game</a>
         <a href="bridge.html">Bridge</a>
         <a href="#mine">My Trades</a>
@@ -370,6 +371,7 @@
           <div class="field">
             <label for="offerAmount">Amount (RPO)</label>
             <input id="offerAmount" class="sell-amt" type="number" min="1000" step="1" placeholder="e.g. 1000">
+            <div class="min-hint">Minimum order: 1,000 RPO</div>
           </div>
           <div class="pct-row" id="pctRow">
             <button type="button" data-pct="25">25%</button>

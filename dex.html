@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RPO DEX — Swap RPO and USDT</title>
-<meta name="description" content="RPO DEX: swap RPO and USDT on the RPO network. Demo — no real liquidity yet.">
+<title>RPO Swap — Swap RPO and USDT</title>
+<meta name="description" content="RPO Swap: swap RPO and USDT on the RPO network. Demo — no real liquidity yet.">
 <style>
   :root {
     --bg: #0b0b10;
@@ -117,6 +117,7 @@
     min-width: 0;
   }
   .swap-input input::placeholder { color: var(--muted); }
+  .min-hint { color: var(--amber); font-size: .82rem; font-weight: 600; margin-top: 6px; }
   .token-pill {
     background: rgba(255,176,58,.14); color: var(--amber);
     font-weight: 700; font-size: .9rem; padding: 6px 12px; border-radius: 999px;
@@ -175,6 +176,15 @@
     border-radius: 10px; margin-bottom: 20px; color: var(--muted);
   }
   .pool-status b { color: var(--amber); display: block; font-size: 1.05rem; margin-bottom: 4px; }
+  .pool-balance {
+    display: flex; justify-content: space-between; gap: 12px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: .92rem;
+  }
+  .pool-balance span { color: var(--muted); }
+  .pool-balance b { font-family: 'Space Grotesk', sans-serif; }
+  .pool-balance b.rpo { color: var(--amber); }
+  .pool-balance b.usdt { color: var(--green); }
   .field { margin-bottom: 14px; }
   .field label { display: block; color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
   .field input {
@@ -229,7 +239,7 @@
 <header>
   <div class="wrap nav-wrap">
     <nav>
-      <a class="logo" href="index.html">RPO <span>DEX</span></a>
+      <a class="logo" href="index.html">RPO <span>Swap</span></a>
       <div class="nav-links">
         <a href="#swap">Swap</a>
         <a href="#pool">Pool</a>
@@ -280,6 +290,7 @@
           <input id="payAmount" type="number" min="0" step="any" placeholder="0.0" autocomplete="off">
           <span class="token-pill" id="payTokenPill">RPO</span>
         </div>
+        <div class="min-hint">Minimum swap: 1,000 RPO</div>
       </div>
       <div class="swap-flip">
         <button id="flipBtn" type="button" title="Switch direction">&#8645;</button>
@@ -316,6 +327,10 @@
       <div class="pool-status">
         <b>No liquidity yet</b>
         <span id="poolStatusText">The RPO / USDT pool is empty. Liquidity coming soon.</span>
+      </div>
+      <div class="pool-balance">
+        <span>Your balance (demo)</span>
+        <span><b class="rpo" id="poolRpoBal">0 RPO</b> · <b class="usdt" id="poolUsdtBal">$0 USDT</b></span>
       </div>
       <div class="field">
         <label>RPO amount</label>
@@ -371,7 +386,7 @@
 
 <footer>
   <div class="wrap">
-    RPO DEX — Demo. No real funds, no real liquidity yet. · <a href="index.html">RPO Mining</a>
+    RPO Swap — Demo. No real funds, no real liquidity yet. · <a href="index.html">RPO Mining</a>
   </div>
 </footer>
 
@@ -660,7 +675,21 @@
     pos.forEach(function (p) { rpo += p.rpo; usdt += p.usdt; });
     return { rpo: rpo, usdt: usdt, usd: rpo * DEMO_RATE + usdt };
   }
+  function poolBalances() {
+    var rpo = parseFloat(localStorage.getItem('rpo_balance') || '0') || 0;
+    var usdtRaw = localStorage.getItem('rpo_usdt_balance');
+    if (usdtRaw === null) { localStorage.setItem('rpo_usdt_balance', '10'); return { rpo: rpo, usdt: 10 }; }
+    return { rpo: rpo, usdt: parseFloat(usdtRaw) || 0 };
+  }
+  function renderPoolBalance() {
+    var b = poolBalances();
+    var r = document.getElementById('poolRpoBal');
+    var u = document.getElementById('poolUsdtBal');
+    if (r) r.textContent = fmt(b.rpo, 2) + ' RPO';
+    if (u) u.textContent = '$' + fmt(b.usdt, 2) + ' USDT';
+  }
   function renderPool() {
+    renderPoolBalance();
     var pos = loadPositions();
     var tot = poolTotals(pos);
     var ul = document.getElementById('liqPositions');
