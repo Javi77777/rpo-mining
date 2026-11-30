@@ -400,13 +400,12 @@
   <div class="wrap">
     <h2>My Dashboard</h2>
     <p class="sub">Your rigs, your hashrate, your RPO — live.</p>
-    <p class="sub"><b>REP</b> — every rental earns REP (Junior 25 · Mini 42 · Lite 78 · Pro 125 · Max 150 · H1 5 · H5 25 per 10 days). REP decides your airdrop allocation: the more REP you hold, the bigger your share.</p>
     <div class="dash">
       <div class="dash-grid">
         <div class="dash-box"><span>My rigs</span><b id="dashRigs">0</b></div>
         <div class="dash-box"><span>Total hashrate</span><b id="dashHash">0 <small>MH/s</small></b></div>
         <div class="dash-box"><span>RPO balance</span><b id="dashBalance">0.0000 <small>RPO</small></b></div>
-        <div class="dash-box"><span>REP — airdrop allocation</span><b id="dashRep">0 <small>REP</small></b></div>
+        <div class="dash-box"><span>REP</span><b id="dashRep">0 <small>REP</small></b></div>
       </div>
       <ul id="rigList"></ul>
       <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
@@ -426,14 +425,14 @@
       <div class="earn-card">
         <h3>Daily check-in</h3>
         <p>Come back every day and claim free RPO. Check in 7 days in a row and day 7 pays double.</p>
-        <div class="earn-reward">+1 <small>RPO / day</small></div>
+        <div class="earn-reward">+1 <small>RPO / day</small> · +1 <small>REP</small></div>
         <div class="earn-status" id="checkinStatus">Streak: <b id="checkinStreak">0</b> days</div>
         <button class="btn" id="checkinBtn">Check in</button>
       </div>
       <div class="earn-card">
         <h3>Daily Quiz</h3>
         <p>Answer 5 questions about RPO and crypto. 1 RPO for every correct answer — up to 5 RPO a day, once per day.</p>
-        <div class="earn-reward">+1 <small>RPO / correct answer</small></div>
+        <div class="earn-reward">+1 <small>RPO / correct answer</small> · +1 <small>REP</small></div>
         <div class="earn-status" id="quizStatus">Not played today</div>
         <div id="quizBox" style="display:none;">
           <div class="quiz-progress" id="quizProgress"></div>
@@ -445,7 +444,7 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Post about RPO on X and tag the network, then submit your X name + post link. 1 RPO each, once per quest. Connect your wallet first to claim.</p>
+        <p>Post about RPO on X and tag the network, then submit your X name + post link. 1 RPO + 1 REP each, once per quest. Connect your wallet first to claim.</p>
         <div class="quote-box">
           <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
           <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO? Mine $RPO FREE. Rent a rig, earn 24/7 — start free. #REPO #RPO $REPO</div>
@@ -696,7 +695,7 @@
   function saveBalance(balance) {
     localStorage.setItem('rpo_balance', String(balance));
 
-  // ---- REP (reputation — decides airdrop allocation) ----
+  // ---- REP (reputation points) ----
   var repBalance = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0;
   function renderRep() { var el = document.getElementById('dashRep'); if (el) el.innerHTML = repBalance.toLocaleString('en-US') + ' <small>REP</small>'; }
   function addRep(n) { if (!n) return; repBalance += n; localStorage.setItem('rpo_rep', String(repBalance)); renderRep(); }
@@ -1018,8 +1017,9 @@
     localStorage.setItem('rpo_checkin_last', todayStr());
     var reward = (streak % 7 === 0) ? 2 : 1;
     creditRPO(reward);
+    addRep(reward);
     renderCheckin();
-    showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO claimed.' : 'Checked in! +' + reward + ' RPO. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
+    showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO +2 REP claimed.' : 'Checked in! +' + reward + ' RPO +' + reward + ' REP. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
   });
 
   // Daily Quiz: 5 questions, 1 RPO per correct answer, once per day
@@ -1094,11 +1094,11 @@
     if (quizIdx === 4) {
       localStorage.setItem('rpo_quiz_last', todayStr());
       localStorage.setItem('rpo_quiz_score', String(quizScore));
-      if (quizScore > 0) creditRPO(quizScore);
+      if (quizScore > 0) { creditRPO(quizScore); addRep(quizScore); }
       document.getElementById('quizBox').style.display = 'none';
       quizBtn.style.display = '';
       renderQuiz();
-      showToast(quizScore > 0 ? 'Quiz done! ' + quizScore + '/5 — +' + quizScore + ' RPO.' : 'Quiz done! 0/5 — no RPO this time. Try again tomorrow.');
+      showToast(quizScore > 0 ? 'Quiz done! ' + quizScore + '/5 — +' + quizScore + ' RPO +' + quizScore + ' REP.' : 'Quiz done! 0/5 — no RPO this time. Try again tomorrow.');
     } else { quizIdx++; showQuizQ(); }
   });
   quizBtn.addEventListener('click', startQuiz);
@@ -1191,8 +1191,9 @@
     subs[questId] = { xName: xName, quoteLink: qLink, submittedAt: new Date().toISOString() };
     saveSubmissions(subs);
     creditRPO(1);
+    addRep(1);
     renderQuests();
-    showToast('Quest submitted! +1 RPO.');
+    showToast('Quest submitted! +1 RPO +1 REP.');
   });
   renderQuests();
 
@@ -1212,7 +1213,7 @@
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</b></li>' +
       '<li>Per 10 days: <b>~' + Math.round(weekly).toLocaleString() + ' RPO</b></li>' +
-      (r.rep > 0 ? '<li>REP: <b>+' + r.rep + ' REP</b> <small>— airdrop allocation</small></li>' : '') +
+      (r.rep > 0 ? '<li>REP: <b>+' + r.rep + ' REP</b></li>' : '') +
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '10 days, hosted') + '</b></li>' +
       (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold ' + (r.id === 'h5' ? '~$5 worth (5x the Junior amounts)' : '~$1 worth (the FAQ minimum amounts)') + '. Free, no rent — tap “Free for holders” below</li>' : '') +
@@ -1234,7 +1235,7 @@
       setFreeRigUntil(freeId, Date.now() + PERIOD_DAYS * 86400000);
       addRep(freeRig.rep);
       renderDashboard();
-      showToast('Free ' + freeRig.name + ' unlocked — mining ' + (Math.round(freeRig.dailyRPO * 100) / 100) + ' RPO/day for 10 days. +' + freeRig.rep + ' REP (airdrop allocation). Demo — on-chain check comes later.');
+      showToast('Free ' + freeRig.name + ' unlocked — mining ' + (Math.round(freeRig.dailyRPO * 100) / 100) + ' RPO/day for 10 days. +' + freeRig.rep + ' REP. Demo — on-chain check comes later.');
       return;
     }
     var btn = e.target.closest('[data-buy]');
@@ -1268,7 +1269,7 @@
     saveOwned(owned);
     addRep(rig.rep);
     renderDashboard();
-    showToast(rig.name + ' rented for 10 days. +' + rig.rep + ' REP (airdrop allocation). Demo rental — no payment taken.' + paidMsg);
+    showToast(rig.name + ' rented for 10 days. +' + rig.rep + ' REP. Demo rental — no payment taken.' + paidMsg);
   });
 
   // ---- Dashboard ----
@@ -1347,7 +1348,7 @@
       setFreeRigUntil(rfreeId, Date.now() + PERIOD_DAYS * 86400000);
       addRep(rfreeRig.rep);
       renderDashboard();
-      showToast('Free ' + rfreeRig.name + ' renewed for 10 days. +' + rfreeRig.rep + ' REP (airdrop allocation). Demo — on-chain check comes later.');
+      showToast('Free ' + rfreeRig.name + ' renewed for 10 days. +' + rfreeRig.rep + ' REP. Demo — on-chain check comes later.');
       return;
     }
     var btn = e.target.closest('[data-renew]');
@@ -1366,7 +1367,7 @@
     saveOwned(owned);
     addRep(rig.rep);
     renderDashboard();
-    showToast(rig.name + ' renewed for 10 days. +' + rig.rep + ' REP (airdrop allocation). Demo renewal — no payment taken.');
+    showToast(rig.name + ' renewed for 10 days. +' + rig.rep + ' REP. Demo renewal — no payment taken.');
   });
 
   function renderBalance() {
