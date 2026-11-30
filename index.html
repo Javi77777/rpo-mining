@@ -158,10 +158,17 @@
   }
   #rigList li:last-child { border-bottom: none; }
   #rigList .count { color: var(--amber); font-weight: 600; }
-  /* Remaining-time % colors: free = amber, holder = sky blue, rental = bright green */
-  .pct-free { color: var(--amber); font-weight: 700; }
-  .pct-holder { color: #38bdf8; font-weight: 700; }
-  .pct-rent { color: var(--green); font-weight: 700; }
+  /* Remaining-time % colors: free = amber, holder = sky blue, rental = bright green.
+     .rig .owned sets green on the parent, so these need the .rig .owned prefix to win. */
+  .pct-free, .rig .owned .pct-free { color: var(--amber); font-weight: 700; }
+  .pct-holder, .rig .owned .pct-holder { color: #38bdf8; font-weight: 700; }
+  .pct-rent, .rig .owned .pct-rent { color: var(--green); font-weight: 700; }
+  /* Mining progress bar (like a download bar) on the free rig card */
+  .mine-progress { height: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
+  .mine-progress-fill { height: 100%; background: var(--amber); border-radius: 999px; transition: width 1s linear; }
+  .mine-progress-fill.fill-holder { background: #38bdf8; }
+  .mine-progress-fill.fill-rent { background: var(--green); }
+  .rig-bar { margin: 0 0 12px; }
   .empty-note { color: var(--muted); font-size: .94rem; }
   .dash-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .dash-note { color: var(--muted); font-size: .85rem; }
@@ -920,6 +927,15 @@
   function freeLeftHtml() {
     return '<span class="pct-free">' + freeLeftText() + '</span>';
   }
+  function freePctNum() {
+    var left = freeSessionUntil - Date.now();
+    if (left <= 0) return 0;
+    return Math.max(0, Math.min(100, Math.round(left / 43200000 * 100)));
+  }
+  function freeProgressHtml() {
+    var p = freePctNum();
+    return '<div class="mine-progress"><div class="mine-progress-fill" style="width:' + p + '%"></div></div>';
+  }
   var balState = loadBalance();
 
   // A rig only earns while its 10-day contract is active
@@ -1445,6 +1461,7 @@
       '</ul>' +
       (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>') +
       (r.holderFree ? '<button class="btn btn-ghost" data-buy-free="' + r.id + '">' + (freeRigActive(r.id) ? 'Free ' + r.name.replace('RPO ', '') + ' running' : 'Free for holders') + '</button>' : '') +
+      (r.id !== 'free' ? '<div class="mine-progress rig-bar" id="bar-' + r.id + '" style="display:none"><div class="mine-progress-fill ' + (r.holderOnly ? 'fill-holder' : 'fill-rent') + '" style="width:0%"></div></div>' : '') +
       '<div class="owned" id="owned-' + r.id + '"></div>';
     grid.appendChild(card);
   });
@@ -1548,7 +1565,7 @@
     RIGS.forEach(function (r) {
       if (r.id === 'free') {
         var fel = document.getElementById('owned-free');
-        if (fel) fel.innerHTML = freeSessionActive() ? 'Running — ' + freeLeftHtml() + ' left (tap every 12h)' : (freeSessionUntil > 0 ? 'Paused — tap Resume to restart' : '');
+        if (fel) fel.innerHTML = freeSessionActive() ? freeProgressHtml() + 'Running — ' + freeLeftHtml() + ' left (tap every 12h)' : (freeSessionUntil > 0 ? 'Paused — tap Resume to restart' : '');
         return;
       }
       var a = activeCount(r.id, now), e = expiredCount(r.id, now);
@@ -1556,6 +1573,17 @@
       hash += a * r.hashrate;
       var el = document.getElementById('owned-' + r.id);
       if (el) el.textContent = a > 0 ? 'Active: ' + a + (a > 1 ? ' rigs' : ' rig') + (e > 0 ? ' · ' + e + ' expired' : '') : (e > 0 ? e + ' expired — renew in dashboard' : '');
+      // Rounded contract-progress bar above the button: soonest-expiring active rig
+      var bar = document.getElementById('bar-' + r.id);
+      if (bar) {
+        var soonest = null;
+        (owned[r.id] || []).forEach(function (exp) { if (exp > now && (soonest === null || exp < soonest)) soonest = exp; });
+        if (soonest !== null) {
+          var pct = Math.max(0, Math.min(100, Math.round((soonest - now) / 864000000 * 100)));
+          bar.style.display = '';
+          bar.firstElementChild.style.width = pct + '%';
+        } else { bar.style.display = 'none'; }
+      }
     });
     if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
     if (freeH5Active()) { count += 1; hash += H5_RIG.hashrate; }
@@ -1647,7 +1675,7 @@
     var fel = document.getElementById('owned-free');
     var fr = document.getElementById('freeRow');
     if (freeSessionActive()) {
-      if (fel) fel.innerHTML = 'Running — ' + freeLeftHtml() + ' left (tap every 12h)';
+      if (fel) fel.innerHTML = freeProgressHtml() + 'Running — ' + freeLeftHtml() + ' left (tap every 12h)';
       if (fb) { fb.disabled = true; fb.textContent = 'Mining…'; }
       if (fr) fr.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftHtml() + ' left · ' + (Math.round(FREE_RIG.dailyRPO * 100) / 100) + ' RPO / day</span>';
     } else {
