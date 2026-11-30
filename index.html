@@ -537,7 +537,7 @@
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
-        <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns 67 RPO per month (~2.22 per day). Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+        <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns 200 RPO per month (~6.67 per day). Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
       </details>
       <details>
         <summary>How does the Daily Quiz work?</summary>
@@ -549,7 +549,7 @@
       </details>
       <details>
         <summary>What are the H1 and H5 rigs?</summary>
-        <p>H1 and H5 are ONLY for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. They are FREE (no rent). H1 mines 39 RPO per 10 days for holders of the Junior minimum amounts; H5 mines 200 RPO per 10 days for holders of 5x those amounts. One free H1 and one free H5 per wallet; renew free as long as you still hold. Connect your wallet to unlock them.</p>
+        <p>H1 and H5 are ONLY for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. They are FREE (no rent). H1 mines 117 RPO per 10 days for holders of the Junior minimum amounts; H5 mines 600 RPO per 10 days for holders of 5x those amounts. One free H1 and one free H5 per wallet; renew free as long as you still hold. Connect your wallet to unlock them.</p>
       </details>
       <details>
         <summary>How many holder tokens do I need?</summary>
@@ -610,9 +610,9 @@
   // Monthly RPO (10 days) FINAL 30 Nov 2026 — dailyRPO = monthly / 30.
   // Free 200, H1 350, H5 1800, Junior 5700, Mini 10000, Lite 19000, Pro 31500, Max 40000.
   var RIGS = [
-    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 200/90,  tag: 'Free' },
-    { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 350/90,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold the Junior minimum amounts of any holder token in one wallet' },
-    { id: 'h5',   name: 'RPO H5',   rent: 0,   hashrate: 75,    dailyRPO: 1800/90, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold 5x the Junior amounts of any holder token in one wallet' },
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 200/30,  tag: 'Free' },
+    { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 350/30,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold the Junior minimum amounts of any holder token in one wallet' },
+    { id: 'h5',   name: 'RPO H5',   rent: 0,   hashrate: 75,    dailyRPO: 1800/30, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold 5x the Junior amounts of any holder token in one wallet' },
     { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 5700/90, tag: '' },
     { id: 'mini', name: 'RPO Mini', rent: 0.42, hashrate: 1400,  dailyRPO: 10000/90, tag: '' },
     { id: 'lite', name: 'RPO Lite', rent: 0.75,   hashrate: 3600,  dailyRPO: 19000/90, tag: '' },
