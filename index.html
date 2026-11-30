@@ -139,7 +139,7 @@
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 28px;
   }
-  .dash-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
   .dash-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
   .dash-box span { color: var(--muted); font-size: .85rem; display: block; }
   .dash-box b { font-size: 1.45rem; font-family: 'Space Grotesk', sans-serif; }
@@ -400,11 +400,13 @@
   <div class="wrap">
     <h2>My Dashboard</h2>
     <p class="sub">Your rigs, your hashrate, your RPO — live.</p>
+    <p class="sub"><b>REP</b> — every rental earns REP (Junior 25 · Mini 42 · Lite 78 · Pro 125 · Max 150 · H1 5 · H5 25 per 10 days). REP decides your airdrop allocation: the more REP you hold, the bigger your share.</p>
     <div class="dash">
       <div class="dash-grid">
         <div class="dash-box"><span>My rigs</span><b id="dashRigs">0</b></div>
         <div class="dash-box"><span>Total hashrate</span><b id="dashHash">0 <small>MH/s</small></b></div>
         <div class="dash-box"><span>RPO balance</span><b id="dashBalance">0.0000 <small>RPO</small></b></div>
+        <div class="dash-box"><span>REP — airdrop allocation</span><b id="dashRep">0 <small>REP</small></b></div>
       </div>
       <ul id="rigList"></ul>
       <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
@@ -641,14 +643,14 @@
   // Monthly RPO (10 days) FINAL 30 Nov 2026 — dailyRPO = monthly / 30.
   // Free 200, H1 350, H5 1800, Junior 5700, Mini 10000, Lite 19000, Pro 31500, Max 40000.
   var RIGS = [
-    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 200/30,  tag: 'Free' },
-    { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 350/30,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)' },
-    { id: 'h5',   name: 'RPO H5',   rent: 0,   hashrate: 75,    dailyRPO: 1800/30, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$5 of any holder token in one wallet (5x the Junior amounts)' },
-    { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 50, tag: '' },
-    { id: 'mini', name: 'RPO Mini', rent: 0.42, hashrate: 1400,  dailyRPO: 88.6, tag: '' },
-    { id: 'lite', name: 'RPO Lite', rent: 0.78,   hashrate: 3600,  dailyRPO: 168.6, tag: '' },
-    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 278.6, tag: 'Most popular' },
-    { id: 'max',  name: 'RPO Max',  rent: 1.50,   hashrate: 10000, dailyRPO: 342.9, tag: 'Best value' }
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 200/30,  tag: 'Free', rep: 0 },
+    { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 350/30,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 5 },
+    { id: 'h5',   name: 'RPO H5',   rent: 0,   hashrate: 75,    dailyRPO: 1800/30, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$5 of any holder token in one wallet (5x the Junior amounts)', rep: 25 },
+    { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 50, tag: '', rep: 25 },
+    { id: 'mini', name: 'RPO Mini', rent: 0.42, hashrate: 1400,  dailyRPO: 88.6, tag: '', rep: 42 },
+    { id: 'lite', name: 'RPO Lite', rent: 0.78,   hashrate: 3600,  dailyRPO: 168.6, tag: '', rep: 78 },
+    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 278.6, tag: 'Most popular', rep: 125 },
+    { id: 'max',  name: 'RPO Max',  rent: 1.50,   hashrate: 10000, dailyRPO: 342.9, tag: 'Best value', rep: 150 }
   ];
   var PERIOD_DAYS = 10; // every rental lasts 10 days
   var FREE_RIG = null;
@@ -693,6 +695,11 @@
   }
   function saveBalance(balance) {
     localStorage.setItem('rpo_balance', String(balance));
+
+  // ---- REP (reputation — decides airdrop allocation) ----
+  var repBalance = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0;
+  function renderRep() { var el = document.getElementById('dashRep'); if (el) el.innerHTML = repBalance.toLocaleString('en-US') + ' <small>REP</small>'; }
+  function addRep(n) { if (!n) return; repBalance += n; localStorage.setItem('rpo_rep', String(repBalance)); renderRep(); }
     localStorage.setItem('rpo_last_tick', String(Date.now()));
   }
 
@@ -1205,6 +1212,7 @@
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</b></li>' +
       '<li>Per 10 days: <b>~' + Math.round(weekly).toLocaleString() + ' RPO</b></li>' +
+      (r.rep > 0 ? '<li>REP: <b>+' + r.rep + ' REP</b> <small>— airdrop allocation</small></li>' : '') +
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '10 days, hosted') + '</b></li>' +
       (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold ' + (r.id === 'h5' ? '~$5 worth (5x the Junior amounts)' : '~$1 worth (the FAQ minimum amounts)') + '. Free, no rent — tap “Free for holders” below</li>' : '') +
@@ -1224,8 +1232,9 @@
       if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) first — the free ' + freeRig.name + ' is for holders of ' + HOLDER_TOKENS.join(', ') + ' in one wallet. Demo — on-chain check comes later.'); return; }
       if (freeRigActive(freeId)) { showToast('Your free ' + freeRig.name + ' is already running.'); return; }
       setFreeRigUntil(freeId, Date.now() + PERIOD_DAYS * 86400000);
+      addRep(freeRig.rep);
       renderDashboard();
-      showToast('Free ' + freeRig.name + ' unlocked — mining ' + (Math.round(freeRig.dailyRPO * 100) / 100) + ' RPO/day for 10 days. Demo — on-chain check comes later.');
+      showToast('Free ' + freeRig.name + ' unlocked — mining ' + (Math.round(freeRig.dailyRPO * 100) / 100) + ' RPO/day for 10 days. +' + freeRig.rep + ' REP (airdrop allocation). Demo — on-chain check comes later.');
       return;
     }
     var btn = e.target.closest('[data-buy]');
@@ -1257,8 +1266,9 @@
     if (!owned[id]) owned[id] = [];
     owned[id].push(Date.now() + PERIOD_DAYS * 86400000);
     saveOwned(owned);
+    addRep(rig.rep);
     renderDashboard();
-    showToast(rig.name + ' rented for 10 days. Demo rental — no payment taken.' + paidMsg);
+    showToast(rig.name + ' rented for 10 days. +' + rig.rep + ' REP (airdrop allocation). Demo rental — no payment taken.' + paidMsg);
   });
 
   // ---- Dashboard ----
@@ -1283,6 +1293,7 @@
     if (freeH5Active()) { count += 1; hash += H5_RIG.hashrate; }
     if (freeH1Active()) { count += 1; hash += H1_RIG.hashrate; }
     document.getElementById('dashRigs').textContent = count;
+    renderRep();
     document.getElementById('dashHash').innerHTML = fmt(hash, 0) + ' <small>MH/s</small>';
 
     var list = document.getElementById('rigList');
@@ -1334,8 +1345,9 @@
       var rfreeRig = rfreeId === 'h5' ? H5_RIG : H1_RIG;
       if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) to renew your free ' + rfreeRig.name + '.'); return; }
       setFreeRigUntil(rfreeId, Date.now() + PERIOD_DAYS * 86400000);
+      addRep(rfreeRig.rep);
       renderDashboard();
-      showToast('Free ' + rfreeRig.name + ' renewed for 10 days. Demo — on-chain check comes later.');
+      showToast('Free ' + rfreeRig.name + ' renewed for 10 days. +' + rfreeRig.rep + ' REP (airdrop allocation). Demo — on-chain check comes later.');
       return;
     }
     var btn = e.target.closest('[data-renew]');
@@ -1352,8 +1364,9 @@
     arr.push(Date.now() + PERIOD_DAYS * 86400000);
     owned[id] = arr;
     saveOwned(owned);
+    addRep(rig.rep);
     renderDashboard();
-    showToast(rig.name + ' renewed for 10 days. Demo renewal — no payment taken.');
+    showToast(rig.name + ' renewed for 10 days. +' + rig.rep + ' REP (airdrop allocation). Demo renewal — no payment taken.');
   });
 
   function renderBalance() {
