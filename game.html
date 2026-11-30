@@ -166,6 +166,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <button class="tab" data-tab="city">🏙️ My City</button>
       <button class="tab" data-tab="market">🛒 Market</button>
       <button class="tab" data-tab="activities">🎮 Activities</button>
+      <button class="tab" data-tab="farm">🌾 Farm</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
       <button class="tab" data-tab="social">👥 Social</button>
     </div>
@@ -233,6 +234,26 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <h2>🎮 Life Activities</h2>
       <p class="small">No gambling here — no roulette, no cards, no crypto price guessing. These are everyday-life activities that keep RPO circulating: earn a little, spend a little, repeat. Cooldowns are short in this demo so you can try everything.</p>
       <div class="grid2" id="activities-grid"></div>
+    </div>
+
+    <div class="panel" id="panel-farm">
+      <h2>🌾 My Farm</h2>
+      <p class="small">One starter plot — it starts empty. Build the cottage, barn and garden beds with materials (wood, stone) bought in the Market, then plant, raise animals and hire workers. Your house, livestock and garden all live on this one plot.</p>
+      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal.</div>
+      <h3 class="mt">🏗️ Build Your Farm — materials from the Market</h3>
+      <p class="small">Your plot starts empty. Build the structures first — the cottage houses your workers, the barn holds your animals, and each garden bed grows one crop.</p>
+      <div class="grid" id="farm-build"></div>
+      <h3 class="mt">🌱 Garden Beds — buy seeds from us</h3>
+      <p class="small">5 garden beds — build a bed (5 wood) first, then plant one crop per bed. Buy a seed from us, grow it, sell the harvest back to us.</p>
+      <div class="grid" id="farm-crops"></div>
+      <h3 class="mt">🐄 Livestock — we buy your produce</h3>
+      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Uncollected produce caps at 3 days.</p>
+      <div class="grid" id="farm-animals"></div>
+      <div class="grid2 mt">
+        <div class="card" id="farm-workers"></div>
+        <div class="card" id="farm-food"></div>
+      </div>
+      <div class="card mt" id="farm-hospital"></div>
     </div>
 
     <div class="panel" id="panel-facilities">
@@ -385,6 +406,87 @@ const MEALS = {
   feast:{name:'Feast', emoji:'🍱', price:60, hunger:100, happy:5, desc:'A full feast. +100 hunger, +5 happiness.'},
 };
 
+/* ---------- farm (single starter plot: cottage + barn + garden beds) ----------
+   Business loop (set by the project owner): WE sell the seeds, and WE buy the
+   harvest back. Player profit = sale price − seed cost. Same for livestock
+   produce (eggs / milk / wool). No extra land needed for the farm. */
+const CROPS = {
+  corn:      {name:'Corn',       emoji:'🌽', seed:5,   sell:10,  hours:4},
+  carrot:    {name:'Carrot',     emoji:'🥕', seed:10,  sell:20,  hours:8},
+  tomato:    {name:'Tomato',     emoji:'🍅', seed:15,  sell:35,  hours:12},
+  strawberry:{name:'Strawberry', emoji:'🍓', seed:40,  sell:80,  hours:24},
+  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:200, hours:48},
+};
+const ANIMALS = {
+  chicken:{name:'Chicken', emoji:'🐔', price:200, produce:'Eggs', perDay:4},
+  goat:   {name:'Goat',    emoji:'🐐', price:500, produce:'Milk', perDay:10},
+  sheep:  {name:'Sheep',   emoji:'🐑', price:600, produce:'Wool', perDay:12},
+  cow:    {name:'Cow',     emoji:'🐄', price:800, produce:'Milk', perDay:18},
+};
+const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
+const WORKER_NAMES = ['Budi','Sari','Agus','Dewi','Joko','Rina','Eko','Maya'];
+/* Build costs (materials bought in the Market) — the plot starts empty. */
+const FARM_BUILD = {
+  cottage:{name:'Cottage', emoji:'🏠', mats:{wood:10}, desc:'A small house for your workers. Required to hire workers.'},
+  barn:{name:'Barn', emoji:'🏚️', mats:{wood:20, stone:10}, desc:'A barn for your livestock. Required before buying animals.'},
+  bed:{name:'Garden Bed', emoji:'🛏️', mats:{wood:5}, desc:'One bed grows one crop at a time.'},
+};
+const FARM_BEDS = 5;
+function freshFarm(){
+  const animals = {};
+  Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0});
+  return {crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
+}
+function ensureFarm(){
+  if (!S.farm) S.farm = freshFarm();
+  if (!S.farm.built) S.farm.built = {cottage:false, barn:false, beds:[false,false,false,false,false]};
+  if (!Array.isArray(S.farm.built.beds) || S.farm.built.beds.length !== FARM_BEDS){
+    const old = Array.isArray(S.farm.built.beds) ? S.farm.built.beds : [];
+    S.farm.built.beds = [0,1,2,3,4].map(i=>!!old[i]);
+  }
+  if (!Array.isArray(S.farm.crops)) S.farm.crops = [];
+  if (!S.farm.animals) S.farm.animals = {};
+  Object.keys(ANIMALS).forEach(k=>{ if (!S.farm.animals[k]) S.farm.animals[k] = {count:0, lastCollect:0}; });
+  if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
+  if (!S.farm.workerLast) S.farm.workerLast = Date.now();
+  // migration: existing progress implies the structure was already built
+  if (S.farm.workers.length) S.farm.built.cottage = true;
+  if (Object.keys(ANIMALS).some(k=>S.farm.animals[k] && S.farm.animals[k].count>0)) S.farm.built.barn = true;
+  S.farm.crops.forEach((g,i)=>{ if (i < FARM_BEDS){ S.farm.built.beds[i] = true; if (g.bed === undefined) g.bed = i; } });
+}
+function workingWorkers(){ ensureFarm(); return S.farm.workers.filter(w=>!w.sick); }
+function pendingWorkerRPO(){
+  ensureFarm();
+  const days = Math.min(7, (Date.now()-S.farm.workerLast)/DAY);
+  if (days <= 0) return 0;
+  return Math.floor(workingWorkers().length * WORKER_PAY * days);
+}
+/* Worker hunger: -40/day (exactly 1 meal/day sustains). At 0 the worker gets sick. */
+function farmTick(){
+  if (!S || !S.player) return;
+  ensureFarm();
+  const now = Date.now();
+  let changed = false;
+  for (const w of S.farm.workers){
+    const days = (now - (w.hungerAt||now)) / DAY;
+    if (days > 0){
+      w.hunger = Math.max(0, w.hunger - 40*days);
+      w.hungerAt = now;
+      changed = true;
+      if (w.hunger <= 0 && !w.sick) w.sick = true;
+    }
+  }
+  if (workingWorkers().length === 0) S.farm.workerLast = now; // no pay accrues while nobody works
+  if (changed) save();
+}
+function fmtDur(ms){
+  if (ms<=0) return 'Ready!';
+  const h = Math.floor(ms/HOUR), m = Math.ceil((ms%HOUR)/MIN);
+  if (h>=24) return Math.floor(h/24)+'d '+(h%24)+'h';
+  if (h>0) return h+'h '+m+'m';
+  return m+'m';
+}
+
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -417,11 +519,12 @@ function freshState(){
     eventFarms:0, eventClaimed:false,
     listings:[], rentals:[], demoBought:[],
     visited:{}, parkAt:0, mapPos:null,
+    farm: freshFarm(),
   };
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){
-  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); return; } }catch(e){}
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); ensureFarm(); return; } }catch(e){}
   S = freshState();
 }
 
@@ -475,6 +578,7 @@ function useMats(mats){ for (const k in mats) S.inventory[k] = (S.inventory[k]||
 
 /* ---------- daily tick (on load) ---------- */
 function tick(){
+  farmTick();
   const now = Date.now();
   // hunger / health decay over real time
   const mins = (now - (S.lastSeen||now)) / MIN;
@@ -692,9 +796,9 @@ function renderFacilities(){
       return '<div class="kv"><span>'+p.emoji+' '+p.name+' — '+p.desc+'</span><b>'+(owned?'✅ Owned':'<button class="btn btn-sm" onclick="buyPet(\''+k+'\')" '+(S.rpo>=p.price?'':'disabled')+'>'+fmt(p.price)+' RPO</button>')+'</b></div>';
     }).join('') + '</div>' +
   // Farm
-  '<div class="card"><h3>🚜 Farm <span class="tag">Food supply</span></h3><p class="small">The farm grows the food the restaurant cooks. Do the <b>Farming</b> activity (Activities tab) to harvest crops for the city.</p>' +
+  '<div class="card"><h3>🚜 Farm <span class="tag">Food supply</span></h3><p class="small">Your own farm: buy seeds from us, grow crops, raise animals, hire workers — and sell the harvest back to us.</p>' +
     '<div class="kv"><span>Harvest Festival progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
-    '<button class="btn mt" onclick="switchTab(\'activities\')">Go farm →</button></div>' +
+    '<button class="btn mt" onclick="switchTab(\'farm\')">Open my farm →</button></div>' +
   // Warehouse
   '<div class="card"><h3>📦 Warehouse <span class="tag">Storage</span></h3><p class="small">Your materials live here. Capacity 200 items.</p>' +
     '<div class="kv"><span>Stored</span><b>'+Object.values(S.inventory).reduce((a,b)=>a+b,0)+' / 200 items</b></div>' +
@@ -749,6 +853,207 @@ function renderSocial(){
     '<p class="small mt">Demo leaderboard — other players are simulated. Your rank is live: you are #'+(rows.findIndex(r=>r.me)+1)+' of '+rows.length+'.</p>';
 }
 
+/* ---------- render: farm ---------- */
+function renderFarm(){
+  if (!S.player) return;
+  ensureFarm();
+  farmTick();
+  const now = Date.now();
+  const b = S.farm.built;
+  const invTxt = m => Object.keys(m).map(k=>MATS[k].emoji+' '+(S.inventory[k]||0)+'/'+m[k]+' '+MATS[k].name).join(' · ');
+  // --- build: the plot starts empty, structures cost materials from the Market ---
+  $('#farm-build').innerHTML =
+    '<div class="card"><h3>🏠 Cottage <span class="tag">workers live here</span></h3>' +
+    '<p class="small">'+FARM_BUILD.cottage.desc+'</p>' +
+    '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.cottage.mats)+'</b></div>' +
+    '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.cottage.mats)+'</b></div>' +
+    (b.cottage ? '<p class="small mt">✅ Built — you can hire workers.</p>'
+      : '<button class="btn btn-block mt" onclick="buildFarm(\'cottage\')">🔨 Build Cottage</button>') + '</div>' +
+    '<div class="card"><h3>🏚️ Barn <span class="tag">animals live here</span></h3>' +
+    '<p class="small">'+FARM_BUILD.barn.desc+'</p>' +
+    '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.barn.mats)+'</b></div>' +
+    '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.barn.mats)+'</b></div>' +
+    (b.barn ? '<p class="small mt">✅ Built — you can buy animals.</p>'
+      : '<button class="btn btn-block mt" onclick="buildFarm(\'barn\')">🔨 Build Barn</button>') + '</div>';
+  // --- garden beds: build a bed (5 wood), then plant one crop per bed ---
+  $('#farm-crops').innerHTML = [0,1,2,3,4].map(i=>{
+    const g = S.farm.crops.find(x=>x.bed===i);
+    if (!b.beds[i]){
+      return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+'</h3>' +
+        '<p class="small">Not built yet. One bed grows one crop at a time.</p>' +
+        '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.bed.mats)+'</b></div>' +
+        '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.bed.mats)+'</b></div>' +
+        '<button class="btn btn-block mt" onclick="buildFarm(\'bed\','+i+')">🔨 Build Bed — 5 wood</button></div>';
+    }
+    if (g){
+      const c = CROPS[g.crop];
+      const total = c.hours*HOUR;
+      const el = now - g.plantedAt;
+      const pct = Math.max(0, Math.min(100, Math.round(el/total*100)));
+      const ready = el >= total;
+      return '<div class="card"><h3>'+c.emoji+' '+c.name+' <span class="tag">Bed '+(i+1)+' · +'+fmt(c.sell-c.seed)+' RPO profit</span></h3>' +
+        '<div class="progress mb"><i style="width:'+pct+'%"></i></div>' +
+        '<div class="kv"><span>Status</span><b>'+(ready?'✅ Ready to harvest!':'🌱 Growing — '+fmtDur(total-el)+' left')+'</b></div>' +
+        '<button class="btn btn-green btn-block mt" onclick="harvestCropBed('+i+')" '+(ready?'':'disabled')+'>'+(ready?'🌾 Harvest & Sell — +'+fmt(c.sell)+' RPO':'Growing '+pct+'%')+'</button></div>';
+    }
+    const opts = Object.keys(CROPS).map(k=>'<option value="'+k+'">'+CROPS[k].emoji+' '+CROPS[k].name+' — seed '+fmt(CROPS[k].seed)+' RPO, we buy for '+fmt(CROPS[k].sell)+' RPO</option>').join('');
+    return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+' <span class="tag">empty</span></h3>' +
+      '<p class="small">Pick a crop, buy its seed from us, grow it, sell the harvest back to us.</p>' +
+      '<select id="bed-crop-'+i+'">'+opts+'</select>' +
+      '<button class="btn btn-block mt" onclick="plantCropBed('+i+')">🌱 Buy Seed & Plant</button></div>';
+  }).join('');
+  // --- livestock: buy once, sell the produce to us (barn required) ---
+  $('#farm-animals').innerHTML = (b.barn ? '' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (20 wood + 10 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
+    const a = ANIMALS[k];
+    const st = S.farm.animals[k];
+    const days = st.count>0 ? Math.min(3, (now-(st.lastCollect||now))/DAY) : 0;
+    const pend = Math.floor(st.count * a.perDay * days);
+    return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span></h3>' +
+      '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
+      '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
+      '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
+      '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>';
+  }).join('');
+  // --- workers (cottage required) ---
+  const pendW = pendingWorkerRPO();
+  $('#farm-workers').innerHTML = '<h3>👷 Workers <span class="tag">'+S.farm.workers.length+'/'+WORKER_MAX+'</span></h3>' +
+    '<p class="small">Hired workers auto-harvest and collect for you: each healthy worker earns <b>+'+WORKER_PAY+' RPO/day</b>. Each worker eats 1 meal a day — a hungry worker stops working, a starving worker gets sick.</p>' +
+    '<div class="kv"><span>Pending worker pay</span><b>'+fmt(pendW)+' RPO</b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="hireWorker()" '+((b.cottage&&S.farm.workers.length<WORKER_MAX&&S.rpo>=WORKER_HIRE)?'':'disabled')+'>Hire Worker — '+fmt(WORKER_HIRE)+' RPO</button>' +
+    '<button class="btn btn-green btn-sm" onclick="collectWorkerPay()" '+(pendW>0?'':'disabled')+'>💰 Collect Pay</button></div>' +
+    (b.cottage ? '' : '<p class="small mt">🏠 Build the cottage first (10 wood) — workers need a place to stay. Buy wood in the Market.</p>') +
+    (S.farm.workers.length ? '<div class="mt">'+S.farm.workers.map(w=>{
+      const st = w.sick ? '<span class="pill red">🤒 Sick</span>' : (w.hunger<40 ? '<span class="pill amber">😋 Hungry</span>' : '<span class="pill green">✅ Working</span>');
+      return '<div class="kv"><span>👷 '+esc(w.name)+' '+st+'</span><b>'+Math.round(w.hunger)+'/100</b></div><div class="bar hunger mb"><i style="width:'+Math.max(0,Math.min(100,w.hunger))+'%"></i></div>';
+    }).join('')+'</div>' : '<p class="small mt">No workers yet. Hire one to earn while you are away.</p>');
+  // --- restaurant: feed the workers ---
+  $('#farm-food').innerHTML = '<h3>🍽️ Restaurant — feed your workers</h3>' +
+    '<p class="small">Workers need food every day. A meal feeds the hungriest worker; a feast feeds them all.</p>' +
+    '<div class="kv"><span>🍲 Meal — hungriest worker +40 hunger</span><b>25 RPO</b></div>' +
+    '<div class="kv"><span>🍱 Feast — all workers +100 hunger</span><b>60 RPO</b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="feedMeal()" '+(S.farm.workers.length&&S.rpo>=25?'':'disabled')+'>Buy Meal — 25 RPO</button>' +
+    '<button class="btn btn-sm" onclick="feedFeast()" '+(S.farm.workers.length&&S.rpo>=60?'':'disabled')+'>Buy Feast — 60 RPO</button></div>';
+  // --- hospital: heal sick workers ---
+  const sickList = S.farm.workers.filter(w=>w.sick);
+  $('#farm-hospital').innerHTML = '<h3>🏥 Hospital — heal sick workers <span class="tag">'+fmt(WORKER_HEAL)+' RPO each</span></h3>' +
+    (sickList.length
+      ? '<p class="small">Sick workers cannot work until healed. Healing restores them to duty with 50 hunger.</p>' + sickList.map(w=>'<div class="kv"><span>🤒 '+esc(w.name)+' — sick</span><b><button class="btn btn-sm" onclick="healWorker(\''+w.id+'\')" '+(S.rpo>=WORKER_HEAL?'':'disabled')+'>Heal — '+fmt(WORKER_HEAL)+' RPO</button></b></div>').join('')
+      : '<p class="small">✅ All workers are healthy. Keep them fed and they will keep working.</p>');
+}
+
+/* ---------- farm actions ---------- */
+function buildFarm(kind, idx){
+  ensureFarm();
+  let mats, label;
+  if (kind==='cottage'){ mats = FARM_BUILD.cottage.mats; label = 'Cottage'; }
+  else if (kind==='barn'){ mats = FARM_BUILD.barn.mats; label = 'Barn'; }
+  else { mats = FARM_BUILD.bed.mats; label = 'Garden Bed '+(idx+1); }
+  if (!hasMats(mats)){
+    toast('Missing materials: '+matsText(missingMats(mats))+'. Buy them in the Market first.', true);
+    return;
+  }
+  useMats(mats);
+  if (kind==='cottage') S.farm.built.cottage = true;
+  else if (kind==='barn') S.farm.built.barn = true;
+  else S.farm.built.beds[idx] = true;
+  save(); render();
+  toast('🔨 Built '+label+' ('+matsText(mats)+')!');
+}
+function plantCropBed(i){
+  ensureFarm();
+  if (!S.farm.built.beds[i]){ toast('Build this garden bed first (5 wood). Buy wood in the Market.', true); return; }
+  if (S.farm.crops.find(x=>x.bed===i)){ toast('That bed is already growing.', true); return; }
+  const sel = document.getElementById('bed-crop-'+i);
+  const k = sel ? sel.value : 'corn';
+  const c = CROPS[k];
+  if (S.rpo < c.seed){ toast('Not enough RPO. A '+c.name+' seed costs '+fmt(c.seed)+' RPO.', true); return; }
+  S.rpo -= c.seed;
+  S.farm.crops.push({crop:k, plantedAt:Date.now(), bed:i});
+  save(); render();
+  toast(c.emoji+' Planted '+c.name+' in Bed '+(i+1)+'! Ready in '+c.hours+'h — then harvest & sell it to us for '+fmt(c.sell)+' RPO.');
+}
+function harvestCropBed(i){
+  const g = S.farm.crops.find(x=>x.bed===i);
+  if (!g) return;
+  const c = CROPS[g.crop];
+  if (Date.now()-g.plantedAt < c.hours*HOUR){ toast('Not ready yet.', true); return; }
+  S.farm.crops.splice(S.farm.crops.indexOf(g),1);
+  S.rpo += c.sell; S.rep += 1;
+  save(); render();
+  toast('🌾 Harvested '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell)+' RPO (profit +'+fmt(c.sell-c.seed)+' RPO after the seed) +1 REP.');
+}
+function buyAnimal(k){
+  ensureFarm();
+  if (!S.farm.built.barn){ toast('Build the barn first (20 wood + 10 stone). Buy materials in the Market.', true); return; }
+  const a = ANIMALS[k];
+  if (S.rpo < a.price){ toast('Not enough RPO. A '+a.name+' costs '+fmt(a.price)+' RPO.', true); return; }
+  S.rpo -= a.price;
+  const st = S.farm.animals[k];
+  if (st.count===0) st.lastCollect = Date.now();
+  st.count++;
+  save(); render();
+  toast(a.emoji+' Bought a '+a.name+'! It produces '+a.produce+' — we buy it for '+a.perDay+' RPO/day.');
+}
+function collectAnimal(k){
+  const a = ANIMALS[k];
+  const st = S.farm.animals[k];
+  if (!st.count) return;
+  const days = Math.min(3, (Date.now()-(st.lastCollect||Date.now()))/DAY);
+  const amt = Math.floor(st.count * a.perDay * days);
+  if (amt<=0){ toast('Nothing to collect yet — produce accrues daily.', true); return; }
+  st.lastCollect = Date.now();
+  S.rpo += amt;
+  save(); render();
+  toast(a.emoji+' Sold '+a.produce+' to us for +'+fmt(amt)+' RPO.');
+}
+function hireWorker(){
+  ensureFarm();
+  if (!S.farm.built.cottage){ toast('Build the cottage first (10 wood) — workers need a place to stay. Buy wood in the Market.', true); return; }
+  if (S.farm.workers.length>=WORKER_MAX){ toast('You already have the maximum of '+WORKER_MAX+' workers.', true); return; }
+  if (S.rpo < WORKER_HIRE){ toast('Not enough RPO. Hiring costs '+fmt(WORKER_HIRE)+' RPO.', true); return; }
+  S.rpo -= WORKER_HIRE;
+  const name = WORKER_NAMES[S.farm.workers.length % WORKER_NAMES.length];
+  S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name, hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
+  save(); render();
+  toast('👷 Hired '+name+'! They earn +'+WORKER_PAY+' RPO/day while healthy. Remember to feed them.');
+}
+function collectWorkerPay(){
+  const amt = pendingWorkerRPO();
+  if (amt<=0){ toast('No worker pay pending yet.', true); return; }
+  S.farm.workerLast = Date.now();
+  S.rpo += amt;
+  save(); render();
+  toast('💰 Collected '+fmt(amt)+' RPO of worker pay!');
+}
+function feedMeal(){
+  if (!S.farm.workers.length) return;
+  if (S.rpo < 25){ toast('Not enough RPO. A meal costs 25 RPO.', true); return; }
+  let w = S.farm.workers[0];
+  for (const x of S.farm.workers) if (x.hunger < w.hunger) w = x;
+  S.rpo -= 25;
+  w.hunger = Math.min(100, w.hunger+40); w.hungerAt = Date.now();
+  if (w.hunger>0) w.sick = false;
+  save(); render();
+  toast('🍲 Fed '+w.name+' (+40 hunger). Hunger now '+Math.round(w.hunger)+'/100.');
+}
+function feedFeast(){
+  if (!S.farm.workers.length) return;
+  if (S.rpo < 60){ toast('Not enough RPO. A feast costs 60 RPO.', true); return; }
+  S.rpo -= 60;
+  for (const w of S.farm.workers){ w.hunger = Math.min(100, w.hunger+100); w.hungerAt = Date.now(); if (w.hunger>0) w.sick = false; }
+  save(); render();
+  toast('🍱 Feast! All workers fed (+100 hunger each).');
+}
+function healWorker(id){
+  const w = S.farm.workers.find(x=>x.id===id);
+  if (!w || !w.sick) return;
+  if (S.rpo < WORKER_HEAL){ toast('Need '+fmt(WORKER_HEAL)+' RPO to heal.', true); return; }
+  S.rpo -= WORKER_HEAL;
+  w.sick = false; w.hunger = 50; w.hungerAt = Date.now();
+  save(); render();
+  toast('🏥 '+w.name+' is healed and back to work!');
+}
+
 /* ---------- actions ---------- */
 function switchTab(name){
   $$('#tabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
@@ -766,7 +1071,7 @@ function showGame(){
 }
 function render(){
   if (!S.player) return;
-  renderTop(); renderVitals(); renderCity(); renderMarket(); renderActivities(); renderFacilities(); renderSocial();
+  renderTop(); renderVitals(); renderCity(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderSocial();
 }
 function collectAll(){
   const pend = pendingEarnings();
@@ -1590,7 +1895,7 @@ function init(){
   if (S.player){ showGame(); }
   else { $('#screen-register').style.display = 'block'; }
   // refresh cooldown timers + pending earnings every 30s
-  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFacilities(); } }, 30000);
+  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFarm(); renderFacilities(); } }, 30000);
 }
 init();
 </script>
