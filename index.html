@@ -558,7 +558,8 @@
   <div class="wrap">
     <h2>REPO Tokenomics</h2>
     <p class="sub">Total supply: <b style="color: var(--amber);">1,000,000,000 RPO</b></p>
-    <p class="sub" style="color: #fb7185; font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
+    <p class="sub" style="color: #fb7185; font-weight: 700;">Trade and Swap coming soon.</p>
+    <p class="sub" style="color: #38bdf8; font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
     <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining and game, 1 percent machine insurance, 10 percent holders, 8 percent team, 6 percent marketing, 3 percent partnerships, 2 percent community">
       <div class="alloc-mining" style="flex: 70;">Mining &amp; Game 70%</div>
       <div class="alloc-insurance" style="flex: 1;" title="Machine insurance 1%"></div>
@@ -595,7 +596,6 @@
       </div>
     </div>
     <p class="sub">100% unlock. No vesting.</p>
-    <p class="sub" style="margin-top:20px;">Trade and Swap coming soon.</p>
   </div>
 </section>
 
@@ -1601,7 +1601,8 @@
           var pct = Math.max(0, Math.min(100, Math.round((soonest - now) / 864000000 * 100)));
           bar.style.display = '';
           bar.firstElementChild.style.width = pct + '%';
-        } else { bar.style.display = 'none'; }
+          bar.firstElementChild.style.opacity = '1';
+        } else { bar.style.display = ''; bar.firstElementChild.style.width = '100%'; bar.firstElementChild.style.opacity = '.25'; }
       }
     });
     if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }

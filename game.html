@@ -200,7 +200,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
           <button class="btn btn-ghost" id="btn-collect-map">💰 Collect Earnings</button>
           <span class="small" id="map-zone">📍 City Center</span>
         </div>
-        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · 🍽️ restaurant · 🏥 hospital · 🏦 bank · 🎓 school · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
+        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · ⛏️ mine · 🍽️ restaurant · 🏥 hospital · 🏦 bank · 🎓 school · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
       </div>
     </div>
 
@@ -357,7 +357,8 @@ const CHARS = [
 const ACTIVITIES = {
   farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market.', cost:10, rpo:25, rep:2, cd:2*MIN},
   cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant.', cost:15, rpo:35, rep:2, cd:2*MIN},
-  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake. Rare fish sell for more.', cost:0, rpo:15, rep:1, cd:1*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Common 15, uncommon 30, rare 60 RPO.', cost:0, rpo:15, rep:1, cd:1*MIN},
+  mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for stone, iron and copper at the quarry. Materials feed your farm builds.', cost:0, rpo:5, rep:1, cd:5*MIN},
   trading: {name:'Trading', emoji:'🤝', desc:'Buy goods low, sell high at the market.', cost:100, rpo:130, rep:2, cd:5*MIN},
   delivery:{name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city.', cost:0, rpo:40, rep:2, cd:3*MIN},
   crafting:{name:'Crafting', emoji:'🔨', desc:'Craft furniture and tools from materials.', cost:50, rpo:80, rep:3, cd:5*MIN},
@@ -798,6 +799,8 @@ function renderActivities(){
     const needPet = a.needsPet && !S.pets.length;
     const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
     let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
+    if (k==='fishing') reward = '15 / 30 / 60 RPO +1 REP (common / uncommon / rare)';
+    if (k==='mining') reward = '+5 RPO +1 REP · + 1-2 stone, 0-1 iron (rare: copper, marble)';
     if (k==='petcare' && S.pets.length) reward = '+'+(a.rpo+5)+' RPO +'+a.rep+' REP (pet bonus)';
     if (k==='farming') reward += ' · counts toward Harvest Festival';
     if (k==='trading' && S.skills.includes('biz')) reward += ' · +10% school';
@@ -1308,13 +1311,35 @@ function doActivity(k){
   if (k==='farming' && S.skills.includes('agri')) rpo = Math.round(rpo*1.1);
   if (k==='trading' && S.skills.includes('biz')) rpo = Math.round(rpo*1.1);
   if (k==='petcare' && S.pets.length) rpo += 5;
+  let extra = '';
+  if (k==='fishing'){
+    // rarity: 70% common (15 RPO), 20% uncommon (30 RPO), 10% rare (60 RPO)
+    const roll = Math.random();
+    let fish, tier;
+    if (roll < 0.7){ tier='Common'; rpo=15; fish=['Bluegill','Minnow','Perch','Catfish'][Math.floor(Math.random()*4)]; }
+    else if (roll < 0.9){ tier='Uncommon'; rpo=30; fish=['Silver Trout','Rainbow Bass','Striped Pike'][Math.floor(Math.random()*3)]; }
+    else { tier='Rare'; rpo=60; fish=['Golden Carp','Crystal Koi','Emerald Eel'][Math.floor(Math.random()*3)]; }
+    extra = 'Caught a '+tier+' '+fish+'! +'+fmt(rpo)+' RPO, +'+rep+' REP.';
+  }
+  if (k==='mining'){
+    // yield materials: 1-2 stone, 0-1 iron, 25% chance of 1 copper, 2% chance of 1 marble
+    // tuned so mining supplements the Market (a barn's materials take ~5 runs), not replaces it
+    const haul = {stone: 1+Math.floor(Math.random()*2)};
+    haul.iron = Math.floor(Math.random()*2);
+    haul.copper = Math.random() < 0.25 ? 1 : 0;
+    if (Math.random() < 0.02) haul.marble = 1;
+    for (const m in haul) if (haul[m]>0) S.inventory[m] = (S.inventory[m]||0)+haul[m];
+    const parts = Object.keys(haul).filter(m=>haul[m]>0).map(m=>haul[m]+' '+MATS[m].name);
+    extra = 'Mined: '+parts.join(', ')+'! +'+fmt(rpo)+' RPO, +'+rep+' REP.';
+  }
   S.rpo = S.rpo - a.cost + rpo; S.rep += rep;
   S.act[k] = Date.now();
   S.missions.activities = Math.min(2, (S.missions.activities||0)+1);
   if (k==='farming') S.eventFarms++;
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
   save(); render();
-  toast(a.emoji+' '+a.name+' done! +'+fmt(rpo)+' RPO, +'+rep+' REP'+(a.cost?' (cost '+a.cost+' RPO)':'')+'.');
+  if (extra) toast(a.emoji+' '+extra);
+  else toast(a.emoji+' '+a.name+' done! +'+fmt(rpo)+' RPO, +'+rep+' REP'+(a.cost?' (cost '+a.cost+' RPO)':'')+'.');
 }
 function bankOp(op, amt){
   if (op==='dep'){
@@ -1440,6 +1465,7 @@ const MAP_SOLIDS = [
   {x:2.3*TILE,y:2.2*TILE,w:2.4*TILE,h:1.5*TILE}, // farmhouse
   {x:5.0*TILE,y:2.2*TILE,w:2.2*TILE,h:1.5*TILE}, // barn
   {x:7.7*TILE,y:6.4*TILE,w:1.2*TILE,h:1.3*TILE}, // farm pond
+  {x:10*TILE,y:3*TILE,w:2.5*TILE,h:2.5*TILE}, // mine / quarry
 ];
 const MAP_BUILDINGS = [
   {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE, kind:'market', emoji:'🛒', label:'Market', color:'#8a5a2b', roof:'#6b4423'},
@@ -1525,6 +1551,7 @@ function mapInteractables(){
     {key:'fish', x:27.5*TILE, y:6*TILE, label:'🎣 Fish at the Lake', zone:'Lake', run:()=>doActivity('fishing')},
     {key:'farm', x:5.5*TILE, y:5*TILE, label:'🌾 Farm Crops', zone:'Farm', run:()=>doActivity('farming')},
     {key:'farmpond', x:8.3*TILE, y:7*TILE, label:'🎣 Fish at the Farm Pond', zone:'Farm', run:()=>doActivity('fishing')},
+    {key:'mine', x:11.25*TILE, y:6*TILE, label:'⛏️ Mine Ore', zone:'Quarry', run:()=>doActivity('mining')},
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
@@ -1876,6 +1903,36 @@ function drawFarm(ctx){
   });
 }
 
+/* ---------- mine / quarry: rocky mound with ore, next to the farm ---------- */
+function drawMine(ctx){
+  const mx=10*TILE, my=3*TILE, mw=2.5*TILE, mh=2.5*TILE;
+  // rocky mound
+  ctx.fillStyle='#8d8d8d';
+  ctx.beginPath();
+  ctx.moveTo(mx+4, my+mh); ctx.lineTo(mx+mw*0.2, my+mh*0.35); ctx.lineTo(mx+mw*0.5, my+6);
+  ctx.lineTo(mx+mw*0.8, my+mh*0.35); ctx.lineTo(mx+mw-4, my+mh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#a9a9a9';
+  ctx.beginPath();
+  ctx.moveTo(mx+mw*0.2, my+mh*0.35); ctx.lineTo(mx+mw*0.5, my+6); ctx.lineTo(mx+mw*0.5, my+mh);
+  ctx.lineTo(mx+mw*0.28, my+mh); ctx.closePath(); ctx.fill();
+  // cave entrance
+  ctx.fillStyle='#2e2a26';
+  ctx.beginPath(); ctx.ellipse(mx+mw/2, my+mh-12, 16, 12, 0, 0, Math.PI*2); ctx.fill();
+  // ore sparkles (twinkle)
+  const tw = 0.5+0.5*Math.abs(Math.sin(mapTime*2.5));
+  ctx.globalAlpha=0.4+0.6*tw;
+  ctx.fillStyle='#e07b39'; ctx.fillRect(mx+18, my+34, 5, 5); // copper
+  ctx.fillStyle='#d8d8d8'; ctx.fillRect(mx+mw-26, my+44, 5, 5); // iron
+  ctx.fillStyle='#ffd97a'; ctx.fillRect(mx+mw/2-3, my+22, 5, 5); // gold glint
+  ctx.globalAlpha=1;
+  // pickaxe + sign
+  ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('⛏️', mx+mw-14, my+mh-8);
+  ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
+  ctx.strokeText('Mine', mx+mw/2, my+mh+12);
+  ctx.fillStyle='#fff'; ctx.fillText('Mine', mx+mw/2, my+mh+12);
+}
+
 function mapDraw(){
   if (!mapCtx || !mapCanvas) return;
   const cw = mapCanvas.width, ch = mapCanvas.height;
@@ -1913,6 +1970,7 @@ function mapDraw(){
   ctx.fillRect(28*TILE-6, 1*TILE, 6, 8*TILE);
   ctx.fillRect(28*TILE, 9*TILE, 12*TILE, 6);
   drawFarm(ctx);
+  drawMine(ctx);
   ctx.fillStyle='#3a7d33';
   ctx.fillRect(27*TILE, 11*TILE, 10*TILE, 6*TILE);
   ctx.font='26px sans-serif';
