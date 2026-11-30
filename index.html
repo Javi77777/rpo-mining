@@ -127,6 +127,23 @@
     display: flex; flex-direction: column; position: relative;
   }
   .rig.popular { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber), 0 12px 32px rgba(255,176,58,.08); }
+  /* Slim loading-bar rows for the free / holder rigs (Free, H1, H5) — compact, full-width */
+  .rig.slim { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 16px; padding: 14px 20px; }
+  .rig.slim h3 { white-space: nowrap; font-size: 1.05rem; }
+  .rig.slim .price { margin: 0; font-size: 1.15rem; white-space: nowrap; }
+  .rig.slim ul { display: none; }
+  .rig.slim .slim-info { flex: 1; min-width: 0; color: var(--muted); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rig.slim .slim-info b { color: var(--text); }
+  .rig.slim .mine-progress { flex: 1; min-width: 120px; margin: 0; height: 4px; border: none; background: rgba(255,255,255,.08); }
+  .rig.slim .rig-bar { flex: 1; min-width: 120px; margin: 0; height: 4px; border: none; background: rgba(255,255,255,.08); }
+  .rig.slim .btn { width: auto; white-space: nowrap; margin: 0; }
+  .rig.slim .btn-ghost { width: auto; white-space: nowrap; margin: 0; }
+  .rig.slim .owned { margin: 0; min-height: 0; flex: 1; min-width: 120px; text-align: left; }
+  .rig.slim .owned .mine-progress { margin: 0 0 4px; }
+  @media (max-width: 720px) {
+    .rig.slim { flex-wrap: wrap; }
+    .rig.slim .slim-info { flex-basis: 100%; }
+  }
   .tag {
     position: absolute; top: -11px; right: 16px;
     background: var(--amber); color: #1a1206; font-size: .72rem; font-weight: 700;
@@ -163,8 +180,8 @@
   .pct-free, .rig .owned .pct-free { color: var(--amber); font-weight: 700; }
   .pct-holder, .rig .owned .pct-holder { color: #38bdf8; font-weight: 700; }
   .pct-rent, .rig .owned .pct-rent { color: var(--green); font-weight: 700; }
-  /* Mining progress bar (like a download bar) on the free rig card */
-  .mine-progress { height: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
+  /* Mining progress bar (like a download bar) — thin rounded loading line */
+  .mine-progress { height: 4px; background: rgba(255,255,255,.08); border: none; border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
   .mine-progress-fill { height: 100%; background: var(--amber); border-radius: 999px; transition: width 1s linear; }
   .mine-progress-fill.fill-holder { background: #38bdf8; }
   .mine-progress-fill.fill-rent { background: var(--green); }
@@ -578,7 +595,7 @@
       </div>
     </div>
     <p class="sub">100% unlock. No vesting.</p>
-    <p class="sub" style="margin-top:20px;">Trade soon.</p>
+    <p class="sub" style="margin-top:20px;">Trade and Swap coming soon.</p>
   </div>
 </section>
 
@@ -1441,13 +1458,15 @@
   var grid = document.getElementById('rigGrid');
   RIGS.forEach(function (r) {
     var card = document.createElement('div');
-    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '');
-    var weekly = r.dailyRPO * PERIOD_DAYS;
     var isFree = r.id === 'free';
+    var isSlim = isFree || r.holderOnly;
+    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '') + (isSlim ? ' slim' : '');
+    var weekly = r.dailyRPO * PERIOD_DAYS;
     card.innerHTML =
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
       '<h3>' + r.name + '</h3>' +
       '<div class="price">' + (isFree ? '$0 <small>forever</small>' : (r.holderOnly ? 'Free <small>for holders</small>' : '$' + r.rent + ' <small>USDT / 10 days</small>')) + '</div>' +
+      (isSlim ? '<div class="slim-info">' + r.hashrate + ' MH/s · ~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO/day' + (r.holderOnly ? ' · hold ' + (r.id === 'h5' ? '~$5' : '~$1') + ' of UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP, SAMO' : ' · 12h sessions, tap every 12h') + '</div>' : '') +
       (referredBy && !firstRentalDone() && !isFree && !r.holderOnly ? '<div class="ref-off">5% off first rental: $' + (r.rent * 0.95).toFixed(2) + ' USDT</div>' : '') +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
