@@ -94,6 +94,19 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 .progress{height:10px;background:#0a0d12;border:1px solid var(--line);border-radius:99px;overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--amber)}
 @media (max-width:600px){.vitals{grid-template-columns:1fr}.brand span{display:none}}
+
+/* ---- Harvest Moon 2D map ---- */
+.map-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
+#map-canvas{display:block;width:100%;height:520px;background:#4c8a3f;touch-action:none}
+.map-prompt{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,25,38,.92);border:1px solid var(--amber);border-radius:999px;padding:6px 14px;font-size:.85rem;white-space:nowrap;z-index:3}
+.map-dpad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:4px;z-index:3}
+.map-dpad button{background:rgba(20,25,38,.85);border:1px solid var(--line);color:var(--text);border-radius:10px;font-size:1.15rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.map-dpad button:active{background:var(--amber);color:#1a1206}
+.map-dpad button[data-dir=up]{grid-column:2;grid-row:1}
+.map-dpad button[data-dir=left]{grid-column:1;grid-row:2}
+.map-dpad button[data-dir=down]{grid-column:2;grid-row:2}
+.map-dpad button[data-dir=right]{grid-column:3;grid-row:2}
+@media (max-width:600px){#map-canvas{height:420px}}
 </style>
 </head>
 <body>
@@ -131,14 +144,40 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="vitals" id="vitals"></div>
     <div class="notice" id="game-notice"></div>
     <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="city">🏙️ My City</button>
+      <button class="tab active" data-tab="map">🗺️ Map</button>
+      <button class="tab" data-tab="city">🏙️ My City</button>
       <button class="tab" data-tab="market">🛒 Market</button>
       <button class="tab" data-tab="activities">🎮 Activities</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
       <button class="tab" data-tab="social">👥 Social</button>
     </div>
 
-    <div class="panel active" id="panel-city">
+        <div class="panel active" id="panel-map">
+      <div class="card" style="padding:12px">
+        <div class="row-flex" style="justify-content:space-between">
+          <div><b>🗺️ REPO City Map</b> <span class="small mono" id="map-hud">Day 1</span></div>
+          <div class="small">Move: <b>WASD / Arrow keys</b> · Interact: <b>E</b> · Click a spot to walk there</div>
+        </div>
+        <div class="map-wrap">
+          <canvas id="map-canvas"></canvas>
+          <div class="map-prompt" id="map-prompt" style="display:none"></div>
+          <div class="map-dpad" id="map-dpad">
+            <button data-dir="up" aria-label="Up">▲</button>
+            <button data-dir="left" aria-label="Left">◀</button>
+            <button data-dir="down" aria-label="Down">▼</button>
+            <button data-dir="right" aria-label="Right">▶</button>
+          </div>
+        </div>
+        <div class="row-flex mt">
+          <button class="btn" id="btn-interact" disabled>Walk up to a place to interact</button>
+          <button class="btn btn-ghost" id="btn-collect-map">💰 Collect Earnings</button>
+          <span class="small" id="map-zone">📍 City Center</span>
+        </div>
+        <p class="small mt">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · 🍽️ restaurant · 🏥 hospital · 🏦 bank · 🎓 school · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-city">
       <div class="card">
         <h3>💰 Earnings <span class="tag" id="earn-tag"></span></h3>
         <p class="small">Land and buildings earn RPO every day. Shops replace the bare-land yield (they earn much more). Collect at any time — earnings are capped at 7 days per collect.</p>
@@ -354,7 +393,7 @@ function freshState(){
     act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
     eventFarms:0, eventClaimed:false,
     listings:[], rentals:[], demoBought:[],
-    visited:{}, parkAt:0,
+    visited:{}, parkAt:0, mapPos:null,
   };
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
@@ -696,7 +735,7 @@ function switchTab(name){
 function showGame(){
   $('#screen-register').style.display = 'none';
   $('#screen-game').style.display = 'block';
-  tick(); render();
+  tick(); render(); switchTab('map');
 }
 function render(){
   if (!S.player) return;
@@ -955,6 +994,317 @@ function visitFriend(id){
   toast('🏘️ Visited '+f.name+'’s city! +5 RPO, +1 REP.');
 }
 
+
+/* ---------- Harvest Moon 2D map (canvas, no external assets) ---------- */
+const TILE = 40, MAP_COLS = 40, MAP_ROWS = 30;
+const WORLD_W = MAP_COLS*TILE, WORLD_H = MAP_ROWS*TILE;
+const MAP_SOLIDS = [
+  {x:28*TILE,y:1*TILE,w:12*TILE,h:8*TILE},   // lake
+  {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE},   // market
+  {x:20*TILE,y:3*TILE,w:4*TILE,h:3*TILE},   // materials
+  {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE},   // restaurant
+  {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE},   // bank
+  {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE},  // hospital
+  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE},  // school
+  {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // pet shop
+  {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // offices
+];
+const MAP_BUILDINGS = [
+  {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE, emoji:'🛒', label:'Market', color:'#8a5a2b', roof:'#6b4423'},
+  {x:20*TILE,y:3*TILE,w:4*TILE,h:3*TILE, emoji:'🧱', label:'Materials', color:'#7a6a55', roof:'#5d5142'},
+  {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE, emoji:'🍽️', label:'Restaurant', color:'#a34d3d', roof:'#7e3a2d'},
+  {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE, emoji:'🏦', label:'Bank', color:'#4d6a8a', roof:'#38506b'},
+  {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🏥', label:'Hospital', color:'#e8e8e8', roof:'#c0392b'},
+  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🎓', label:'School', color:'#c9a227', roof:'#9c7f1e'},
+  {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🐾', label:'Pet Shop', color:'#8a6fb8', roof:'#6b55a0'},
+  {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE, emoji:'🏢', label:'Offices', color:'#5a6b7d', roof:'#43525f'},
+];
+const MAP_PLOTS = [];
+for (let r=0;r<2;r++) for (let i=0;i<5;i++)
+  MAP_PLOTS.push({x:(2+i*7)*TILE, y:(19+r*4)*TILE, w:5*TILE, h:3*TILE});
+const MAP_NPCS = [
+  {name:'Sophia', emoji:'👩‍🌾', x:16*TILE, y:16*TILE, tx:16*TILE, ty:16*TILE, wait:0},
+  {name:'Oliver', emoji:'🧑‍🍳', x:21*TILE, y:16*TILE, tx:21*TILE, ty:16*TILE, wait:0},
+  {name:'Harper', emoji:'🎣', x:26*TILE, y:10*TILE, tx:26*TILE, ty:10*TILE, wait:0},
+];
+let mapPlayer = {x:16*TILE, y:16.5*TILE, dir:'down', moving:false, bob:0};
+let mapTarget = null;
+let mapKeys = {};
+let mapCam = {x:0, y:0};
+let mapLast = 0;
+let mapCanvas = null, mapCtx = null;
+
+function mapGameDay(){ return S.player ? 1 + Math.floor((Date.now()-S.player.createdAt)/DAY) : 1; }
+function mapClock(){ return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+function mapInteractables(){
+  const list = [
+    {key:'fish', x:27.5*TILE, y:6*TILE, label:'🎣 Fish at the Lake', zone:'Lake', run:()=>doActivity('fishing')},
+    {key:'farm', x:5.5*TILE, y:5*TILE, label:'🌾 Farm Crops', zone:'Farm', run:()=>doActivity('farming')},
+    {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
+    {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
+    {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
+    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Deposits earn 0.5% interest per day.'); }},
+    {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
+    {key:'school', x:22*TILE, y:14.2*TILE, label:'🎓 School', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🎓 Learn a skill — the bonus lasts forever.'); }},
+    {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
+    {key:'offices', x:9*TILE, y:14.2*TILE, label:'💼 Work Daily Job', zone:'Civic Center', run:()=>doActivity('job')},
+    {key:'park', x:31.5*TILE, y:14*TILE, label:'🌳 Relax in the Park', zone:'Park', run:()=>visitPark()},
+  ];
+  MAP_PLOTS.forEach((pl,i)=>{
+    const owned = S.land[i];
+    list.push({key:'plot'+i, x:pl.x+pl.w/2, y:pl.y+pl.h/2,
+      label: owned ? (LAND[owned.tier].emoji+' My '+LAND[owned.tier].name) : '🌱 Buy Land Here',
+      zone:'Residential',
+      run:()=>{ if (owned) switchTab('city'); else switchTab('market'); }});
+  });
+  return list;
+}
+function mapNearest(){
+  let best=null, bd=1e9;
+  for (const it of mapInteractables()){
+    const d = Math.hypot(it.x-mapPlayer.x, it.y-mapPlayer.y);
+    if (d<bd){ bd=d; best=it; }
+  }
+  return bd<=95 ? {it:best, d:bd} : null;
+}
+function mapInteract(){
+  const n = mapNearest();
+  if (!n){ toast('Walk up to a building, the lake, the farm or your land to interact.', true); return; }
+  n.it.run();
+}
+function mapCollides(nx, ny){
+  const r = 12;
+  if (nx<r || ny<r || nx>WORLD_W-r || ny>WORLD_H-r) return true;
+  for (const s of MAP_SOLIDS){
+    if (nx+r>s.x+4 && nx-r<s.x+s.w-4 && ny+r>s.y+4 && ny-r<s.y+s.h-4) return true;
+  }
+  return false;
+}
+function mapStep(dt){
+  let dx=0, dy=0;
+  if (mapKeys.up) dy-=1;
+  if (mapKeys.down) dy+=1;
+  if (mapKeys.left) dx-=1;
+  if (mapKeys.right) dx+=1;
+  if (mapTarget){
+    const ddx = mapTarget.x-mapPlayer.x, ddy = mapTarget.y-mapPlayer.y;
+    const dist = Math.hypot(ddx,ddy);
+    if (dist<6){ mapTarget=null; }
+    else { dx=ddx/dist; dy=ddy/dist; }
+  }
+  const len = Math.hypot(dx,dy);
+  mapPlayer.moving = len>0;
+  if (len>0){
+    dx/=len; dy/=len;
+    const sp = 180*dt;
+    const nx = mapPlayer.x + dx*sp;
+    if (!mapCollides(nx, mapPlayer.y)) mapPlayer.x = nx;
+    const ny = mapPlayer.y + dy*sp;
+    if (!mapCollides(mapPlayer.x, ny)) mapPlayer.y = ny;
+    mapPlayer.dir = Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up');
+    mapPlayer.bob += dt*10;
+  }
+  for (const n of MAP_NPCS){
+    if (n.wait>0){ n.wait-=dt; continue; }
+    const ddx=n.tx-n.x, ddy=n.ty-n.y, dist=Math.hypot(ddx,ddy);
+    if (dist<4){ n.wait=2+Math.random()*4; n.tx=13*TILE+Math.random()*14*TILE; n.ty=15*TILE+Math.random()*2*TILE; }
+    else { n.x+=ddx/dist*38*dt; n.y+=ddy/dist*38*dt; }
+  }
+}
+function mapDraw(){
+  if (!mapCtx || !mapCanvas) return;
+  const cw = mapCanvas.width, ch = mapCanvas.height;
+  mapCam.x = Math.max(0, Math.min(WORLD_W-cw, mapPlayer.x - cw/2));
+  mapCam.y = Math.max(0, Math.min(WORLD_H-ch, mapPlayer.y - ch/2));
+  if (WORLD_W<cw) mapCam.x = (WORLD_W-cw)/2;
+  if (WORLD_H<ch) mapCam.y = (WORLD_H-ch)/2;
+  const ctx = mapCtx;
+  ctx.save();
+  ctx.clearRect(0,0,cw,ch);
+  ctx.translate(-mapCam.x, -mapCam.y);
+  for (let r=0;r<MAP_ROWS;r++) for (let c=0;c<MAP_COLS;c++){
+    ctx.fillStyle = ((r+c)%2===0)?'#4c8a3f':'#47853c';
+    ctx.fillRect(c*TILE, r*TILE, TILE, TILE);
+  }
+  ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for (let r=0;r<MAP_ROWS;r++) for (let c=0;c<MAP_COLS;c++){
+    const h=(c*7+r*13)%29;
+    if (h===0){ ctx.fillText('🌸', c*TILE+20, r*TILE+20); }
+    else if (h===1){ ctx.fillText('🌼', c*TILE+20, r*TILE+20); }
+  }
+  ctx.fillStyle='#b59a68';
+  ctx.fillRect(0, 15*TILE, WORLD_W, 2*TILE);
+  ctx.fillRect(13*TILE, 0, 2*TILE, WORLD_H);
+  ctx.fillStyle='#8f7a4e';
+  for (let x=0;x<WORLD_W;x+=40) ctx.fillRect(x, 15*TILE+38, 20, 3);
+  ctx.fillStyle='#2b6cb0';
+  ctx.fillRect(28*TILE, 1*TILE, 12*TILE, 8*TILE);
+  ctx.fillStyle='#5b9bd5';
+  for (let i=0;i<5;i++){ ctx.fillRect(28*TILE+20+i*90, 1*TILE+30+i*44, 60, 5); }
+  ctx.fillStyle='#e8d9a0';
+  ctx.fillRect(28*TILE-6, 1*TILE, 6, 8*TILE);
+  ctx.fillRect(28*TILE, 9*TILE, 12*TILE, 6);
+  for (let r=2;r<8;r++) for (let c=2;c<9;c++){
+    ctx.fillStyle = ((r+c)%2===0)?'#7a5230':'#6f4a2b';
+    ctx.fillRect(c*TILE, r*TILE, TILE, TILE);
+  }
+  ctx.font='20px sans-serif';
+  for (let r=2;r<8;r++) for (let c=2;c<9;c++){
+    ctx.fillText(((r+c)%3===0)?'🥕':'🌾', c*TILE+20, r*TILE+22);
+  }
+  ctx.fillStyle='#3a7d33';
+  ctx.fillRect(27*TILE, 11*TILE, 10*TILE, 6*TILE);
+  ctx.font='26px sans-serif';
+  [[28,12],[31,13],[34,12],[29,15],[33,15],[36,14]].forEach(function(pair){ ctx.fillText('🌳', pair[0]*TILE+20, pair[1]*TILE+20); });
+  for (const b of MAP_BUILDINGS){
+    ctx.fillStyle=b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle=b.roof; ctx.fillRect(b.x, b.y, b.w, 14);
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2; ctx.strokeRect(b.x+1, b.y+1, b.w-2, b.h-2);
+    ctx.font='30px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(b.emoji, b.x+b.w/2, b.y+b.h/2+6);
+    ctx.font='bold 12px sans-serif';
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.6)';
+    ctx.strokeText(b.label, b.x+b.w/2, b.y+b.h+12);
+    ctx.fillStyle='#fff'; ctx.fillText(b.label, b.x+b.w/2, b.y+b.h+12);
+  }
+  MAP_PLOTS.forEach(function(pl,i){
+    const p = S.land[i];
+    ctx.strokeStyle = p ? '#f5a623' : 'rgba(255,255,255,.55)';
+    ctx.lineWidth = p?3:2;
+    ctx.setLineDash(p?[]:[8,6]);
+    ctx.strokeRect(pl.x+3, pl.y+3, pl.w-6, pl.h-6);
+    ctx.setLineDash([]);
+    if (p){
+      const L=LAND[p.tier];
+      ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(pl.x+3, pl.y+3, pl.w-6, pl.h-6);
+      const em = p.building==='shop'?SHOP_EMOJI[p.tier]:(p.building==='house'?'🏠':L.emoji);
+      ctx.font='34px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(em, pl.x+pl.w/2, pl.y+pl.h/2-6);
+      ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
+      const lbl = p.building==='shop'?L.shopName:(p.building==='house'?'House Lv '+(p.houseLevel||1):L.name);
+      ctx.strokeText(lbl, pl.x+pl.w/2, pl.y+pl.h-12);
+      ctx.fillStyle='#ffd97a'; ctx.fillText(lbl, pl.x+pl.w/2, pl.y+pl.h-12);
+    } else {
+      ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.6)';
+      ctx.strokeText('🌱 Land for sale', pl.x+pl.w/2, pl.y+pl.h/2);
+      ctx.fillStyle='#fff'; ctx.fillText('🌱 Land for sale', pl.x+pl.w/2, pl.y+pl.h/2);
+    }
+  });
+  const near = mapNearest();
+  if (near){
+    ctx.strokeStyle='#f5a623'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(near.it.x, near.it.y, 26+Math.sin(Date.now()/200)*4, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for (const n of MAP_NPCS){
+    ctx.fillText(n.emoji, n.x, n.y);
+    ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
+    ctx.strokeText(n.name, n.x, n.y-24);
+    ctx.fillStyle='#fff'; ctx.fillText(n.name, n.x, n.y-24);
+    ctx.font='26px sans-serif';
+  }
+  const bob = mapPlayer.moving ? Math.sin(mapPlayer.bob)*3 : 0;
+  ctx.font='30px sans-serif';
+  ctx.fillText(S.player.charEmoji, mapPlayer.x, mapPlayer.y+bob);
+  ctx.font='bold 12px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.7)';
+  ctx.strokeText(S.player.name, mapPlayer.x, mapPlayer.y-26+bob);
+  ctx.fillStyle='#ffc53d'; ctx.fillText(S.player.name, mapPlayer.x, mapPlayer.y-26+bob);
+  ctx.font='14px sans-serif'; ctx.fillStyle='#fff';
+  const arrow = {up:'▲',down:'▼',left:'◀',right:'▶'}[mapPlayer.dir];
+  ctx.fillText(arrow, mapPlayer.x, mapPlayer.y+24+bob);
+  ctx.restore();
+  const hr = new Date().getHours();
+  if (hr>=20 || hr<6){
+    ctx.fillStyle='rgba(8,10,40,0.28)'; ctx.fillRect(0,0,cw,ch);
+  }
+  const hud = document.getElementById('map-hud');
+  if (hud) hud.textContent = '📅 Day '+mapGameDay()+' · 🕐 '+mapClock()+' · '+(near?('📍 '+near.it.zone+' — press E: '+near.it.label):'📍 '+mapZoneName());
+  const prompt = document.getElementById('map-prompt');
+  const btn = document.getElementById('btn-interact');
+  if (near){
+    if (prompt){ prompt.style.display='block'; prompt.textContent = 'Press E — '+near.it.label; }
+    if (btn){ btn.disabled=false; btn.textContent = near.it.label; }
+  } else {
+    if (prompt) prompt.style.display='none';
+    if (btn){ btn.disabled=true; btn.textContent='Walk up to a place to interact'; }
+  }
+  const zone = document.getElementById('map-zone');
+  if (zone) zone.textContent = '📍 '+(near?near.it.zone:mapZoneName())+' · Use WASD / arrows or the D-pad';
+}
+function mapZoneName(){
+  const x=mapPlayer.x/TILE, y=mapPlayer.y/TILE;
+  if (x>=28&&y>=1&&y<9) return 'Lake Shore';
+  if (x>=2&&x<9&&y>=2&&y<8) return 'Farm';
+  if (x>=27&&x<37&&y>=11&&y<17) return 'Park';
+  if (x>=15&&x<24&&y>=3&&y<14) return 'Market Square';
+  if (y>=19) return 'Residential';
+  if (y>=15&&y<17) return 'Main Street';
+  return 'City Center';
+}
+function mapResize(){
+  if (!mapCanvas) return;
+  const w = mapCanvas.clientWidth || 900, h = mapCanvas.clientHeight || 520;
+  if (mapCanvas.width!==w || mapCanvas.height!==h){ mapCanvas.width=w; mapCanvas.height=h; }
+}
+function mapLoop(ts){
+  requestAnimationFrame(mapLoop);
+  if (!S.player) return;
+  const panel = document.getElementById('panel-map');
+  if (panel && !panel.classList.contains('active')) return;
+  const dt = Math.min(0.05, (ts-mapLast)/1000 || 0.016);
+  mapLast = ts;
+  mapResize();
+  mapStep(dt);
+  mapDraw();
+}
+function mapInit(){
+  mapCanvas = document.getElementById('map-canvas');
+  if (!mapCanvas) return;
+  mapCtx = mapCanvas.getContext('2d');
+  const saved = S.mapPos;
+  if (saved && typeof saved.x==='number'){ mapPlayer.x=saved.x; mapPlayer.y=saved.y; }
+  window.addEventListener('keydown', e=>{
+    if (!S.player) return;
+    const t = e.target;
+    if (t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT')) return;
+    const panel = document.getElementById('panel-map');
+    if (!panel || !panel.classList.contains('active')) return;
+    const k = e.key.toLowerCase();
+    if (k==='arrowup'||k==='w'){ mapKeys.up=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='arrowdown'||k==='s'){ mapKeys.down=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='arrowleft'||k==='a'){ mapKeys.left=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='arrowright'||k==='d'){ mapKeys.right=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='e'||k==='enter'){ mapInteract(); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e=>{
+    const k = e.key.toLowerCase();
+    if (k==='arrowup'||k==='w') mapKeys.up=false;
+    else if (k==='arrowdown'||k==='s') mapKeys.down=false;
+    else if (k==='arrowleft'||k==='a') mapKeys.left=false;
+    else if (k==='arrowright'||k==='d') mapKeys.right=false;
+  });
+  mapCanvas.addEventListener('click', e=>{
+    const r = mapCanvas.getBoundingClientRect();
+    mapTarget = {x: mapCam.x + (e.clientX-r.left), y: mapCam.y + (e.clientY-r.top)};
+  });
+  const btn = document.getElementById('btn-interact');
+  if (btn) btn.onclick = mapInteract;
+  const cb = document.getElementById('btn-collect-map');
+  if (cb) cb.onclick = collectAll;
+  document.querySelectorAll('#map-dpad button').forEach(function(b){
+    const dir = b.dataset.dir;
+    const on = function(e){ e.preventDefault(); mapKeys[dir]=true; mapTarget=null; };
+    const off = function(e){ e.preventDefault(); mapKeys[dir]=false; };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('pointercancel', off);
+  });
+  setInterval(function(){ if (S.player){ S.mapPos={x:Math.round(mapPlayer.x), y:Math.round(mapPlayer.y)}; save(); } }, 5000);
+  requestAnimationFrame(mapLoop);
+}
+
 /* ---------- init ---------- */
 function init(){
   load();
@@ -963,6 +1313,7 @@ function init(){
   $('#reg-name').addEventListener('keydown', e=>{ if (e.key==='Enter') register(); });
   $$('#tabs .tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   $('#btn-collect').onclick = collectAll;
+  mapInit();
   $('#btn-reset').onclick = ()=>{ if (confirm('Reset the whole demo? Your city, RPO and REP will be erased.')){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } };
   if (S.player){ showGame(); }
   else { $('#screen-register').style.display = 'block'; }
