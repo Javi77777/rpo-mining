@@ -158,6 +158,10 @@
   }
   #rigList li:last-child { border-bottom: none; }
   #rigList .count { color: var(--amber); font-weight: 600; }
+  /* Remaining-time % colors: free = amber, holder = sky blue, rental = bright green */
+  .pct-free { color: var(--amber); font-weight: 700; }
+  .pct-holder { color: #38bdf8; font-weight: 700; }
+  .pct-rent { color: var(--green); font-weight: 700; }
   .empty-note { color: var(--muted); font-size: .94rem; }
   .dash-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .dash-note { color: var(--muted); font-size: .85rem; }
@@ -322,6 +326,8 @@
         <a href="#faq">FAQ</a>
         <a href="trade.html">Trade</a>
         <a href="dex.html">DEX</a>
+        <a href="game.html">Game</a>
+        <a href="bridge.html">Bridge</a>
       </div>
       <div class="nav-actions">
         <div class="wallet-stack">
@@ -892,16 +898,27 @@
     var t = pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
     return d > 0 ? d + 'd ' + t : t;
   }
-  // Tick every .rig-clock span (paid + holder-free rigs) once per second
+  // Tick every .rig-clock span (paid + holder-free rigs) once per second — show % left of the 10-day contract
+  function pct10(until, now) {
+    var left = until - now;
+    if (left <= 0) return '0%';
+    return Math.max(0, Math.min(100, Math.round(left / 864000000 * 100))) + '%';
+  }
   function tickClocks() {
     var now = Date.now();
     document.querySelectorAll('.rig-clock').forEach(function (el) {
       var until = parseInt(el.getAttribute('data-until'), 10);
-      el.textContent = clockText(until - now);
+      el.textContent = pct10(until, now);
     });
   }
   function freeLeftText() {
-    return clockText(freeSessionUntil - Date.now());
+    var left = freeSessionUntil - Date.now();
+    if (left <= 0) return '0%';
+    var pct = Math.max(0, Math.min(100, Math.round(left / 43200000 * 100)));
+    return pct + '%';
+  }
+  function freeLeftHtml() {
+    return '<span class="pct-free">' + freeLeftText() + '</span>';
   }
   var balState = loadBalance();
 
@@ -1506,13 +1523,32 @@
   // ---- Dashboard ----
   function fmt(n, dec) { return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
 
+  // Live hashrate + rig count, refreshed every second so the dashboard never goes stale
+  function refreshDashStats() {
+    var now = Date.now();
+    var count = 0, hash = 0;
+    RIGS.forEach(function (r) {
+      if (r.id === 'free') return;
+      var a = activeCount(r.id, now);
+      count += a;
+      hash += a * r.hashrate;
+    });
+    if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
+    if (freeH5Active()) { count += 1; hash += H5_RIG.hashrate; }
+    if (freeH1Active()) { count += 1; hash += H1_RIG.hashrate; }
+    var dr = document.getElementById('dashRigs');
+    if (dr) dr.textContent = count;
+    var dh = document.getElementById('dashHash');
+    if (dh) dh.innerHTML = fmt(hash, 0) + ' <small>MH/s</small>';
+  }
+
   function renderDashboard() {
     var now = Date.now();
     var count = 0, hash = 0;
     RIGS.forEach(function (r) {
       if (r.id === 'free') {
         var fel = document.getElementById('owned-free');
-        if (fel) fel.textContent = freeSessionActive() ? 'Running — ' + freeLeftText() + ' left (tap every 12h)' : (freeSessionUntil > 0 ? 'Paused — tap Resume to restart' : '');
+        if (fel) fel.innerHTML = freeSessionActive() ? 'Running — ' + freeLeftHtml() + ' left (tap every 12h)' : (freeSessionUntil > 0 ? 'Paused — tap Resume to restart' : '');
         return;
       }
       var a = activeCount(r.id, now), e = expiredCount(r.id, now);
@@ -1534,7 +1570,7 @@
       var fli = document.createElement('li');
       fli.id = 'freeRow';
       if (freeSessionActive()) {
-        fli.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftText() + ' left · ' + (Math.round(FREE_RIG.dailyRPO * 100) / 100) + ' RPO / day</span>';
+        fli.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftHtml() + ' left · ' + (Math.round(FREE_RIG.dailyRPO * 100) / 100) + ' RPO / day</span>';
       } else {
         fli.innerHTML = '<span>RPO Free <span class="count">paused</span></span><span>tap Start Free Mining to resume</span>';
       }
@@ -1546,7 +1582,7 @@
       var frig = fid === 'h5' ? H5_RIG : H1_RIG;
       var fli2 = document.createElement('li');
       if (freeRigActive(fid)) {
-        fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">active</span></span><span><span class="rig-clock" data-until="' + funtil + '">' + clockText(funtil - now) + '</span> left · ' + (Math.round(frig.dailyRPO * 100) / 100) + ' RPO / day</span>';
+        fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">active</span></span><span><span class="rig-clock pct-holder" data-until="' + funtil + '">' + pct10(funtil, now) + '</span> left · ' + (Math.round(frig.dailyRPO * 100) / 100) + ' RPO / day</span>';
       } else {
         fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">expired</span></span><span><button class="btn btn-sm" data-renew-free="' + fid + '">Renew free</button></span>';
       }
@@ -1557,7 +1593,7 @@
         var li = document.createElement('li');
         var left = exp - now;
         if (left > 0) {
-          li.innerHTML = '<span>' + r.name + ' <span class="count">active</span></span><span><span class="rig-clock" data-until="' + exp + '">' + clockText(left) + '</span> left · ' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</span>';
+          li.innerHTML = '<span>' + r.name + ' <span class="count">active</span></span><span><span class="rig-clock pct-rent" data-until="' + exp + '">' + pct10(exp, now) + '</span> left · ' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</span>';
         } else if (r.holderOnly) {
           li.innerHTML = '<span>' + r.name + ' <span class="count">expired</span></span><span>holders only — renew free above</span>';
         } else {
@@ -1611,9 +1647,9 @@
     var fel = document.getElementById('owned-free');
     var fr = document.getElementById('freeRow');
     if (freeSessionActive()) {
-      if (fel) fel.textContent = 'Running — ' + freeLeftText() + ' left (tap every 12h)';
+      if (fel) fel.innerHTML = 'Running — ' + freeLeftHtml() + ' left (tap every 12h)';
       if (fb) { fb.disabled = true; fb.textContent = 'Mining…'; }
-      if (fr) fr.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftText() + ' left · ' + (Math.round(FREE_RIG.dailyRPO * 100) / 100) + ' RPO / day</span>';
+      if (fr) fr.innerHTML = '<span>RPO Free <span class="count">active</span></span><span>' + freeLeftHtml() + ' left · ' + (Math.round(FREE_RIG.dailyRPO * 100) / 100) + ' RPO / day</span>';
     } else {
       if (fb) { fb.disabled = false; fb.textContent = freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining'; }
       if (fel && freeSessionUntil > 0) fel.textContent = 'Paused — tap Resume to restart';
@@ -1631,6 +1667,7 @@
     }
     refreshFreeUI();
     tickClocks();
+    refreshDashStats();
   }, 1000);
   // Persist balance every 10s
   setInterval(function () { saveBalance(balState.balance); }, 10000);

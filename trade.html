@@ -155,6 +155,9 @@
   }
   .field input:focus { border-color: var(--amber); }
   .field input:disabled { opacity: .55; }
+  /* Amount text follows the side, like a real exchange: buy = green, sell = red */
+  #offerAmount.buy-amt { color: var(--green); font-weight: 700; }
+  #offerAmount.sell-amt { color: var(--red); font-weight: 700; }
   .total-line { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-top: 1px solid var(--border); margin: 6px 0 4px; }
   .total-line span { color: var(--muted); font-size: .92rem; }
   .total-line b { font-size: 1.25rem; font-family: 'Space Grotesk', sans-serif; }
@@ -282,6 +285,8 @@
         <a href="#trade">Trade</a>
         <a href="index.html">Mining</a>
         <a href="dex.html">DEX</a>
+        <a href="game.html">Game</a>
+        <a href="bridge.html">Bridge</a>
         <a href="#mine">My Trades</a>
         <a href="#how">How it works</a>
         <a href="#faq">FAQ</a>
@@ -364,7 +369,7 @@
           </div>
           <div class="field">
             <label for="offerAmount">Amount (RPO)</label>
-            <input id="offerAmount" type="number" min="1000" step="1" placeholder="e.g. 1000">
+            <input id="offerAmount" class="sell-amt" type="number" min="1000" step="1" placeholder="e.g. 1000">
           </div>
           <div class="pct-row" id="pctRow">
             <button type="button" data-pct="25">25%</button>
@@ -893,10 +898,18 @@
     if (orderMode === 'market') btn.textContent = formSide === 'buy' ? 'Buy RPO (Market)' : 'Sell RPO (Market)';
     else btn.textContent = formSide === 'buy' ? 'Post Buy Offer' : 'Post Sell Offer';
   }
+  // Amount text: red when below the 1,000 RPO minimum (kurang), else side color (buy = green, sell = red)
+  function syncAmountColor() {
+    var a = parseFloat(document.getElementById('offerAmount').value) || 0;
+    var el = document.getElementById('offerAmount');
+    if (a > 0 && a < 1000) el.className = 'sell-amt';
+    else el.className = formSide === 'buy' ? 'buy-amt' : 'sell-amt';
+  }
   function updateTotal() {
     var p = parseFloat(document.getElementById('offerPrice').value) || 0;
     var a = parseFloat(document.getElementById('offerAmount').value) || 0;
     document.getElementById('offerTotal').textContent = fmt(p * a, 2) + ' USDT';
+    syncAmountColor();
   }
   function updateFeeLine() {
     var a = parseFloat(document.getElementById('offerAmount').value) || 0;
@@ -941,6 +954,7 @@
     formSide = side;
     document.getElementById('sideBuy').className = side === 'buy' ? 'on-buy' : '';
     document.getElementById('sideSell').className = side === 'sell' ? 'on-sell' : '';
+    syncAmountColor();
     if (orderMode === 'market') {
       var best = bestOfferFor(side);
       document.getElementById('offerPrice').value = best ? best.price : '';

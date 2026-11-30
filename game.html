@@ -26,6 +26,9 @@ header{position:sticky;top:0;z-index:20;background:rgba(11,14,19,.95);border-bot
 .brand{font-size:1.25rem;font-weight:800;letter-spacing:.5px}
 .brand b{color:var(--amber)}
 .brand span{font-weight:600;color:var(--muted);font-size:.85rem;margin-left:6px}
+.site-nav{font-size:.85rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.site-nav a{color:var(--amber);text-decoration:none}
+.site-nav a:hover{text-decoration:underline}
 .stats{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;white-space:nowrap}
 .chip b{color:var(--amber2)}
@@ -127,6 +130,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 <header>
   <div class="head-in">
     <div class="brand">🏙️ <b>REPO</b> City <span class="tagline"><a onclick="switchTab('map')">🗺️ Map</a> · <a onclick="switchTab('market')">Build</a> · <a onclick="switchTab('activities')">Earn</a> · <a onclick="switchTab('facilities')">Live</a></span></div>
+    <div class="site-nav"><a href="index.html">⛏️ Mining</a> · <a href="trade.html">Trade</a> · <a href="dex.html">DEX</a> · <a href="bridge.html">🌉 Bridge</a></div>
     <div class="stats" id="top-stats"></div>
   </div>
 </header>

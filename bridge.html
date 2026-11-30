@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPO Bridge — Move RPO between L1 and BSC</title>
+<meta name="description" content="RPO Bridge: move RPO between the RPO L1 (Cosmos) and BNB Smart Chain. Testnet live, mainnet coming soon.">
+<style>
+  :root {
+    --bg: #0b0b10;
+    --surface: #14141d;
+    --surface-2: #1b1b27;
+    --border: #262633;
+    --text: #f4f1ea;
+    --muted: #9a978c;
+    --amber: #ffb03a;
+    --amber-2: #f59e0b;
+    --green: #34d399;
+    --sky: #38bdf8;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  h1, h2, h3, .logo { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+  /* Nav */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,11,16,.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav { display: flex; align-items: center; justify-content: space-between; min-height: 62px; flex-wrap: wrap; row-gap: 6px; padding: 6px 0; }
+  .nav-wrap { max-width: 1440px; }
+  .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+  .logo span { color: var(--amber); }
+  .nav-links { display: flex; gap: 18px; font-size: .92rem; color: var(--muted); margin-left: 28px; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links a.on { color: var(--amber); }
+  .nav-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; padding-left: 28px; }
+  .btn {
+    display: inline-block; cursor: pointer; border: none;
+    background: var(--amber); color: #1a1206; font-weight: 600;
+    padding: 10px 20px; border-radius: 10px; font-size: .95rem;
+    transition: transform .12s ease, background .12s ease;
+  }
+  .btn:hover { background: var(--amber-2); transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--amber); background: transparent; }
+  .btn-sm { padding: 8px 16px; font-size: .88rem; }
+
+  /* Hero */
+  .hero { text-align: center; padding: 84px 20px 56px; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -120px 0 auto 0; height: 420px;
+    background: radial-gradient(ellipse at center, rgba(255,176,58,.16), transparent 65%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.12; position: relative; }
+  .hero h1 span { color: var(--amber); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 18px auto 0; font-size: 1.08rem; position: relative; }
+  .demo-badge {
+    display: inline-block; margin-bottom: 16px; position: relative;
+    font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--amber); border: 1px solid rgba(255,176,58,.4);
+    background: rgba(255,176,58,.08); padding: 6px 14px; border-radius: 999px;
+  }
+  .demo-badge.green { color: var(--green); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
+
+  /* Sections */
+  section { padding: 64px 0; }
+  section h2 { font-size: 1.9rem; margin-bottom: 8px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; max-width: 620px; margin: 0 auto 36px; }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; max-width: 960px; margin: 0 auto; }
+  .step {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 16px; text-align: center;
+  }
+  .step b.num {
+    display: inline-block; width: 34px; height: 34px; line-height: 34px; border-radius: 50%;
+    background: var(--amber); color: #1a1206; font-size: 1rem; margin-bottom: 10px;
+  }
+  .step h3 { font-size: 1.05rem; margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: .9rem; }
+  .step .arrow { color: var(--amber); font-size: 1.4rem; }
+
+  /* Details */
+  .details { max-width: 760px; margin: 0 auto; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px 28px; margin-bottom: 16px;
+  }
+  .card h3 { margin-bottom: 10px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: .95rem; }
+  .kv:last-child { border-bottom: none; }
+  .kv span { color: var(--muted); }
+  .kv b { text-align: right; }
+  .kv b.green { color: var(--green); }
+  .kv b.amber { color: var(--amber); }
+  .mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: .82rem; word-break: break-all; }
+  .note { color: var(--muted); font-size: .9rem; text-align: center; max-width: 620px; margin: 0 auto; }
+  .note b { color: var(--amber); }
+  footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: .88rem; text-align: center; }
+  @media (max-width: 700px) { .nav-links { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav-wrap">
+    <nav>
+      <a class="logo" href="index.html">RPO <span>Bridge</span></a>
+      <div class="nav-links">
+        <a href="index.html">Mining</a>
+        <a href="trade.html">Trade</a>
+        <a href="dex.html">DEX</a>
+        <a href="game.html">Game</a>
+        <a href="bridge.html" class="on">Bridge</a>
+      </div>
+      <div class="nav-btns">
+        <a class="btn btn-sm" href="index.html#rigs">Rent a Rig</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="demo-badge green">Testnet live</span>
+    <span class="demo-badge">Mainnet coming soon</span>
+    <h1>Move <span>RPO</span> between L1 and BSC</h1>
+    <p>Mine RPO on the RPO L1, then bridge it to BNB Smart Chain — swap to USDT or BNB and withdraw. One bridge, both directions.</p>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">From mining to cash-out in five steps.</p>
+    <div class="steps">
+      <div class="step"><b class="num">1</b><h3>⛏️ Mine on L1</h3><p>Rent a rig or mine free on the RPO L1 (Cosmos). RPO lands in your wallet.</p></div>
+      <div class="step"><b class="num">2</b><h3>💱 Trade or swap</h3><p>Trade RPO P2P or swap it on the DEX — same site, same wallet.</p></div>
+      <div class="step"><b class="num">3</b><h3>🌉 Bridge to BSC</h3><p>Send RPO across the bridge from L1 to BNB Smart Chain.</p></div>
+      <div class="step"><b class="num">4</b><h3>🔄 Swap to USDT / BNB</h3><p>Swap your bridged RPO to USDT or BNB on BSC.</p></div>
+      <div class="step"><b class="num">5</b><h3>💵 Withdraw</h3><p>Withdraw USDT or BNB to your wallet. Done.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="details">
+  <div class="wrap">
+    <h2>Bridge details</h2>
+    <p class="sub">The numbers that matter.</p>
+    <div class="details">
+      <div class="card">
+        <h3>🌐 Networks</h3>
+        <div class="kv"><span>From</span><b>RPO L1 (Cosmos)</b></div>
+        <div class="kv"><span>To</span><b>BNB Smart Chain (BSC)</b></div>
+        <div class="kv"><span>Direction</span><b>Both ways (L1 ↔ BSC)</b></div>
+        <div class="kv"><span>Bridge fee</span><b>Paid by the player</b></div>
+      </div>
+      <div class="card">
+        <h3>📦 Limits</h3>
+        <div class="kv"><span>Total bridge capacity</span><b>10,000,000 RPO</b></div>
+        <div class="kv"><span>Per side</span><b>5,000,000 RPO</b></div>
+        <div class="kv"><span>Top-up</span><b>Capacity refills when it runs low</b></div>
+      </div>
+      <div class="card">
+        <h3>🔧 How the bridge runs</h3>
+        <div class="kv"><span>Main bridge</span><b>Axelar ITS</b></div>
+        <div class="kv"><span>Backup</span><b>Wormhole</b></div>
+        <div class="kv"><span>Reserve</span><b>Self-built lock / mint bridge</b></div>
+        <div class="kv"><span>USDT bridge</span><b>None — RPO only</b></div>
+      </div>
+      <div class="card">
+        <h3>🧪 Testnet — live now</h3>
+        <div class="kv"><span>Network</span><b>BSC testnet (chain 97)</b></div>
+        <div class="kv"><span>RPO token</span><b class="mono">0xE66D29989591966C7e28d0C442B8d701Ead580f7</b></div>
+        <div class="kv"><span>Bridge</span><b class="mono">0x9BA8299d4233654956E6B0927057C8d0ffA81f67</b></div>
+        <div class="kv"><span>Status</span><b class="green">Lock + release verified</b></div>
+      </div>
+      <div class="card">
+        <h3>🚀 Mainnet</h3>
+        <div class="kv"><span>Status</span><b class="amber">Coming soon — deploys together with mainnet launch</b></div>
+        <div class="kv"><span>What changes</span><b>Real RPO, real USDT / BNB out</b></div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:24px;">The bridge moves <b>RPO only</b>. There is no USDT bridge — USDT comes from swapping your bridged RPO on BSC.</p>
+  </div>
+</section>
+
+<footer>
+  RPO Bridge — Demo. Testnet contracts are live; mainnet deploys with the mainnet launch. · <a href="index.html">RPO Mining</a>
+</footer>
+</body>
+</html>
