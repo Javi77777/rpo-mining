@@ -641,8 +641,8 @@
 
 <script>
   // ---- Rig catalog ----
-  // Monthly RPO (10 days) FINAL 30 Nov 2026 — dailyRPO = monthly / 30.
-  // Free 200, H1 350, H5 1800, Junior 5700, Mini 10000, Lite 19000, Pro 31500, Max 40000.
+  // RPO per 10 days FINAL 30 Nov 2026 — dailyRPO = per-10-days / 10.
+  // Free 67, H1 117, H5 600, Junior 500, Mini 886, Lite 1686, Pro 2786, Max 3429.
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 200/30,  tag: 'Free', rep: 0 },
     { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 350/30,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 3 },
@@ -667,6 +667,119 @@
   var HOLDER_MIN = { UNI: 0.25, ARB: 10, OP: 15, SHIB: 300000, BabyDoge: 4500000000, PEPE: 300000, BONK: 500000, PENGU: 250, JUP: 5, PUMP: 400, SAMO: 4000 };
   var HOLDER_FREE_MULT = 5; // free H5 needs 5x the Junior amounts (~$5)
   function holderWalletConnected() { return !!(connectedWallet || connectedSolWallet); }
+
+  // ---- Holder oracle (Opsi 3): cek saldo 11 token LANGSUNG on-chain, tanpa library ----
+  // Semua alamat kontrak/mint TERVERIFIKASI on-chain 30 Nov 2026 (eth_getCode + getTokenSupply).
+  // EVM pakai eth_call balanceOf via public RPC; Solana pakai getTokenAccountsByOwner.
+  // Dicek saat aktivasi H1/H5 + diulang tiap 5 menit + saat ganti wallet (Opsi 3: berkelanjutan).
+  // Kalau saldo jatuh di bawah minimum, mesin gratis BERHENTI — anti-curang.
+  var HOLDER_ORACLE = {
+    evm: [
+      { sym: 'UNI', rpc: 'https://ethereum.publicnode.com', token: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', dec: 18 },
+      { sym: 'ARB', rpc: 'https://arb1.arbitrum.io/rpc', token: '0x912ce59144191c1204e64559fe8253a0e49e6548', dec: 18 },
+      { sym: 'OP', rpc: 'https://mainnet.optimism.io', token: '0x4200000000000000000000000000000000000042', dec: 18 },
+      { sym: 'SHIB', rpc: 'https://ethereum.publicnode.com', token: '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE', dec: 18 },
+      { sym: 'BabyDoge', rpc: 'https://bsc-dataseed1.bnbchain.org', token: '0xc748673057861a797275cd8a068abb95a902e8de', dec: 9 },
+      { sym: 'PEPE', rpc: 'https://ethereum.publicnode.com', token: '0x6982508145454ce325ddbe47a25d4ec3d2311933', dec: 18 }
+    ],
+    sol: [
+      { sym: 'BONK', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', dec: 5 },
+      { sym: 'PENGU', mint: '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv', dec: 6 },
+      { sym: 'JUP', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', dec: 6 },
+      { sym: 'PUMP', mint: 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn', dec: 6 },
+      { sym: 'SAMO', mint: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', dec: 9 }
+    ],
+    solRpc: 'https://api.mainnet-beta.solana.com'
+  };
+  var holderStatus = null; // { tier:'none'|'h1'|'h5', qualifying:[{sym,bal,min,tier}], best:{sym,bal,min,ratio}, checkedAt, errors:[] }
+  function holderTierFrom(bal, min) { return bal >= min * 5 ? 'h5' : (bal >= min ? 'h1' : 'none'); }
+  function evmBalanceOf(rpc, token, wallet) {
+    var data = '0x70a08231' + '000000000000000000000000' + wallet.slice(2).toLowerCase();
+    return fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: token, data: data }, 'latest'] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.error || !j.result || j.result === '0x') throw new Error('rpc');
+        return BigInt(j.result);
+      });
+  }
+  function solBalanceOf(mint, wallet) {
+    return fetch(HOLDER_ORACLE.solRpc, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner',
+        params: [wallet, { mint: mint }, { encoding: 'jsonParsed' }] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.error || !j.result) throw new Error('rpc');
+        var total = 0;
+        (j.result.value || []).forEach(function (a) {
+          var amt = a.account && a.account.data && a.account.data.parsed && a.account.data.parsed.info && a.account.data.parsed.info.tokenAmount;
+          if (amt) total += parseFloat(amt.uiAmountString || amt.uiAmount || 0);
+        });
+        return total;
+      });
+  }
+  async function checkHolderStatus() {
+    var qualifying = [], errors = [], tier = 'none', best = null;
+    function note(sym, bal) {
+      var min = HOLDER_MIN[sym], tt = holderTierFrom(bal, min);
+      var ratio = min > 0 ? bal / min : 0;
+      if (!best || ratio > best.ratio) best = { sym: sym, bal: bal, min: min, ratio: ratio };
+      if (tt !== 'none') {
+        qualifying.push({ sym: sym, bal: bal, min: min, tier: tt });
+        if (tt === 'h5') tier = 'h5'; else if (tier !== 'h5') tier = 'h1';
+      }
+    }
+    var jobs = [];
+    if (connectedWallet) {
+      HOLDER_ORACLE.evm.forEach(function (t) {
+        jobs.push(evmBalanceOf(t.rpc, t.token, connectedWallet).then(function (raw) {
+          note(t.sym, Number(raw) / Math.pow(10, t.dec));
+        }).catch(function () { errors.push(t.sym); }));
+      });
+    }
+    if (connectedSolWallet && connectedSolWallet.address) {
+      HOLDER_ORACLE.sol.forEach(function (t) {
+        jobs.push(solBalanceOf(t.mint, connectedSolWallet.address).then(function (bal) {
+          note(t.sym, bal);
+        }).catch(function () { errors.push(t.sym); }));
+      });
+    }
+    await Promise.all(jobs);
+    holderStatus = { tier: tier, qualifying: qualifying, best: best, checkedAt: Date.now(), errors: errors };
+    try { localStorage.setItem('rpo_holder_status', JSON.stringify(holderStatus)); } catch (e) {}
+    renderHolderStatus();
+    return holderStatus;
+  }
+  function renderHolderStatus() {
+    var el = document.querySelector('.holder-banner');
+    if (!el || !holderStatus) return;
+    if (holderStatus.tier === 'none') {
+      el.innerHTML = '<b>Holder check: no qualifying balance found.</b><br>Hold the minimum of any one of UNI · ARB · OP · SHIB · BabyDoge · PEPE · BONK · PENGU · JUP · PUMP · SAMO in one connected wallet to unlock free H1 (H5 at 5×). Checked on-chain just now' + (holderStatus.errors.length ? ' — ' + holderStatus.errors.length + ' chain(s) unreachable, retry shortly' : '') + '.';
+    } else {
+      var q = holderStatus.qualifying.map(function (x) { return x.sym + ' (' + x.tier.toUpperCase() + ')'; }).join(', ');
+      el.innerHTML = '<b>✓ Holder verified: ' + holderStatus.tier.toUpperCase() + ' — ' + q + '.</b><br>Your free ' + holderStatus.tier.toUpperCase() + ' rig is unlocked. Balance is re-checked every 5 minutes — if it drops below the minimum, the free rig stops.';
+    }
+  }
+  // Re-check berkelanjutan (Opsi 3): tiap 5 menit + saat wallet berubah.
+  // Kalau tier jatuh, mesin gratis yang sedang jalan DIHENTIKAN.
+  function holderRecheck() {
+    if (!holderWalletConnected()) return Promise.resolve(null);
+    return checkHolderStatus().then(function (st) {
+      if (!st) return st;
+      ['h1', 'h5'].forEach(function (id) {
+        if (freeRigActive(id)) {
+          var need = id === 'h5' ? 'h5' : 'h1';
+          var ok = st.tier === 'h5' || (need === 'h1' && st.tier === 'h1');
+          if (!ok) {
+            setFreeRigUntil(id, 0);
+            showToast('Free ' + id.toUpperCase() + ' stopped — your holder balance dropped below the minimum. Top up to restart it.');
+          }
+        }
+      });
+      renderDashboard();
+      return st;
+    }).catch(function () { return null; });
+  }
 
   // ---- State (localStorage) ----
   // owned = { rigId: [expiresAt, ...] } — one entry per 10-day rental
@@ -844,6 +957,7 @@
     if (connectedWallet) localStorage.setItem('rpo_wallet', connectedWallet);
     else localStorage.removeItem('rpo_wallet');
     renderWallet();
+    if (typeof holderRecheck === 'function') holderRecheck();
   }
   function requireWallet() {
     if (!connectedWallet && !connectedSolWallet) {
@@ -911,6 +1025,7 @@
     if (connectedSolWallet) localStorage.setItem('rpo_sol_wallet', JSON.stringify(connectedSolWallet));
     else localStorage.removeItem('rpo_sol_wallet');
     renderSolWallet();
+    if (typeof holderRecheck === 'function') holderRecheck();
   }
   function solProvider(kind) {
     if (kind === 'phantom') return (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
@@ -1232,12 +1347,36 @@
     if (freeBtn) {
       var freeId = freeBtn.getAttribute('data-buy-free');
       var freeRig = RIGS.find(function (x) { return x.id === freeId; });
-      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) first — the free ' + freeRig.name + ' is for holders of ' + HOLDER_TOKENS.join(', ') + ' in one wallet. Demo — on-chain check comes later.'); return; }
+      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) first — the free ' + freeRig.name + ' is for holders of ' + HOLDER_TOKENS.join(', ') + ' in one wallet.'); return; }
       if (freeRigActive(freeId)) { showToast('Your free ' + freeRig.name + ' is already running.'); return; }
-      setFreeRigUntil(freeId, Date.now() + PERIOD_DAYS * 86400000);
-      addRep(freeRig.rep);
-      renderDashboard();
-      showToast('Free ' + freeRig.name + ' unlocked — mining ' + (Math.round(freeRig.dailyRPO * 100) / 100) + ' RPO/day for 10 days. +' + freeRig.rep + ' REP. Demo — on-chain check comes later.');
+      freeBtn.disabled = true;
+      var oldLabel = freeBtn.textContent;
+      freeBtn.textContent = 'Checking on-chain…';
+      checkHolderStatus().then(function (st) {
+        freeBtn.disabled = false;
+        freeBtn.textContent = oldLabel;
+        var need = freeId === 'h5' ? 'h5' : 'h1';
+        var ok = st.tier === 'h5' || (need === 'h1' && st.tier === 'h1');
+        if (!ok) {
+          var hint = '';
+          if (st.best && st.best.ratio > 0) {
+            var needAmt = (need === 'h5' ? st.best.min * 5 : st.best.min);
+            hint = ' Closest: ' + st.best.sym + ' ' + fmt(st.best.bal, 2) + ' / ' + needAmt.toLocaleString('en-US') + ' needed.';
+          } else if (st.best) {
+            hint = ' No holder tokens found in the connected wallet(s).';
+          }
+          showToast('Not a holder yet — free ' + freeRig.name + ' needs ' + (need === 'h5' ? '5×' : '') + ' the minimum of any one holder token in one wallet.' + hint);
+          return;
+        }
+        setFreeRigUntil(freeId, Date.now() + PERIOD_DAYS * 86400000);
+        addRep(freeRig.rep);
+        renderDashboard();
+        showToast('Free ' + freeRig.name + ' unlocked — verified on-chain, mining ' + (Math.round(freeRig.dailyRPO * 100) / 100) + ' RPO/day for 10 days. +' + freeRig.rep + ' REP.');
+      }).catch(function () {
+        freeBtn.disabled = false;
+        freeBtn.textContent = oldLabel;
+        showToast('Holder check failed — chains unreachable. Try again in a moment.');
+      });
       return;
     }
     var btn = e.target.closest('[data-buy]');
@@ -1256,7 +1395,7 @@
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
     if (rig.holderOnly) {
-      showToast(rig.name + ' is free for holders only — no rental. Hold the minimum amounts and tap “Free for holders”. Demo — on-chain check comes later.');
+      showToast(rig.name + ' is free for holders only — no rental. Hold the minimum amounts and tap “Free for holders” (balance is checked on-chain).');
       return;
     }
     var paidMsg = '';
@@ -1405,6 +1544,10 @@
   }, 1000);
   // Persist balance every 10s
   setInterval(function () { saveBalance(balState.balance); }, 10000);
+  // Holder oracle: re-check balances every 5 minutes (Opsi 3 — berkelanjutan, anti-curang)
+  setInterval(function () { holderRecheck(); }, 300000);
+  // On load: if a free H1/H5 rig is running, verify the holder still qualifies
+  if (freeRigActive('h1') || freeRigActive('h5')) holderRecheck();
   window.addEventListener('beforeunload', function () { saveBalance(balState.balance); });
 
   // Withdraw (demo)
