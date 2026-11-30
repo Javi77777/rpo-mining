@@ -94,6 +94,8 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 .progress{height:10px;background:#0a0d12;border:1px solid var(--line);border-radius:99px;overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--amber)}
 @media (max-width:600px){.vitals{grid-template-columns:1fr}.brand span{display:none}}
+.tagline a{cursor:pointer;color:inherit;text-decoration:none}
+.tagline a:hover{color:var(--amber2);text-decoration:underline}
 
 /* ---- Harvest Moon 2D map ---- */
 .map-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
@@ -112,7 +114,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 <body>
 <header>
   <div class="head-in">
-    <div class="brand">🏙️ <b>REPO</b> City <span>Build · Earn · Live</span></div>
+    <div class="brand">🏙️ <b>REPO</b> City <span class="tagline"><a onclick="switchTab('market')">Build</a> · <a onclick="switchTab('activities')">Earn</a> · <a onclick="switchTab('facilities')">Live</a></span></div>
     <div class="stats" id="top-stats"></div>
   </div>
 </header>
