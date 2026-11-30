@@ -115,7 +115,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="card">
       <h3>1 · Your name</h3>
       <label for="reg-name">Display name (shown to other players)</label>
-      <input type="text" id="reg-name" maxlength="20" placeholder="e.g. Arka">
+      <input type="text" id="reg-name" maxlength="20" placeholder="e.g. Jack">
       <h3 class="mt">2 · Pick your character <span class="pill amber">required — 1 player = 1 character</span></h3>
       <p class="small">10 men + 10 women. Your character is permanent for this account.</p>
       <div class="char-grid" id="char-grid"></div>
@@ -247,26 +247,26 @@ const HOUSE = {
   upgradeCost:{2:1000, 3:2500, 4:5000, 5:10000},
 };
 const CHARS = [
-  {id:'m1', g:'male', name:'Arka', role:'Farmer', emoji:'🧑‍🌾'},
-  {id:'m2', g:'male', name:'Bima', role:'Chef', emoji:'🧑‍🍳'},
-  {id:'m3', g:'male', name:'Cakra', role:'Fisher', emoji:'🎣'},
-  {id:'m4', g:'male', name:'Dimas', role:'Builder', emoji:'🧑‍🔧'},
-  {id:'m5', g:'male', name:'Eko', role:'Office Worker', emoji:'🧑‍💼'},
-  {id:'m6', g:'male', name:'Fajar', role:'Courier', emoji:'🚚'},
-  {id:'m7', g:'male', name:'Guntur', role:'Blacksmith', emoji:'⚒️'},
-  {id:'m8', g:'male', name:'Hadi', role:'Shopkeeper', emoji:'🏪'},
-  {id:'m9', g:'male', name:'Irfan', role:'Student', emoji:'🧑‍🎓'},
-  {id:'m10', g:'male', name:'Joko', role:'Pet Lover', emoji:'🐾'},
-  {id:'f1', g:'female', name:'Ayu', role:'Farmer', emoji:'👩‍🌾'},
+  {id:'m1', g:'male', name:'Jack', role:'Farmer', emoji:'🧑‍🌾'},
+  {id:'m2', g:'male', name:'Leo', role:'Chef', emoji:'🧑‍🍳'},
+  {id:'m3', g:'male', name:'Finn', role:'Fisher', emoji:'🎣'},
+  {id:'m4', g:'male', name:'Max', role:'Builder', emoji:'🧑‍🔧'},
+  {id:'m5', g:'male', name:'Ryan', role:'Office Worker', emoji:'🧑‍💼'},
+  {id:'m6', g:'male', name:'Luke', role:'Courier', emoji:'🚚'},
+  {id:'m7', g:'male', name:'Cole', role:'Blacksmith', emoji:'⚒️'},
+  {id:'m8', g:'male', name:'Owen', role:'Shopkeeper', emoji:'🏪'},
+  {id:'m9', g:'male', name:'Ethan', role:'Student', emoji:'🧑‍🎓'},
+  {id:'m10', g:'male', name:'Noah', role:'Pet Lover', emoji:'🐾'},
+  {id:'f1', g:'female', name:'Mia', role:'Farmer', emoji:'👩‍🌾'},
   {id:'f2', g:'female', name:'Bella', role:'Chef', emoji:'👩‍🍳'},
-  {id:'f3', g:'female', name:'Citra', role:'Fisher', emoji:'🎣'},
-  {id:'f4', g:'female', name:'Dewi', role:'Builder', emoji:'👩‍🔧'},
-  {id:'f5', g:'female', name:'Eka', role:'Office Worker', emoji:'👩‍💼'},
-  {id:'f6', g:'female', name:'Fitri', role:'Courier', emoji:'🚚'},
-  {id:'f7', g:'female', name:'Gita', role:'Blacksmith', emoji:'⚒️'},
-  {id:'f8', g:'female', name:'Hana', role:'Shopkeeper', emoji:'🏪'},
-  {id:'f9', g:'female', name:'Intan', role:'Student', emoji:'👩‍🎓'},
-  {id:'f10', g:'female', name:'Kirana', role:'Pet Lover', emoji:'🐾'},
+  {id:'f3', g:'female', name:'Zoe', role:'Fisher', emoji:'🎣'},
+  {id:'f4', g:'female', name:'Ava', role:'Builder', emoji:'👩‍🔧'},
+  {id:'f5', g:'female', name:'Lily', role:'Office Worker', emoji:'👩‍💼'},
+  {id:'f6', g:'female', name:'Ruby', role:'Courier', emoji:'🚚'},
+  {id:'f7', g:'female', name:'Chloe', role:'Blacksmith', emoji:'⚒️'},
+  {id:'f8', g:'female', name:'Emma', role:'Shopkeeper', emoji:'🏪'},
+  {id:'f9', g:'female', name:'Grace', role:'Student', emoji:'👩‍🎓'},
+  {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
   farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market.', cost:10, rpo:25, rep:2, cd:2*MIN},
@@ -289,24 +289,24 @@ const PETS = {
   bird:{name:'Bird', emoji:'🐦', price:150, desc:'+5 happiness. Pet Care earns +5 RPO.'},
 };
 const BOTS = [
-  {name:'Siti', rep:1200, rpo:45000, emoji:'👩‍🌾'},
-  {name:'Budi', rep:980, rpo:38000, emoji:'🧑‍🍳'},
-  {name:'Rina', rep:870, rpo:32000, emoji:'🎣'},
-  {name:'Agus', rep:640, rpo:21000, emoji:'🧑‍🔧'},
-  {name:'Dewi', rep:520, rpo:18000, emoji:'🏪'},
-  {name:'Joko', rep:310, rpo:12000, emoji:'🐾'},
-  {name:'Maya', rep:180, rpo:8000, emoji:'👩‍💼'},
-  {name:'Rudi', rep:90, rpo:4000, emoji:'🚚'},
+  {name:'Sophia', rep:1200, rpo:45000, emoji:'👩‍🌾'},
+  {name:'Oliver', rep:980, rpo:38000, emoji:'🧑‍🍳'},
+  {name:'Harper', rep:870, rpo:32000, emoji:'🎣'},
+  {name:'Henry', rep:640, rpo:21000, emoji:'🧑‍🔧'},
+  {name:'Isla', rep:520, rpo:18000, emoji:'🏪'},
+  {name:'Liam', rep:310, rpo:12000, emoji:'🐾'},
+  {name:'Amelia', rep:180, rpo:8000, emoji:'👩‍💼'},
+  {name:'Mason', rep:90, rpo:4000, emoji:'🚚'},
 ];
 const DEMO_LISTINGS = [
-  {id:'dl1', seller:'Siti', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:900, desc:'Small Land — below market price!'},
-  {id:'dl2', seller:'Budi', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:12000, desc:'Medium Shop — ready to earn 167 RPO/day.'},
-  {id:'dl3', seller:'Rina', sellerEmoji:'🎣', kind:'land', tier:'besar', price:18000, desc:'Large Land — 10% off the 20,000 RPO price.'},
+  {id:'dl1', seller:'Sophia', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:900, desc:'Small Land — below market price!'},
+  {id:'dl2', seller:'Oliver', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:12000, desc:'Medium Shop — ready to earn 167 RPO/day.'},
+  {id:'dl3', seller:'Harper', sellerEmoji:'🎣', kind:'land', tier:'besar', price:18000, desc:'Large Land — 10% off the 20,000 RPO price.'},
 ];
 const FRIENDS = [
-  {id:'fr1', name:'Siti', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
-  {id:'fr2', name:'Budi', emoji:'🧑‍🍳', city:'2 lands · 1 shop · 1 house · Lv 10'},
-  {id:'fr3', name:'Rina', emoji:'🎣', city:'4 lands · 1 mall · Lv 15'},
+  {id:'fr1', name:'Sophia', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
+  {id:'fr2', name:'Oliver', emoji:'🧑‍🍳', city:'2 lands · 1 shop · 1 house · Lv 10'},
+  {id:'fr3', name:'Harper', emoji:'🎣', city:'4 lands · 1 mall · Lv 15'},
 ];
 const GUILDS = [
   {id:'g1', name:'Green Valley', members:128, desc:'Farmers and cooks. +5% yield for members.'},
