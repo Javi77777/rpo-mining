@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REPO City — Build Your City, Earn RPO</title>
+<meta name="description" content="REPO City: a virtual city game. Register, buy land, build shops and houses, run life activities — all in RPO.">
+<style>
+:root{
+  --bg:#0b0e13; --card:#141926; --card2:#1a2130; --line:#263046;
+  --text:#e8ecf3; --muted:#9aa7bd; --amber:#f5a623; --amber2:#ffc53d;
+  --green:#34d399; --red:#f87171; --sky:#38bdf8; --rose:#fb7185;
+  --violet:#a78bfa; --teal:#2dd4bf;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+a{color:var(--amber)}
+h1,h2,h3{margin:0 0 8px}
+p{margin:0 0 10px}
+.small{font-size:.82rem;color:var(--muted)}
+.mono{font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 60px}
+header{position:sticky;top:0;z-index:20;background:rgba(11,14,19,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.head-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.brand{font-size:1.25rem;font-weight:800;letter-spacing:.5px}
+.brand b{color:var(--amber)}
+.brand span{font-weight:600;color:var(--muted);font-size:.85rem;margin-left:6px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;white-space:nowrap}
+.chip b{color:var(--amber2)}
+.chip .lbl{color:var(--muted);margin-right:4px}
+.bar{height:8px;background:#0a0d12;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--green)}
+.bar.hunger>i{background:var(--amber)}
+.bar.health>i{background:var(--red)}
+.bar.happy>i{background:var(--sky)}
+.vitals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.vital{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.vital .row{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 16px;font-size:.9rem;cursor:pointer}
+.tab.active{background:var(--amber);border-color:var(--amber);color:#1a1206;font-weight:700}
+.tab:hover{border-color:var(--amber)}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h3{font-size:1.05rem}
+.card h3 .tag{float:right;font-size:.72rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.btn{display:inline-block;background:var(--amber);color:#1a1206;border:none;border-radius:10px;padding:9px 16px;font-weight:700;font-size:.92rem;cursor:pointer}
+.btn:hover{background:var(--amber2)}
+.btn:disabled{background:#3a4356;color:#8b96ab;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:var(--amber)}
+.btn-green{background:var(--green);color:#06281c}
+.btn-red{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn-sm{padding:6px 12px;font-size:.85rem}
+.btn-block{width:100%;text-align:center}
+.row-flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mt{margin-top:10px}.mb{margin-bottom:10px}
+input[type=text],input[type=number],select{width:100%;background:#0a0d12;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-size:1rem}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}
+.char{border:2px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;background:var(--card)}
+.char:hover{border-color:var(--amber)}
+.char.sel{border-color:var(--amber);background:#2a2113;box-shadow:0 0 0 2px var(--amber) inset}
+.char .em{font-size:2rem;line-height:1.2}
+.char .nm{font-weight:700;margin-top:4px}
+.char .rl{font-size:.78rem;color:var(--muted)}
+.pill{display:inline-block;font-size:.75rem;font-weight:700;border-radius:99px;padding:2px 9px;background:#0a0d12;border:1px solid var(--line);color:var(--muted)}
+.pill.amber{color:var(--amber2);border-color:var(--amber)}
+.pill.green{color:var(--green);border-color:var(--green)}
+.pill.red{color:var(--red);border-color:var(--red)}
+.pill.sky{color:var(--sky);border-color:var(--sky)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600}
+.hero{background:linear-gradient(135deg,#1c1607,#141926);border:1px solid #3a2f10;border-radius:16px;padding:20px;margin:16px 0}
+.hero h1{font-size:1.6rem}
+.hero h1 b{color:var(--amber2)}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--muted)}
+.kv b{text-align:right}
+#toast{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:min(360px,90vw)}
+.toast{background:#1d2536;border:1px solid var(--amber);border-radius:12px;padding:12px 14px;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.err{border-color:var(--red)}
+.notice{background:#1c1607;border:1px solid #3a2f10;border-radius:12px;padding:12px 14px;font-size:.88rem;margin-bottom:14px}
+.notice b{color:var(--amber2)}
+footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
+.locked{opacity:.55}
+.progress{height:10px;background:#0a0d12;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--amber)}
+@media (max-width:600px){.vitals{grid-template-columns:1fr}.brand span{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-in">
+    <div class="brand">🏙️ <b>REPO</b> City <span>Build · Earn · Live</span></div>
+    <div class="stats" id="top-stats"></div>
+  </div>
+</header>
+<div class="wrap">
+
+  <!-- ============ REGISTRATION ============ -->
+  <section id="screen-register" style="display:none">
+    <div class="hero">
+      <h1>Welcome to <b>REPO City</b> 🏙️</h1>
+      <p> A virtual city where you buy land, build shops and houses, run a business and live a second life — everything paid in <b>RPO</b> ($0.0007). Registration is open to everyone. One player, one character.</p>
+      <p class="small">🎁 Starter bonus: <b style="color:var(--amber2)">5,000 RPO</b> — enough to buy your first small land (1,000 RPO) and build a small shop (2,000 RPO). Earnings come from the shared 700M RPO earn pool (mining + game). The pool is not locked.</p>
+    </div>
+    <div class="card">
+      <h3>1 · Your name</h3>
+      <label for="reg-name">Display name (shown to other players)</label>
+      <input type="text" id="reg-name" maxlength="20" placeholder="e.g. Arka">
+      <h3 class="mt">2 · Pick your character <span class="pill amber">required — 1 player = 1 character</span></h3>
+      <p class="small">10 men + 10 women. Your character is permanent for this account.</p>
+      <div class="char-grid" id="char-grid"></div>
+      <div class="row-flex mt">
+        <button class="btn" id="btn-register">Enter the City →</button>
+        <span class="small" id="reg-error" style="color:var(--red)"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screen-game" style="display:none">
+    <div class="vitals" id="vitals"></div>
+    <div class="notice" id="game-notice"></div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="city">🏙️ My City</button>
+      <button class="tab" data-tab="market">🛒 Market</button>
+      <button class="tab" data-tab="activities">🎮 Activities</button>
+      <button class="tab" data-tab="facilities">🏛️ Facilities</button>
+      <button class="tab" data-tab="social">👥 Social</button>
+    </div>
+
+    <div class="panel active" id="panel-city">
+      <div class="card">
+        <h3>💰 Earnings <span class="tag" id="earn-tag"></span></h3>
+        <p class="small">Land and buildings earn RPO every day. Shops replace the bare-land yield (they earn much more). Collect at any time — earnings are capped at 7 days per collect.</p>
+        <div class="row-flex">
+          <button class="btn" id="btn-collect">Collect Earnings</button>
+          <span id="pending-earn" class="small"></span>
+        </div>
+      </div>
+      <div id="city-plots"></div>
+      <div class="card">
+        <h3>🎒 My Inventory <span class="tag">Warehouse</span></h3>
+        <div id="inventory"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-market">
+      <h2>🛒 Market</h2>
+      <p class="small">Everything is paid in RPO. Land and buildings can be sold anytime — but only P2P: you wait for a buyer. There is <b>no system buyback</b>.</p>
+      <h3 class="mt">Buy Land</h3>
+      <div class="grid" id="market-land"></div>
+      <h3 class="mt">Building Materials <span class="pill">sold by the team</span></h3>
+      <div class="grid" id="market-mats"></div>
+      <h3 class="mt">P2P Market — Buy from other players</h3>
+      <div class="grid" id="market-p2p"></div>
+      <h3 class="mt">My Listings <span class="pill">team fee 2% on sale</span></h3>
+      <div id="market-mylist"></div>
+    </div>
+
+    <div class="panel" id="panel-activities">
+      <h2>🎮 Life Activities</h2>
+      <p class="small">No gambling here — no roulette, no cards, no crypto price guessing. These are everyday-life activities that keep RPO circulating: earn a little, spend a little, repeat. Cooldowns are short in this demo so you can try everything.</p>
+      <div class="grid2" id="activities-grid"></div>
+    </div>
+
+    <div class="panel" id="panel-facilities">
+      <h2>🏛️ City Facilities</h2>
+      <p class="small">Provided by the team. Use them to stay alive, grow and have fun.</p>
+      <div class="grid2" id="facilities-grid"></div>
+    </div>
+
+    <div class="panel" id="panel-social">
+      <h2>👥 Social</h2>
+      <div class="grid2">
+        <div class="card" id="social-missions"></div>
+        <div class="card" id="social-streak"></div>
+        <div class="card" id="social-event"></div>
+        <div class="card" id="social-guild"></div>
+        <div class="card" id="social-pass"></div>
+        <div class="card" id="social-friends"></div>
+      </div>
+      <div class="card">
+        <h3>🏆 Leaderboard — Season 1: Harvest Season <span class="tag">ends 31 Dec 2026</span></h3>
+        <div id="leaderboard"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    REPO City — demo build. Progress is saved in your browser (localStorage). Earnings come from the shared 700M RPO earn pool (mining + game). Pool is not locked. · <a href="index.html">← Back to RPO Mining</a> · <button class="btn btn-ghost btn-sm" id="btn-reset">Reset demo</button>
+  </footer>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ================= REPO CITY — single-file demo game =================
+   State lives in localStorage (key RPO_CITY_V1). No server, no fees to play.
+   Economy (FINAL, set by the project owner):
+   - RPO = $0.0007. All prices in RPO.
+   - Land yields a little before building; shop yield REPLACES land yield.
+   - Shop yield rule: 90-day break-even — daily yield = total capital / 90.
+   - House: pay RPO to level up after building (like staking, NOT staking).
+   - REP -> level: 50 REP = 1 level. Lv1 0, Lv2 50, Lv5 200, Lv10 450, Lv20 950.
+   - Earnings pool: shared 700M RPO earn pool (mining + game). Not locked.
+   - Sales are P2P only — no system buyback. Team fee 2% on P2P sales.
+====================================================================== */
+const LS_KEY = 'rpo_city_v1';
+const RPO_USD = 0.0007;
+const DAY = 86400000, HOUR = 3600000, MIN = 60000;
+
+/* ---------- static data ---------- */
+const LAND = {
+  kecil:  {name:'Small Land',  emoji:'🌱', level:1,  price:1000,   yield:10,   shopYield:33,    shopCost:2000,    shopName:'Small Shop',
+           mats:{wood:20, stone:10}},
+  sedang: {name:'Medium Land', emoji:'🌿', level:5,  price:5000,   yield:30,   shopYield:167,   shopCost:10000,   shopName:'Medium Shop',
+           mats:{wood:20, stone:20, brick:20, cement:20}},
+  besar:  {name:'Large Land',  emoji:'🌳', level:10, price:20000,  yield:100,  shopYield:667,   shopCost:40000,   shopName:'Big Shop',
+           mats:{wood:40, stone:40, brick:40, cement:40, glass:40, steel:20, sand:20, paint:20, pipe:10}},
+  prime:  {name:'Prime Land',  emoji:'🌴', level:15, price:100000, yield:400,  shopYield:3333,  shopCost:200000,  shopName:'Mall',
+           mats:{wood:100, stone:100, brick:100, cement:100, glass:100, steel:100, sand:100, paint:100, pipe:100, iron:100, copper:50, marble:22}},
+  distrik:{name:'District Land',emoji:'🏙️', level:20, price:500000, yield:1500, shopYield:16667, shopCost:1000000, shopName:'Commercial District',
+           mats:{wood:500, stone:500, brick:500, cement:500, glass:500, steel:500, sand:500, paint:500, pipe:500, iron:500, copper:250, marble:110}},
+};
+const SHOP_EMOJI = {kecil:'🏪', sedang:'🏬', besar:'🏢', prime:'🛍️', distrik:'🌆'};
+const MATS = {
+  wood:{name:'Wood', price:50, emoji:'🪵'}, stone:{name:'Stone', price:100, emoji:'🪨'},
+  brick:{name:'Brick', price:150, emoji:'🧱'}, cement:{name:'Cement', price:200, emoji:'🏗️'},
+  glass:{name:'Glass', price:250, emoji:'🪟'}, steel:{name:'Steel', price:300, emoji:'🔩'},
+  sand:{name:'Sand', price:30, emoji:'🏖️'}, paint:{name:'Paint', price:80, emoji:'🎨'},
+  pipe:{name:'Pipe', price:180, emoji:'🔧'}, iron:{name:'Iron', price:350, emoji:'⛓️'},
+  copper:{name:'Copper', price:400, emoji:'🥉'}, marble:{name:'Marble', price:500, emoji:'🏛️'},
+};
+const HOUSE = {
+  name:'House', emoji:'🏠', buildCost:1500,
+  mats:{wood:10, stone:5, brick:2, cement:1},
+  baseYield:20, baseRep:2, yieldPerLevel:15, repPerLevel:1, maxLevel:5,
+  upgradeCost:{2:1000, 3:2500, 4:5000, 5:10000},
+};
+const CHARS = [
+  {id:'m1', g:'male', name:'Arka', role:'Farmer', emoji:'🧑‍🌾'},
+  {id:'m2', g:'male', name:'Bima', role:'Chef', emoji:'🧑‍🍳'},
+  {id:'m3', g:'male', name:'Cakra', role:'Fisher', emoji:'🎣'},
+  {id:'m4', g:'male', name:'Dimas', role:'Builder', emoji:'🧑‍🔧'},
+  {id:'m5', g:'male', name:'Eko', role:'Office Worker', emoji:'🧑‍💼'},
+  {id:'m6', g:'male', name:'Fajar', role:'Courier', emoji:'🚚'},
+  {id:'m7', g:'male', name:'Guntur', role:'Blacksmith', emoji:'⚒️'},
+  {id:'m8', g:'male', name:'Hadi', role:'Shopkeeper', emoji:'🏪'},
+  {id:'m9', g:'male', name:'Irfan', role:'Student', emoji:'🧑‍🎓'},
+  {id:'m10', g:'male', name:'Joko', role:'Pet Lover', emoji:'🐾'},
+  {id:'f1', g:'female', name:'Ayu', role:'Farmer', emoji:'👩‍🌾'},
+  {id:'f2', g:'female', name:'Bella', role:'Chef', emoji:'👩‍🍳'},
+  {id:'f3', g:'female', name:'Citra', role:'Fisher', emoji:'🎣'},
+  {id:'f4', g:'female', name:'Dewi', role:'Builder', emoji:'👩‍🔧'},
+  {id:'f5', g:'female', name:'Eka', role:'Office Worker', emoji:'👩‍💼'},
+  {id:'f6', g:'female', name:'Fitri', role:'Courier', emoji:'🚚'},
+  {id:'f7', g:'female', name:'Gita', role:'Blacksmith', emoji:'⚒️'},
+  {id:'f8', g:'female', name:'Hana', role:'Shopkeeper', emoji:'🏪'},
+  {id:'f9', g:'female', name:'Intan', role:'Student', emoji:'👩‍🎓'},
+  {id:'f10', g:'female', name:'Kirana', role:'Pet Lover', emoji:'🐾'},
+];
+const ACTIVITIES = {
+  farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market.', cost:10, rpo:25, rep:2, cd:2*MIN},
+  cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant.', cost:15, rpo:35, rep:2, cd:2*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake. Rare fish sell for more.', cost:0, rpo:15, rep:1, cd:1*MIN},
+  trading: {name:'Trading', emoji:'🤝', desc:'Buy goods low, sell high at the market.', cost:100, rpo:130, rep:2, cd:5*MIN},
+  delivery:{name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city.', cost:0, rpo:40, rep:2, cd:3*MIN},
+  crafting:{name:'Crafting', emoji:'🔨', desc:'Craft furniture and tools from materials.', cost:50, rpo:80, rep:3, cd:5*MIN},
+  job:     {name:'Daily Job', emoji:'💼', desc:'Work a shift at the offices. Paid once a day.', cost:0, rpo:100, rep:5, cd:24*HOUR},
+  petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pet. Needs a pet first.', cost:5, rpo:15, rep:1, cd:2*MIN, needsPet:true},
+};
+const COURSES = {
+  agri:  {name:'Agriculture 101', price:500,  desc:'+10% farming reward.', rep:10},
+  biz:   {name:'Business 101', price:800,  desc:'+10% trading reward, +5% shop yield.', rep:10},
+  build: {name:'Construction 101', price:1200, desc:'+5% shop yield.', rep:10},
+};
+const PETS = {
+  cat:{name:'Cat', emoji:'🐱', price:200, desc:'+5 happiness. Pet Care earns +5 RPO.'},
+  dog:{name:'Dog', emoji:'🐶', price:300, desc:'+5 happiness. Pet Care earns +5 RPO.'},
+  bird:{name:'Bird', emoji:'🐦', price:150, desc:'+5 happiness. Pet Care earns +5 RPO.'},
+};
+const BOTS = [
+  {name:'Siti', rep:1200, rpo:45000, emoji:'👩‍🌾'},
+  {name:'Budi', rep:980, rpo:38000, emoji:'🧑‍🍳'},
+  {name:'Rina', rep:870, rpo:32000, emoji:'🎣'},
+  {name:'Agus', rep:640, rpo:21000, emoji:'🧑‍🔧'},
+  {name:'Dewi', rep:520, rpo:18000, emoji:'🏪'},
+  {name:'Joko', rep:310, rpo:12000, emoji:'🐾'},
+  {name:'Maya', rep:180, rpo:8000, emoji:'👩‍💼'},
+  {name:'Rudi', rep:90, rpo:4000, emoji:'🚚'},
+];
+const DEMO_LISTINGS = [
+  {id:'dl1', seller:'Siti', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:900, desc:'Small Land — below market price!'},
+  {id:'dl2', seller:'Budi', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:12000, desc:'Medium Shop — ready to earn 167 RPO/day.'},
+  {id:'dl3', seller:'Rina', sellerEmoji:'🎣', kind:'land', tier:'besar', price:18000, desc:'Large Land — 10% off the 20,000 RPO price.'},
+];
+const FRIENDS = [
+  {id:'fr1', name:'Siti', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
+  {id:'fr2', name:'Budi', emoji:'🧑‍🍳', city:'2 lands · 1 shop · 1 house · Lv 10'},
+  {id:'fr3', name:'Rina', emoji:'🎣', city:'4 lands · 1 mall · Lv 15'},
+];
+const GUILDS = [
+  {id:'g1', name:'Green Valley', members:128, desc:'Farmers and cooks. +5% yield for members.'},
+  {id:'g2', name:'City Builders', members:96, desc:'Builders and traders. +5% yield for members.'},
+  {id:'g3', name:'Golden Harvest', members:74, desc:'Top earners. +5% yield for members.'},
+];
+const PASS_TIERS = [
+  {rep:0, free:100, prem:200}, {rep:100, free:200, prem:400},
+  {rep:250, free:300, prem:600}, {rep:500, free:500, prem:1000},
+  {rep:950, free:1000, prem:2000},
+];
+const MEALS = {
+  meal:{name:'Meal', emoji:'🍲', price:25, hunger:40, desc:'A warm meal. +40 hunger.'},
+  feast:{name:'Feast', emoji:'🍱', price:60, hunger:100, happy:5, desc:'A full feast. +100 hunger, +5 happiness.'},
+};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+const usd = r => '$' + (r * RPO_USD).toFixed(2);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayStr = () => new Date().toISOString().slice(0,10);
+const levelFromREP = rep => Math.min(20, Math.floor(rep/50) + 1);
+const repForLevel = l => (l-1)*50;
+const levelProgress = rep => { const l = levelFromREP(rep); if (l>=20) return 100; return Math.round(((rep - repForLevel(l)) / 50) * 100); };
+function toast(msg, err){
+  const d = document.createElement('div');
+  d.className = 'toast' + (err ? ' err' : '');
+  d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(()=>d.remove(), 4200);
+}
+
+/* ---------- state ---------- */
+let S = null;
+function freshState(){
+  return {
+    player:null, rpo:0, rep:0,
+    hunger:100, health:100, happiness:50, sick:false,
+    lastSeen:Date.now(), lastLogin:null, streak:0,
+    land:[], inventory:{}, meals:0, feasts:0, pets:[],
+    bank:{deposited:0, loan:0},
+    skills:[], guild:null, passPremium:false, passClaimed:[],
+    act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
+    eventFarms:0, eventClaimed:false,
+    listings:[], rentals:[], demoBought:[],
+    visited:{}, parkAt:0,
+  };
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); return; } }catch(e){}
+  S = freshState();
+}
+
+/* ---------- economy helpers ---------- */
+function yieldMult(){
+  let m = 1 + (S.happiness/1000);           // happiness: up to +10%
+  if (S.guild) m *= 1.05;                    // guild: +5%
+  if (S.skills.includes('biz') || S.skills.includes('build')) m *= 1.05; // school: +5%
+  return m;
+}
+function plotRate(p){
+  if (p.building === 'shop') return LAND[p.tier].shopYield;
+  if (p.building === 'house'){
+    const L = p.houseLevel || 1;
+    return HOUSE.baseYield + (L-1)*HOUSE.yieldPerLevel;
+  }
+  return LAND[p.tier].yield;
+}
+function plotRepRate(p){
+  if (p.building === 'house'){
+    const L = p.houseLevel || 1;
+    return HOUSE.baseRep + (L-1)*HOUSE.repPerLevel;
+  }
+  return 0;
+}
+function pendingEarnings(){
+  const now = Date.now(), m = yieldMult();
+  let rpo = 0, rep = 0;
+  for (const p of S.land){
+    const days = Math.min(7, (now - (p.lastCollect||now)) / DAY);
+    if (days <= 0) continue;
+    rpo += plotRate(p) * days * m;
+    rep += plotRepRate(p) * days;
+  }
+  return {rpo:Math.floor(rpo), rep:Math.floor(rep)};
+}
+function totalDailyRate(){
+  return S.land.reduce((s,p)=>s+plotRate(p),0) * yieldMult();
+}
+function matsValue(mats){ let v=0; for (const k in mats) v += mats[k]*MATS[k].price; return v; }
+function matsText(mats){
+  return Object.keys(mats).map(k=>MATS[k].emoji+' '+mats[k]+' '+MATS[k].name).join(' · ');
+}
+function hasMats(mats){ for (const k in mats) if ((S.inventory[k]||0) < mats[k]) return false; return true; }
+function missingMats(mats){
+  const miss = {};
+  for (const k in mats){ const need = mats[k] - (S.inventory[k]||0); if (need>0) miss[k]=need; }
+  return miss;
+}
+function useMats(mats){ for (const k in mats) S.inventory[k] = (S.inventory[k]||0) - mats[k]; }
+
+/* ---------- daily tick (on load) ---------- */
+function tick(){
+  const now = Date.now();
+  // hunger / health decay over real time
+  const mins = (now - (S.lastSeen||now)) / MIN;
+  if (mins > 0){
+    S.hunger = Math.max(0, S.hunger - mins/10);          // -1 per 10 min
+    if (S.hunger <= 0) S.health = Math.max(0, S.health - (mins/60)*5); // -5/hour while starving
+    if (S.health <= 50 && S.health > 0) S.sick = true;
+    if (S.health <= 0) S.health = 0;
+  }
+  S.lastSeen = now;
+  // daily login streak
+  const t = todayStr();
+  if (S.lastLogin !== t){
+    const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
+    S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
+    const bonus = Math.min(200, 20*S.streak);
+    S.rpo += bonus; S.rep += 2;
+    S.lastLogin = t;
+    setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! +'+fmt(bonus)+' RPO, +2 REP'), 600);
+  }
+  // missions reset
+  if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
+  // rentals: listed > 1h ago get a renter (demo simulation)
+  for (const r of S.rentals){
+    if (!r.rented && now - r.listedAt > HOUR){
+      r.rented = true; r.rentedUntil = now + 10*DAY;
+      const fee = Math.round(r.price*0.05);
+      S.rpo += r.price - fee;
+      toast('🏠 Your '+r.label+' was rented for 10 days! +'+fmt(r.price-fee)+' RPO (5% team fee)');
+    }
+  }
+  save();
+}
+
+/* ---------- registration ---------- */
+let selChar = null;
+function renderChars(){
+  $('#char-grid').innerHTML = CHARS.map(c=>
+    '<div class="char'+(selChar===c.id?' sel':'')+'" data-id="'+c.id+'"><div class="em">'+c.emoji+'</div><div class="nm">'+c.name+'</div><div class="rl">'+(c.g==='male'?'♂ Male':'♀ Female')+' · '+c.role+'</div></div>'
+  ).join('');
+  $$('#char-grid .char').forEach(el=>el.onclick=()=>{ selChar = el.dataset.id; renderChars(); });
+}
+function register(){
+  const name = $('#reg-name').value.trim();
+  if (!name){ $('#reg-error').textContent = 'Please enter your name.'; return; }
+  if (!selChar){ $('#reg-error').textContent = 'Please pick a character.'; return; }
+  const c = CHARS.find(x=>x.id===selChar);
+  S.player = {name, charId:c.id, charName:c.name, charEmoji:c.emoji, role:c.role, gender:c.g, createdAt:Date.now()};
+  S.rpo = 5000; S.rep = 0; S.streak = 1; S.lastLogin = todayStr();
+  save();
+  toast('🎉 Welcome to REPO City, '+name+'! Starter bonus: +5,000 RPO.');
+  showGame();
+}
+
+/* ---------- render: header + vitals ---------- */
+function renderTop(){
+  const lvl = levelFromREP(S.rep);
+  $('#top-stats').innerHTML =
+    '<span class="chip"><span class="lbl">🪙 RPO</span><b>'+fmt(S.rpo)+'</b> <span class="small">('+usd(S.rpo)+')</span></span>' +
+    '<span class="chip"><span class="lbl">⭐ REP</span><b>'+fmt(S.rep)+'</b></span>' +
+    '<span class="chip"><span class="lbl">🎖️ Level</span><b>'+lvl+'</b>/20</span>' +
+    '<span class="chip"><span class="lbl">😋 Hunger</span><b>'+Math.round(S.hunger)+'</b></span>' +
+    (S.sick ? '<span class="chip"><span class="lbl">🤒</span><b style="color:var(--red)">SICK</b></span>' : '');
+}
+function renderVitals(){
+  const lvl = levelFromREP(S.rep);
+  const bar = (v, cls) => '<div class="bar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';
+  $('#vitals').innerHTML =
+    '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/100</b></div>'+bar(S.hunger,'hunger')+'<div class="small mt">Eat or you get sick. Buy meals at the Restaurant.</div></div>' +
+    '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/100'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health,'health')+'<div class="small mt">Health drops while starving. Hospital heals you.</div></div>' +
+    '<div class="vital"><div class="row"><span>😊 Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>'+bar(S.happiness,'happy')+'<div class="small mt">Happiness boosts all yields up to +10%. Visit the Park!</div></div>' +
+    '<div class="vital"><div class="row"><span>🎖️ Level '+lvl+'/20</span><b>'+fmt(S.rep)+' REP</b></div>'+bar(levelProgress(S.rep),'')+'<div class="small mt">Next level at '+fmt(repForLevel(Math.min(20,lvl+1)))+' REP. Levels unlock bigger land. Max Lv 20 = 950 REP.</div></div>';
+  $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · Level '+lvl+' · '+
+    'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Yield boost: <b>×'+yieldMult().toFixed(2)+'</b> (happiness'+(S.guild?' + guild':'')+(S.skills.length?' + school':'')+') · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
+}
+
+/* ---------- render: city ---------- */
+function renderCity(){
+  const pend = pendingEarnings();
+  $('#earn-tag').textContent = fmt(totalDailyRate())+' RPO/day';
+  $('#pending-earn').textContent = pend.rpo>0 ? 'Pending: '+fmt(pend.rpo)+' RPO'+(pend.rep>0?' + '+pend.rep+' REP':'')+' — collect now!' : 'Nothing pending yet. Earnings accrue in real time.';
+  const box = $('#city-plots');
+  if (!S.land.length){
+    box.innerHTML = '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 1,000 RPO (Level 1) and earns 10 RPO/day even before you build anything.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
+  } else {
+    box.innerHTML = S.land.map(p=>{
+      const L = LAND[p.tier];
+      const days = Math.min(7, (Date.now()-(p.lastCollect||Date.now()))/DAY);
+      const pendP = Math.floor(plotRate(p)*days*yieldMult());
+      let bHtml = '';
+      if (p.building === 'shop'){
+        bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+'</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.shopYield)+' RPO/day (replaces land yield)</b></div>';
+      } else if (p.building === 'house'){
+        const hl = p.houseLevel||1;
+        const hy = HOUSE.baseYield + (hl-1)*HOUSE.yieldPerLevel;
+        const hr = HOUSE.baseRep + (hl-1)*HOUSE.repPerLevel;
+        bHtml = '<div class="kv"><span>Building</span><b>🏠 House Lv '+hl+'/5</b></div><div class="kv"><span>Yield</span><b>'+hy+' RPO/day + '+hr+' REP/day</b></div>' +
+          (hl < HOUSE.maxLevel
+            ? '<button class="btn btn-sm mt" onclick="upgradeHouse(\''+p.id+'\')">⬆️ Upgrade to Lv '+(hl+1)+' — '+fmt(HOUSE.upgradeCost[hl+1])+' RPO</button>'
+            : '<div class="small mt">🏠 Max level reached.</div>');
+      } else {
+        bHtml = '<div class="kv"><span>Building</span><b>Empty — build a shop or a house</b></div>' +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="buildShop(\''+p.id+'\')">'+SHOP_EMOJI[p.tier]+' Build '+L.shopName+' — '+fmt(L.shopCost)+' RPO</button>' +
+          '<button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
+          '<div class="small mt">Build cost = materials bought from the team: '+esc(matsText(L.mats))+' ('+fmt(L.shopCost)+' RPO). House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
+      }
+      const listed = S.listings.find(l=>l.plotId===p.id);
+      const rented = S.rentals.find(r=>r.plotId===p.id && r.rented);
+      return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+ · '+fmt(L.price)+' RPO</span></h3>' +
+        '<div class="kv"><span>Yield now</span><b>'+fmt(plotRate(p))+' RPO/day'+(plotRepRate(p)?' + '+plotRepRate(p)+' REP/day':'')+'</b></div>' +
+        '<div class="kv"><span>Pending</span><b>'+fmt(pendP)+' RPO</b></div>' + bHtml +
+        '<div class="row-flex mt">' +
+          (listed ? '<span class="pill amber">Listed for sale: '+fmt(listed.price)+' RPO — waiting for a buyer</span><button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+listed.id+'\')">Cancel listing</button>'
+                  : '<button class="btn btn-ghost btn-sm" onclick="listForSale(\''+p.id+'\')">💰 Sell (P2P)</button>') +
+          (rented ? '<span class="pill green">Rented until '+new Date(rented.rentedUntil).toLocaleDateString()+'</span>'
+                  : '<button class="btn btn-ghost btn-sm" onclick="listForRent(\''+p.id+'\')">🔑 Rent out</button>') +
+        '</div></div>';
+    }).join('');
+  }
+  const inv = Object.keys(S.inventory).filter(k=>S.inventory[k]>0);
+  $('#inventory').innerHTML =
+    (inv.length ? inv.map(k=>'<span class="chip">'+MATS[k].emoji+' '+MATS[k].name+' <b>×'+S.inventory[k]+'</b></span> ').join('') : '<span class="small">No materials yet. Buy them in the Market.</span>') +
+    '<div class="kv mt"><span>🍲 Meals</span><b>'+S.meals+' × Meal (+40 hunger)</b></div>' +
+    '<div class="kv"><span>🍱 Feasts</span><b>'+S.feasts+' × Feast (+100 hunger, +5 happiness)</b></div>' +
+    '<div class="kv"><span>🐾 Pets</span><b>'+(S.pets.length? S.pets.map(p=>PETS[p].emoji+' '+PETS[p].name).join(', ') : 'None yet — visit the Pet Shop')+'</b></div>' +
+    '<div class="kv"><span>🏦 Bank deposit</span><b>'+fmt(S.bank.deposited)+' RPO'+(S.bank.loan?' · Loan: '+fmt(S.bank.loan)+' RPO (repay '+fmt(Math.round(S.bank.loan*1.1))+' RPO)':'')+'</b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="eatMeal(\'meal\')" '+(S.meals<=0?'disabled':'')+'>🍲 Eat Meal</button><button class="btn btn-sm" onclick="eatMeal(\'feast\')" '+(S.feasts<=0?'disabled':'')+'>🍱 Eat Feast</button></div>';
+}
+
+/* ---------- render: market ---------- */
+function renderMarket(){
+  const lvl = levelFromREP(S.rep);
+  $('#market-land').innerHTML = Object.keys(LAND).map(k=>{
+    const L = LAND[k], ok = lvl >= L.level, afford = S.rpo >= L.price;
+    return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+</span></h3>' +
+      '<div class="kv"><span>Price</span><b>'+fmt(L.price)+' RPO ('+usd(L.price)+')</b></div>' +
+      '<div class="kv"><span>Yield (bare land)</span><b>'+L.yield+' RPO/day</b></div>' +
+      '<div class="kv"><span>Shop on it</span><b>'+L.shopName+' — '+fmt(L.shopCost)+' RPO → '+fmt(L.shopYield)+' RPO/day</b></div>' +
+      '<div class="kv"><span>Total capital</span><b>'+fmt(L.price+L.shopCost)+' RPO ('+usd(L.price+L.shopCost)+')</b></div>' +
+      '<div class="small">Break-even 90 days (100% of capital back). Shop yield replaces land yield.</div>' +
+      '<button class="btn btn-block mt" onclick="buyLand(\''+k+'\')" '+((ok&&afford)?'':'disabled')+'>'+(ok?(afford?'Buy Land':'Not enough RPO'):'🔒 Needs Level '+L.level)+'</button></div>';
+  }).join('');
+  $('#market-mats').innerHTML = Object.keys(MATS).map(k=>{
+    const m = MATS[k];
+    return '<div class="card"><h3>'+m.emoji+' '+m.name+' <span class="tag">'+fmt(m.price)+' RPO</span></h3>' +
+      '<div class="kv"><span>Owned</span><b>'+(S.inventory[k]||0)+'</b></div>' +
+      '<div class="row-flex"><button class="btn btn-sm" onclick="buyMat(\''+k+'\',1)">Buy 1</button><button class="btn btn-ghost btn-sm" onclick="buyMat(\''+k+'\',10)">Buy 10</button></div></div>';
+  }).join('');
+  $('#market-p2p').innerHTML = DEMO_LISTINGS.filter(d=>!S.demoBought.includes(d.id)).map(d=>{
+    const L = LAND[d.tier];
+    return '<div class="card"><h3>'+d.sellerEmoji+' '+esc(d.seller)+'’s '+(d.kind==='shop'?L.shopName:L.name)+' <span class="tag">'+fmt(d.price)+' RPO</span></h3>' +
+      '<p class="small">'+esc(d.desc)+'</p>' +
+      '<button class="btn btn-block" onclick="buyDemoListing(\''+d.id+'\')" '+(S.rpo>=d.price?'':'disabled')+'>Buy for '+fmt(d.price)+' RPO</button></div>';
+  }).join('') || '<p class="small">No listings right now — check back later.</p>';
+  const my = S.listings;
+  $('#market-mylist').innerHTML = my.length ? my.map(l=>{
+    const p = S.land.find(x=>x.id===l.plotId);
+    return '<div class="card"><h3>'+(p?LAND[p.tier].emoji+' '+LAND[p.tier].name:'(sold)')+' <span class="tag">'+fmt(l.price)+' RPO</span></h3>' +
+      '<p class="small">Listed '+new Date(l.at).toLocaleString()+' · Team fee 2% on sale ('+fmt(Math.round(l.price*0.02))+' RPO) · Waiting for a buyer — no system buyback.</p>' +
+      '<button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+l.id+'\')">Cancel listing</button></div>';
+  }).join('') : '<p class="small">You have no listings. Sell a land or building from the My City tab — it stays listed until another player buys it.</p>';
+}
+
+/* ---------- render: activities ---------- */
+function renderActivities(){
+  $('#activities-grid').innerHTML = Object.keys(ACTIVITIES).map(k=>{
+    const a = ACTIVITIES[k];
+    const last = S.act[k]||0, left = a.cd - (Date.now()-last);
+    const ready = left <= 0;
+    const needPet = a.needsPet && !S.pets.length;
+    const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
+    let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
+    if (k==='petcare' && S.pets.length) reward = '+'+(a.rpo+5)+' RPO +'+a.rep+' REP (pet bonus)';
+    if (k==='farming') reward += ' · counts toward Harvest Festival';
+    if (k==='trading' && S.skills.includes('biz')) reward += ' · +10% school';
+    if (k==='farming' && S.skills.includes('agri')) reward += ' · +10% school';
+    return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+cdTxt+'</span></h3>' +
+      '<p class="small">'+a.desc+'</p>' +
+      '<div class="kv"><span>Cost</span><b>'+(a.cost?a.cost+' RPO':'Free')+'</b></div>' +
+      '<div class="kv"><span>Reward</span><b>'+reward+'</b></div>' +
+      '<button class="btn btn-block mt" onclick="doActivity(\''+k+'\')" '+((ready&&!needPet&&S.rpo>=a.cost)?'':'disabled')+'>'+(needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it'))+'</button></div>';
+  }).join('');
+}
+
+/* ---------- render: facilities ---------- */
+function renderFacilities(){
+  const parkLeft = Math.max(0, HOUR - (Date.now()-S.parkAt));
+  $('#facilities-grid').innerHTML =
+  // Restaurant
+  '<div class="card"><h3>🍽️ Restaurant <span class="tag">Food</span></h3><p class="small">You must eat. If hunger hits 0 you get sick and need the hospital.</p>' +
+    '<div class="kv"><span>🍲 Meal — +40 hunger</span><b>25 RPO</b></div><div class="kv"><span>🍱 Feast — +100 hunger, +5 happiness</span><b>60 RPO</b></div>' +
+    '<div class="row-flex"><button class="btn btn-sm" onclick="buyFood(\'meal\')">Buy Meal</button><button class="btn btn-sm" onclick="buyFood(\'feast\')">Buy Feast</button></div></div>' +
+  // Hospital
+  '<div class="card"><h3>🏥 Hospital <span class="tag">Heal</span></h3><p class="small">Treat sickness. Healing costs 100 RPO and restores health to 100.</p>' +
+    '<div class="kv"><span>Status</span><b>'+(S.sick?'🤒 SICK — heal now!':'✅ Healthy ('+Math.round(S.health)+'/100)')+'</b></div>' +
+    '<button class="btn mt" onclick="heal()" '+(S.sick||S.health<100?'':'disabled')+'>Heal — 100 RPO</button></div>' +
+  // Bank
+  '<div class="card"><h3>🏦 Bank <span class="tag">Save · Borrow</span></h3><p class="small">Deposits earn 0.5% interest per day. Loans up to 1,000 RPO, repay +10%.</p>' +
+    '<div class="kv"><span>Deposited</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
+    '<div class="kv"><span>Loan</span><b>'+(S.bank.loan?fmt(S.bank.loan)+' RPO (repay '+fmt(Math.round(S.bank.loan*1.1))+' RPO)':'None')+'</b></div>' +
+    '<div class="row-flex"><button class="btn btn-sm" onclick="bankOp(\'dep\',500)">Deposit 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'wd\',500)">Withdraw 500</button></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="bankOp(\'loan\',500)">Borrow 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'repay\',0)">Repay loan</button></div></div>' +
+  // School
+  '<div class="card"><h3>🎓 School <span class="tag">Skills</span></h3><p class="small">Learn once, keep the bonus forever. Each course also gives +10 REP.</p>' +
+    Object.keys(COURSES).map(k=>{ const c=COURSES[k], done=S.skills.includes(k);
+      return '<div class="kv"><span>'+c.name+' — '+c.desc+'</span><b>'+(done?'✅ Done':'<button class="btn btn-sm" onclick="buyCourse(\''+k+'\')" '+(S.rpo>=c.price?'':'disabled')+'>'+fmt(c.price)+' RPO</button>')+'</b></div>';
+    }).join('') + '</div>' +
+  // Park
+  '<div class="card"><h3>🌳 Park <span class="tag">Recreation</span></h3><p class="small">Relax and recharge. +10 happiness, +1 REP. Happiness boosts all yields up to +10%.</p>' +
+    '<div class="kv"><span>Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>' +
+    '<button class="btn mt" onclick="visitPark()" '+(parkLeft<=0?'':'disabled')+'>'+(parkLeft<=0?'Visit the Park':'Come back in '+Math.ceil(parkLeft/60000)+' min')+'</button></div>' +
+  // Pet shop
+  '<div class="card"><h3>🐾 Pet Shop <span class="tag">Pets</span></h3><p class="small">Pets make Pet Care pay +5 RPO and give +5 happiness each.</p>' +
+    Object.keys(PETS).map(k=>{ const p=PETS[k], owned=S.pets.includes(k);
+      return '<div class="kv"><span>'+p.emoji+' '+p.name+' — '+p.desc+'</span><b>'+(owned?'✅ Owned':'<button class="btn btn-sm" onclick="buyPet(\''+k+'\')" '+(S.rpo>=p.price?'':'disabled')+'>'+fmt(p.price)+' RPO</button>')+'</b></div>';
+    }).join('') + '</div>' +
+  // Farm
+  '<div class="card"><h3>🚜 Farm <span class="tag">Food supply</span></h3><p class="small">The farm grows the food the restaurant cooks. Do the <b>Farming</b> activity (Activities tab) to harvest crops for the city.</p>' +
+    '<div class="kv"><span>Harvest Festival progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
+    '<button class="btn mt" onclick="switchTab(\'activities\')">Go farm →</button></div>' +
+  // Warehouse
+  '<div class="card"><h3>📦 Warehouse <span class="tag">Storage</span></h3><p class="small">Your materials live here. Capacity 200 items.</p>' +
+    '<div class="kv"><span>Stored</span><b>'+Object.values(S.inventory).reduce((a,b)=>a+b,0)+' / 200 items</b></div>' +
+    '<div class="kv"><span>Meals / Feasts</span><b>'+S.meals+' / '+S.feasts+'</b></div></div>' +
+  // Offices
+  '<div class="card"><h3>🏢 Offices <span class="tag">Jobs</span></h3><p class="small">The Daily Job pays 100 RPO + 5 REP once a day. Work a shift, get paid, spend it in the city.</p>' +
+    '<button class="btn mt" onclick="switchTab(\'activities\')">Go to Daily Job →</button></div>';
+}
+
+/* ---------- render: social ---------- */
+function renderSocial(){
+  const t = todayStr();
+  const m = S.missions;
+  const mis = [
+    {id:'collect', label:'Collect earnings once', done:m.collect, reward:'+10 REP, +50 RPO'},
+    {id:'activities', label:'Do 2 activities ('+m.activities+'/2)', done:m.activities>=2, reward:'+10 REP, +50 RPO'},
+    {id:'buyMat', label:'Buy 1 material', done:m.buyMat, reward:'+5 REP, +25 RPO'},
+  ];
+  $('#social-missions').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
+    mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
+  $('#social-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
+    '<p class="small">Come back every day. Streak bonus: 20 RPO × streak (max 200) + 2 REP, paid automatically on login.</p>';
+  $('#social-event').innerHTML = '<h3>🎃 Seasonal Event — Harvest Festival</h3><p class="small">Limited-time event. Do the Farming activity 5 times to claim the reward.</p>' +
+    '<div class="progress mb"><i style="width:'+Math.min(100,S.eventFarms/5*100)+'%"></i></div>' +
+    '<div class="kv"><span>Progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
+    '<button class="btn mt" onclick="claimEvent()" '+((S.eventFarms>=5&&!S.eventClaimed)?'':'disabled')+'>'+(S.eventClaimed?'✅ Claimed':'Claim 200 RPO + 10 REP')+'</button>';
+  const g = S.guild ? GUILDS.find(x=>x.id===S.guild) : null;
+  $('#social-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3>' +
+    (g ? '<p><b>'+esc(g.name)+'</b> · '+g.members+' members · +5% yield for members.</p><button class="btn btn-ghost btn-sm" onclick="leaveGuild()">Leave guild</button>'
+       : '<p class="small">Join a guild to build the city together. Members get +5% yield.</p>' +
+         GUILDS.map(x=>'<div class="kv"><span>'+esc(x.name)+' — '+x.members+' members<br><span class="small">'+esc(x.desc)+'</span></span><b><button class="btn btn-sm" onclick="joinGuild(\''+x.id+'\')">Join</button></b></div>').join('') +
+         '<label for="guild-name">Or create your own guild (free)</label><input type="text" id="guild-name" maxlength="20" placeholder="Guild name"><button class="btn btn-sm mt" onclick="createGuild()">Create Guild</button>');
+  const lvl = levelFromREP(S.rep);
+  $('#social-pass').innerHTML = '<h3>🎫 Battle Pass <span class="tag">Season 1</span></h3>' +
+    '<p class="small">Level up with REP to unlock rewards. Premium pass costs 500 RPO once and doubles every reward.</p>' +
+    PASS_TIERS.map((tier,i)=>{
+      const ok = S.rep >= tier.rep, claimed = S.passClaimed.includes(i);
+      return '<div class="kv"><span>Tier '+(i+1)+' — '+tier.rep+' REP · Free: '+fmt(tier.free)+' RPO · Premium: '+fmt(tier.prem)+' RPO</span><b>'+
+        (claimed?'✅ Claimed':(ok?'<button class="btn btn-sm" onclick="claimPass('+i+')">Claim</button>':'🔒 '+tier.rep+' REP'))+'</b></div>';
+    }).join('') +
+    '<button class="btn mt" onclick="buyPremiumPass()" '+(S.passPremium||S.rpo<500?'disabled':'')+'>'+(S.passPremium?'✅ Premium active':'Buy Premium Pass — 500 RPO')+'</button>';
+  $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">Visit once a day per friend: +5 RPO, +1 REP. See how other players build.</p>' +
+    FRIENDS.map(f=>{
+      const done = (S.visited[t]||[]).includes(f.id);
+      return '<div class="kv"><span>'+f.emoji+' <b>'+esc(f.name)+'</b><br><span class="small">'+esc(f.city)+'</span></span><b>'+(done?'✅ Visited':'<button class="btn btn-sm" onclick="visitFriend(\''+f.id+'\')">Visit</button>')+'</b></div>';
+    }).join('');
+  const rows = BOTS.map(b=>({name:b.name, emoji:b.emoji, rep:b.rep, rpo:b.rpo, me:false}));
+  rows.push({name:S.player.name, emoji:S.player.charEmoji, rep:S.rep, rpo:S.rpo, me:true});
+  rows.sort((a,b)=>b.rep-a.rep);
+  $('#leaderboard').innerHTML = '<table><tr><th>#</th><th>Player</th><th>REP</th><th>Level</th><th>RPO</th></tr>' +
+    rows.map((r,i)=>'<tr'+(r.me?' style="background:#2a2113"':'')+'><td>'+(i+1)+'</td><td>'+r.emoji+' '+esc(r.name)+(r.me?' (you)':'')+'</td><td>'+fmt(r.rep)+'</td><td>'+levelFromREP(r.rep)+'</td><td>'+fmt(r.rpo)+'</td></tr>').join('') + '</table>' +
+    '<p class="small mt">Demo leaderboard — other players are simulated. Your rank is live: you are #'+(rows.findIndex(r=>r.me)+1)+' of '+rows.length+'.</p>';
+}
+
+/* ---------- actions ---------- */
+function switchTab(name){
+  $$('#tabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  $$('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  render();
+}
+function showGame(){
+  $('#screen-register').style.display = 'none';
+  $('#screen-game').style.display = 'block';
+  tick(); render();
+}
+function render(){
+  if (!S.player) return;
+  renderTop(); renderVitals(); renderCity(); renderMarket(); renderActivities(); renderFacilities(); renderSocial();
+}
+function collectAll(){
+  const pend = pendingEarnings();
+  if (pend.rpo<=0 && pend.rep<=0){ toast('Nothing to collect yet. Earnings accrue in real time.', true); return; }
+  // bank interest: 0.5% per day on deposit
+  const days = Math.min(7, (Date.now()-(S.bank.lastInterest||Date.now()))/DAY);
+  let interest = 0;
+  if (S.bank.deposited>0 && days>0){ interest = Math.floor(S.bank.deposited*0.005*days); S.bank.deposited += interest; }
+  S.bank.lastInterest = Date.now();
+  for (const p of S.land) p.lastCollect = Date.now();
+  S.rpo += pend.rpo; S.rep += pend.rep;
+  S.missions.collect = true;
+  save(); render();
+  toast('💰 Collected '+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+(interest?' + '+fmt(interest)+' RPO bank interest':'')+'!');
+}
+function buyLand(tier){
+  const L = LAND[tier], lvl = levelFromREP(S.rep);
+  if (lvl < L.level){ toast('🔒 Needs Level '+L.level+'. You are Level '+lvl+'.', true); return; }
+  if (S.rpo < L.price){ toast('Not enough RPO. Need '+fmt(L.price)+' RPO.', true); return; }
+  S.rpo -= L.price;
+  S.land.push({id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier, building:null, houseLevel:0, lastCollect:Date.now()});
+  save(); render();
+  toast('🌱 You bought '+L.name+' for '+fmt(L.price)+' RPO! It earns '+L.yield+' RPO/day. Build a shop on it to earn more.');
+}
+function buildShop(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
+  const L = LAND[p.tier];
+  const miss = missingMats(L.mats);
+  const missCost = matsValue(miss);
+  if (Object.keys(miss).length){
+    if (S.rpo < missCost){ toast('Missing materials worth '+fmt(missCost)+' RPO — not enough RPO to buy them.', true); return; }
+    S.rpo -= missCost;
+    for (const k in miss) S.inventory[k] = (S.inventory[k]||0) + miss[k];
+    toast('🛒 Bought missing materials for '+fmt(missCost)+' RPO.');
+  }
+  useMats(L.mats);
+  p.building = 'shop'; p.lastCollect = Date.now();
+  save(); render();
+  toast(SHOP_EMOJI[p.tier]+' '+L.shopName+' built! Now earns '+fmt(L.shopYield)+' RPO/day (replaces land yield).');
+}
+function buildHouse(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
+  const miss = missingMats(HOUSE.mats);
+  const missCost = matsValue(miss);
+  if (Object.keys(miss).length){
+    if (S.rpo < missCost){ toast('Missing materials worth '+fmt(missCost)+' RPO — not enough RPO to buy them.', true); return; }
+    S.rpo -= missCost;
+    for (const k in miss) S.inventory[k] = (S.inventory[k]||0) + miss[k];
+    toast('🛒 Bought missing materials for '+fmt(missCost)+' RPO.');
+  }
+  useMats(HOUSE.mats);
+  p.building = 'house'; p.houseLevel = 1; p.lastCollect = Date.now();
+  save(); render();
+  toast('🏠 House built! Lv 1 earns '+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day. Upgrade it with RPO to earn more — like staking, but not staking.');
+}
+function upgradeHouse(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p || p.building!=='house') return;
+  const next = (p.houseLevel||1)+1;
+  if (next > HOUSE.maxLevel){ toast('House is already max level.', true); return; }
+  const cost = HOUSE.upgradeCost[next];
+  if (S.rpo < cost){ toast('Need '+fmt(cost)+' RPO to upgrade.', true); return; }
+  S.rpo -= cost; p.houseLevel = next; p.lastCollect = Date.now();
+  save(); render();
+  const hy = HOUSE.baseYield + (next-1)*HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next-1)*HOUSE.repPerLevel;
+  toast('🏠 House upgraded to Lv '+next+'! Now earns '+hy+' RPO/day + '+hr+' REP/day.');
+}
+function buyMat(k, qty){
+  const m = MATS[k], cost = m.price*qty;
+  if (S.rpo < cost){ toast('Not enough RPO.', true); return; }
+  const stored = Object.values(S.inventory).reduce((a,b)=>a+b,0);
+  if (stored + qty > 200){ toast('Warehouse is full (200 items).', true); return; }
+  S.rpo -= cost; S.inventory[k] = (S.inventory[k]||0) + qty;
+  S.missions.buyMat = true;
+  save(); render();
+  toast('🛒 Bought '+qty+'× '+m.name+' for '+fmt(cost)+' RPO.');
+}
+function buyDemoListing(id){
+  const d = DEMO_LISTINGS.find(x=>x.id===id); if (!d) return;
+  if (S.rpo < d.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= d.price;
+  const plot = {id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier:d.tier, building:(d.kind==='shop'?'shop':null), houseLevel:0, lastCollect:Date.now()};
+  S.land.push(plot);
+  S.demoBought.push(id);
+  save(); render();
+  toast('✅ Bought '+d.seller+'’s '+(d.kind==='shop'?LAND[d.tier].shopName:LAND[d.tier].name)+' for '+fmt(d.price)+' RPO!');
+}
+function listForSale(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p) return;
+  const L = LAND[p.tier];
+  const def = (p.building==='shop' ? L.price + L.shopCost : p.building==='house' ? L.price + HOUSE.buildCost : L.price);
+  const price = parseInt(prompt('Set your sale price in RPO (suggested: '+fmt(def)+' RPO). Team fee 2% on sale. Buyer must be another player — no system buyback.', String(def)), 10);
+  if (!price || price <= 0) return;
+  S.listings.push({id:'list-'+Date.now(), plotId, price, at:Date.now()});
+  save(); render();
+  toast('💰 Listed for '+fmt(price)+' RPO. Waiting for a buyer — sales are P2P only.');
+}
+function cancelListing(id){
+  S.listings = S.listings.filter(l=>l.id!==id);
+  save(); render(); toast('Listing cancelled.');
+}
+function listForRent(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p) return;
+  const L = LAND[p.tier];
+  const def = Math.round(plotRate(p)*10);
+  const price = parseInt(prompt('Set rent price per 10 days in RPO (suggested: '+fmt(def)+' RPO = 10 days of yield). Team fee 5%. A renter will take it within about an hour (demo).', String(def)), 10);
+  if (!price || price <= 0) return;
+  S.rentals.push({id:'rent-'+Date.now(), plotId, price, label:L.name+(p.building==='shop'?' + '+L.shopName:p.building==='house'?' + House':''), listedAt:Date.now(), rented:false, rentedUntil:0});
+  save(); render();
+  toast('🔑 Listed for rent at '+fmt(price)+' RPO / 10 days. Waiting for a renter…');
+}
+function buyFood(kind){
+  const m = MEALS[kind];
+  if (S.rpo < m.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= m.price;
+  if (kind==='meal') S.meals++; else S.feasts++;
+  save(); render();
+  toast('🍽️ Bought a '+m.name+' for '+m.price+' RPO. Eat it from your inventory.');
+}
+function eatMeal(kind){
+  if (kind==='meal' && S.meals<=0) return;
+  if (kind==='feast' && S.feasts<=0) return;
+  const m = MEALS[kind];
+  if (kind==='meal') S.meals--; else S.feasts--;
+  S.hunger = Math.min(100, S.hunger + m.hunger);
+  if (m.happy) S.happiness = Math.min(100, S.happiness + m.happy);
+  if (S.hunger > 0 && S.health < 100) S.health = Math.min(100, S.health + 5);
+  if (S.health > 50) S.sick = false;
+  save(); render();
+  toast('😋 You ate a '+m.name+'. Hunger: '+Math.round(S.hunger)+'/100.');
+}
+function heal(){
+  if (S.rpo < 100){ toast('Need 100 RPO to heal.', true); return; }
+  S.rpo -= 100; S.health = 100; S.sick = false; S.hunger = Math.max(S.hunger, 20);
+  save(); render();
+  toast('🏥 Healed! Health back to 100. Remember to eat regularly.');
+}
+function doActivity(k){
+  const a = ACTIVITIES[k];
+  const last = S.act[k]||0;
+  if (Date.now()-last < a.cd){ toast('⏳ Wait a little before doing this again.', true); return; }
+  if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
+  if (S.rpo < a.cost){ toast('Not enough RPO.', true); return; }
+  let rpo = a.rpo, rep = a.rep;
+  if (k==='farming' && S.skills.includes('agri')) rpo = Math.round(rpo*1.1);
+  if (k==='trading' && S.skills.includes('biz')) rpo = Math.round(rpo*1.1);
+  if (k==='petcare' && S.pets.length) rpo += 5;
+  S.rpo = S.rpo - a.cost + rpo; S.rep += rep;
+  S.act[k] = Date.now();
+  S.missions.activities = Math.min(2, (S.missions.activities||0)+1);
+  if (k==='farming') S.eventFarms++;
+  if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
+  save(); render();
+  toast(a.emoji+' '+a.name+' done! +'+fmt(rpo)+' RPO, +'+rep+' REP'+(a.cost?' (cost '+a.cost+' RPO)':'')+'.');
+}
+function bankOp(op, amt){
+  if (op==='dep'){
+    if (S.rpo < amt){ toast('Not enough RPO.', true); return; }
+    S.rpo -= amt; S.bank.deposited += amt; S.bank.lastInterest = Date.now();
+    toast('🏦 Deposited '+fmt(amt)+' RPO. Earns 0.5% interest per day.');
+  } else if (op==='wd'){
+    if (S.bank.deposited < amt){ toast('Not enough deposited.', true); return; }
+    S.bank.deposited -= amt; S.rpo += amt;
+    toast('🏦 Withdrew '+fmt(amt)+' RPO.');
+  } else if (op==='loan'){
+    if (S.bank.loan>0){ toast('You already have a loan. Repay it first.', true); return; }
+    S.bank.loan = amt; S.rpo += amt;
+    toast('🏦 Borrowed '+fmt(amt)+' RPO. Repay '+fmt(Math.round(amt*1.1))+' RPO.');
+  } else if (op==='repay'){
+    if (!S.bank.loan){ toast('No loan to repay.', true); return; }
+    const due = Math.round(S.bank.loan*1.1);
+    if (S.rpo < due){ toast('Need '+fmt(due)+' RPO to repay.', true); return; }
+    S.rpo -= due; S.bank.loan = 0;
+    toast('🏦 Loan repaid. Thank you!');
+  }
+  save(); render();
+}
+function buyCourse(k){
+  const c = COURSES[k];
+  if (S.skills.includes(k)) return;
+  if (S.rpo < c.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= c.price; S.skills.push(k); S.rep += c.rep;
+  save(); render();
+  toast('🎓 Completed '+c.name+'! +'+c.rep+' REP. Bonus active forever.');
+}
+function visitPark(){
+  if (Date.now()-S.parkAt < HOUR){ toast('⏳ The park needs a rest. Come back in an hour.', true); return; }
+  S.parkAt = Date.now();
+  S.happiness = Math.min(100, S.happiness+10); S.rep += 1;
+  save(); render();
+  toast('🌳 Lovely walk in the park! +10 happiness, +1 REP.');
+}
+function buyPet(k){
+  const p = PETS[k];
+  if (S.pets.includes(k)) return;
+  if (S.rpo < p.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= p.price; S.pets.push(k);
+  S.happiness = Math.min(100, S.happiness+5);
+  save(); render();
+  toast(p.emoji+' You adopted a '+p.name+'! +5 happiness. Pet Care now pays +5 RPO.');
+}
+function claimMission(id){
+  const m = S.missions;
+  const done = id==='collect' ? m.collect : id==='activities' ? m.activities>=2 : m.buyMat;
+  if (!done || m.claimed[id]) return;
+  const rw = {collect:[50,10], activities:[50,10], buyMat:[25,5]}[id];
+  S.rpo += rw[0]; S.rep += rw[1]; m.claimed[id] = true;
+  save(); render();
+  toast('🎯 Mission complete! +'+rw[0]+' RPO, +'+rw[1]+' REP.');
+}
+function claimEvent(){
+  if (S.eventFarms < 5 || S.eventClaimed) return;
+  S.eventClaimed = true; S.rpo += 200; S.rep += 10;
+  save(); render();
+  toast('🎃 Harvest Festival reward claimed! +200 RPO, +10 REP.');
+}
+function joinGuild(id){
+  const g = GUILDS.find(x=>x.id===id); if (!g) return;
+  S.guild = id; S.rep += 10;
+  save(); render();
+  toast('🛡️ Joined '+g.name+'! +10 REP. Members get +5% yield.');
+}
+function leaveGuild(){ S.guild = null; save(); render(); toast('Left the guild.'); }
+function createGuild(){
+  const name = ($('#guild-name')||{}).value;
+  if (!name || !name.trim()){ toast('Enter a guild name first.', true); return; }
+  S.guild = 'custom:'+name.trim(); S.rep += 10;
+  save(); render();
+  toast('🛡️ Guild "'+name.trim()+'" created! +10 REP. Members get +5% yield.');
+}
+function buyPremiumPass(){
+  if (S.passPremium || S.rpo < 500) return;
+  S.rpo -= 500; S.passPremium = true;
+  save(); render();
+  toast('🎫 Premium Battle Pass unlocked! All premium rewards doubled.');
+}
+function claimPass(i){
+  const t = PASS_TIERS[i];
+  if (S.rep < t.rep || S.passClaimed.includes(i)) return;
+  S.passClaimed.push(i);
+  S.rpo += t.free + (S.passPremium ? t.prem : 0);
+  save(); render();
+  toast('🎫 Battle Pass Tier '+(i+1)+' claimed! +'+fmt(t.free + (S.passPremium?t.prem:0))+' RPO.');
+}
+function visitFriend(id){
+  const t = todayStr();
+  S.visited[t] = S.visited[t] || [];
+  if (S.visited[t].includes(id)) return;
+  S.visited[t].push(id);
+  S.rpo += 5; S.rep += 1;
+  save(); render();
+  const f = FRIENDS.find(x=>x.id===id);
+  toast('🏘️ Visited '+f.name+'’s city! +5 RPO, +1 REP.');
+}
+
+/* ---------- init ---------- */
+function init(){
+  load();
+  renderChars();
+  $('#btn-register').onclick = register;
+  $('#reg-name').addEventListener('keydown', e=>{ if (e.key==='Enter') register(); });
+  $$('#tabs .tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  $('#btn-collect').onclick = collectAll;
+  $('#btn-reset').onclick = ()=>{ if (confirm('Reset the whole demo? Your city, RPO and REP will be erased.')){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } };
+  if (S.player){ showGame(); }
+  else { $('#screen-register').style.display = 'block'; }
+  // refresh cooldown timers + pending earnings every 30s
+  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFacilities(); } }, 30000);
+}
+init();
+</script>
+</body>
+</html>
