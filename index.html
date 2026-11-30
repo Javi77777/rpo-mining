@@ -1176,7 +1176,7 @@
       '<li>Per 10 days: <b>~' + Math.round(weekly).toLocaleString() + ' RPO</b></li>' +
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '10 days, hosted') + '</b></li>' +
-      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold the FAQ minimum amounts. Free, no rent — tap “Free for holders” below</li>' : '') +
+      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold ' + (r.id === 'h5' ? '~$5 worth (5x the Junior amounts)' : '~$1 worth (the FAQ minimum amounts)') + '. Free, no rent — tap “Free for holders” below</li>' : '') +
       (r.holderFree ? '<li>' + (r.holderOnly ? 'Free for holders: <b>' : 'Or FREE: <b>') + r.freeNote + '</b> (see FAQ)</li>' : '') +
       '</ul>' +
       (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>') +
