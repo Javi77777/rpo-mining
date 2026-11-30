@@ -166,9 +166,12 @@
     font-size: .9rem; font-weight: 700;
   }
   .alloc-mining { background: var(--amber); color: #1a1206; display: flex; align-items: center; justify-content: center; }
-  .alloc-team { background: var(--surface-2); color: var(--muted); display: flex; align-items: center; justify-content: center; }
   .alloc-insurance { background: var(--green); color: #06281a; display: flex; align-items: center; justify-content: center; }
   .alloc-holders { background: #60a5fa; color: #0a1a2e; display: flex; align-items: center; justify-content: center; }
+  .alloc-team-core { background: #fb923c; color: #2a1503; display: flex; align-items: center; justify-content: center; }
+  .alloc-marketing { background: #a78bfa; color: #1e1033; display: flex; align-items: center; justify-content: center; }
+  .alloc-partners { background: #2dd4bf; color: #032723; display: flex; align-items: center; justify-content: center; }
+  .alloc-community { background: #f472b6; color: #2e0a1e; display: flex; align-items: center; justify-content: center; }
   .alloc-legend {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 24px;
     max-width: 860px; margin: 16px auto 0; text-align: left;
@@ -495,17 +498,24 @@
   <div class="wrap">
     <h2>RPO Tokenomics</h2>
     <p class="sub">Total supply: <b style="color: var(--amber);">1,000,000,000 RPO</b></p>
-    <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining, 1 percent machine insurance, 10 percent holders, 19 percent team and promotion">
+    <p class="sub">70% goes straight to miners — the community earns first. No presale. No vesting.</p>
+    <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining, 1 percent machine insurance, 10 percent holders, 8 percent team, 6 percent marketing, 3 percent partnerships, 2 percent community airdrop">
       <div class="alloc-mining" style="flex: 70;">Mining 70%</div>
       <div class="alloc-insurance" style="flex: 1;" title="Machine insurance 1%"></div>
       <div class="alloc-holders" style="flex: 10;">10%</div>
-      <div class="alloc-team" style="flex: 19;">Team 19%</div>
+      <div class="alloc-team-core" style="flex: 8;">8%</div>
+      <div class="alloc-marketing" style="flex: 6;">6%</div>
+      <div class="alloc-partners" style="flex: 3;" title="Partnerships 3%"></div>
+      <div class="alloc-community" style="flex: 2;" title="Community airdrop 2%"></div>
     </div>
     <div class="alloc-legend">
       <div class="item"><span class="dot" style="background: var(--amber);"></span><div><b>Mining — 700,000,000 RPO (70%)</b><br><span>Released only through mining.</span></div></div>
       <div class="item"><span class="dot" style="background: var(--green);"></span><div><b>Machine insurance — 10,000,000 RPO (1%)</b><br><span>Covers machine upkeep.</span></div></div>
       <div class="item"><span class="dot" style="background: #60a5fa;"></span><div><b>Holders — 100,000,000 RPO (10%)</b><br><span>Rewards for RPO holders.</span></div></div>
-      <div class="item"><span class="dot" style="background: var(--surface-2); border: 1px solid var(--border);"></span><div><b>Team &amp; promotion — 190,000,000 RPO (19%)</b><br><span>Team, marketing &amp; partnerships.</span></div></div>
+      <div class="item"><span class="dot" style="background: #fb923c;"></span><div><b>Team — 80,000,000 RPO (8%)</b><br><span>Core builders, building long-term.</span></div></div>
+      <div class="item"><span class="dot" style="background: #a78bfa;"></span><div><b>Marketing — 60,000,000 RPO (6%)</b><br><span>Growth, ads &amp; creators.</span></div></div>
+      <div class="item"><span class="dot" style="background: #2dd4bf;"></span><div><b>Partnerships — 30,000,000 RPO (3%)</b><br><span>Exchanges &amp; integrations.</span></div></div>
+      <div class="item"><span class="dot" style="background: #f472b6;"></span><div><b>Community airdrop — 20,000,000 RPO (2%)</b><br><span>Rewards, giveaways &amp; events.</span></div></div>
     </div>
     <p class="sub">No presale. No vesting.</p>
     <p class="sub" style="margin-top:20px;">Trade soon.</p>
