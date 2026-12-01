@@ -292,7 +292,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>2️⃣ Buy your farm plot — 1,000 RPO</h3>
-          <p class="small">Open the <b>🌾 Farm</b> tab and buy your plot for <b>1,000 RPO</b> — the plot must be bought, so only serious players farm. Then go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO, and build: <b>Cottage</b> (10 Wood — houses your workers), <b>Barn</b> (20 Wood + 10 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
+          <p class="small">Open the <b>🌾 Farm</b> tab and buy your plot for <b>1,000 RPO</b> — the plot must be bought, so only serious players farm. Then go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO, and build: <b>Cottage</b> (10 Wood — houses your workers), <b>Barn</b> (5 Wood + 2 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
@@ -470,10 +470,10 @@ const CROPS = {
   pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:200, hours:48},
 };
 const ANIMALS = {
-  chicken:{name:'Chicken', emoji:'🐔', price:200, produce:'Eggs', perDay:4},
-  goat:   {name:'Goat',    emoji:'🐐', price:500, produce:'Milk', perDay:10},
-  sheep:  {name:'Sheep',   emoji:'🐑', price:600, produce:'Wool', perDay:12},
-  cow:    {name:'Cow',     emoji:'🐄', price:800, produce:'Milk', perDay:18},
+  chicken:{name:'Chicken', emoji:'🐔', price:200, produce:'Eggs', perDay:20},
+  goat:   {name:'Goat',    emoji:'🐐', price:500, produce:'Milk', perDay:25},
+  sheep:  {name:'Sheep',   emoji:'🐑', price:600, produce:'Wool', perDay:30},
+  cow:    {name:'Cow',     emoji:'🐄', price:800, produce:'Milk', perDay:50},
 };
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
 /* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
@@ -501,7 +501,7 @@ const WORKER_NAMES = ['Budi','Sari','Agus','Dewi','Joko','Rina','Eko','Maya'];
 /* Build costs (materials bought in the Market) — the plot starts empty. */
 const FARM_BUILD = {
   cottage:{name:'Cottage', emoji:'🏠', mats:{wood:10}, desc:'A small house for your workers. Required to hire workers.'},
-  barn:{name:'Barn', emoji:'🏚️', mats:{wood:20, stone:10}, desc:'A barn for your livestock. Required before buying animals.'},
+  barn:{name:'Barn', emoji:'🏚️', mats:{wood:5, stone:2}, desc:'A barn for your livestock. Required before buying animals.'},
   bed:{name:'Garden Bed', emoji:'🛏️', mats:{wood:5}, desc:'One bed grows one crop at a time.'},
 };
 const FARM_BEDS = 5;
