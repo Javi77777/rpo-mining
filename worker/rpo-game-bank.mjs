@@ -113,7 +113,7 @@ const DEMO_LISTINGS = {
 };
 const FRIENDS = ['fr1', 'fr2', 'fr3'];
 const GUILDS = ['g1', 'g2', 'g3'];
-const ACT_CD = { farming: 2 * MIN, cooking: 2 * MIN, fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
+const ACT_CD = { cooking: 2 * MIN, fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-admin-key' } });
@@ -712,16 +712,6 @@ Object.assign(EVENTS, {
     need(now - last >= cd, '⏳ Wait a little before doing this again.');
     if (k === 'fishing') return activityFishing(acct, now);
     if (k === 'mining') return activityMining(acct, now);
-    if (k === 'farming') {
-      need((acct.day.farming || 0) < 10, '🌾 Daily farming limit reached (10 clicks). Come back tomorrow!');
-      pay(acct, M(10), 'Not enough RPO.');
-      let rpo = 25;
-      acct.balance += M(rpo);
-      acct.rep += 2;
-      acct.act[k] = now;
-      acct.day.farming = (acct.day.farming || 0) + 1;
-      return { message: '🌾 Farming done! +' + fmtRpo(M(rpo)) + ' RPO, +2 REP (cost 10 RPO).' };
-    }
     if (k === 'cooking') {
       need((acct.day.cooking || 0) < 12, '🍳 Daily cooking limit reached (12 clicks). Come back tomorrow!');
       const slot = Math.floor(gameHour(now) / 2);

@@ -407,7 +407,6 @@ const CHARS = [
   {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
-  farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market. Max 10 clicks a day.', cost:10, rpo:25, rep:2, cd:2*MIN},
   cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant. Max 12 clicks a day — one every 2 hours, miss a window and it is gone.', cost:15, rpo:35, rep:2, cd:2*MIN},
   fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%).', cost:0, rpo:2, rep:1, cd:1*MIN},
   mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for ore at the quarry. Pickaxe is rented: 10 RPO per dig. Ore gacha pays 5 / 10 / 15 / 25 RPO (max 25). Max 3 digs a day.', cost:0, rpo:9, rep:1, cd:5*MIN},
@@ -1071,7 +1070,7 @@ function register(){
   S.player = {name, charId:c.id, charName:c.name, charEmoji:c.emoji, role:c.role, gender:c.g, createdAt:Date.now()};
   S.rpo = 0; S.rep = 0; S.streak = 1; S.lastLogin = todayStr();
   save();
-  toast('🎉 Welcome to REPO City, '+name+'! Earn RPO by mining, quests and farming — then buy your farm plot to start growing.');
+  toast('🎉 Welcome to REPO City, '+name+'! Earn RPO by mining and quests — then buy your farm plot to start growing.');
   showGame();
 }
 
@@ -1239,10 +1238,6 @@ function renderActivities(){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       reward = '+10 RPO +1 REP · food 5 RPO · net +5/day · '+caredToday+'/1 today';
     }
-    if (k==='farming'){
-      const farmedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.farming||0) : 0;
-      reward += ' · '+farmedToday+'/10 clicks today';
-    }
     if (k==='cooking'){
       const cookedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.cooking||0) : 0;
       const slot = Math.floor(new Date().getHours()/2);
@@ -1303,7 +1298,7 @@ function renderFacilities(){
     '<div class="kv"><span>Stored</span><b>'+Object.values(S.inventory).reduce((a,b)=>a+b,0)+' / 200 items</b></div>' +
     '<div class="kv"><span>Meals / Feasts</span><b>'+S.meals+' / '+S.feasts+'</b></div></div>' +
   // Offices
-  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: farming, cooking, trading, delivery and crafting all earn RPO. No fixed job — pick what fits your day.</p>' +
+  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: cooking, trading, delivery and crafting all earn RPO. No fixed job — pick what fits your day.</p>' +
     '<button class="btn mt" onclick="switchTab(\'activities\')">Open Activities →</button></div>';
 }
 
@@ -1993,12 +1988,6 @@ function doActivity(k){
     if ((S.actDaily.mining||0) >= 3){ toast('⛏️ Daily mining limit reached (3 digs). Come back tomorrow!', true); return; }
     payCost = MINE_PAY;
   }
-  if (k==='farming'){
-    const t = todayStr();
-    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0}; S.fishCasts = 0; }
-    // safety cap: max 10 farming clicks/day — otherwise the pool drains too fast
-    if ((S.actDaily.farming||0) >= 10){ toast('🌾 Daily farming limit reached (10 clicks). Come back tomorrow!', true); return; }
-  }
   if (k==='petcare'){
     const t = todayStr();
     if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0, petcare:0}; S.fishCasts = 0; }
@@ -2048,7 +2037,6 @@ function doActivity(k){
     if (payCost === 0 && (S.actDaily.fishing||0) > 1 && (S.fishCasts||0) > 0) S.fishCasts--; // used a rented cast
   }
   if (k==='mining') S.actDaily.mining = (S.actDaily.mining||0) + 1;
-  if (k==='farming') S.actDaily.farming = (S.actDaily.farming||0) + 1;
   if (k==='cooking'){ S.actDaily.cooking = (S.actDaily.cooking||0) + 1; (S.actDaily.cookingSlots = S.actDaily.cookingSlots||[]).push(S._cookingSlot); }
   if (k==='petcare') S.actDaily.petcare = (S.actDaily.petcare||0) + 1;
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
@@ -2320,7 +2308,6 @@ function mapClock(){ return new Date().toLocaleTimeString([], {hour:'2-digit', m
 function mapInteractables(){
   const list = [
     {key:'fish', x:27.5*TILE, y:6*TILE, label:'🎣 Fish at the Lake', zone:'Lake', run:()=>doActivity('fishing')},
-    {key:'farm', x:5.5*TILE, y:5*TILE, label:'🌾 Farm Crops', zone:'Farm', run:()=>doActivity('farming')},
     {key:'farmpond', x:8.3*TILE, y:7*TILE, label:'🎣 Fish at the Farm Pond', zone:'Farm', run:()=>doActivity('fishing')},
     {key:'mine', x:11.25*TILE, y:6*TILE, label:'⛏️ Mine Ore', zone:'Quarry', run:()=>doActivity('mining')},
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
