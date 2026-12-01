@@ -23470,11 +23470,11 @@ var M = (rpo) => Math.round(rpo * 1e3);
 var R = (milli) => milli / 1e3;
 var MIN_WITHDRAW_RPO = 1e3;
 var LAND = {
-  kecil: { level: 1, price: 67500, yield: 450 },
-  sedang: { level: 5, price: 337500, yield: 2400 },
-  besar: { level: 10, price: 135e4, yield: 10140 },
-  prime: { level: 15, price: 675e4, yield: 55800 },
-  distrik: { level: 20, price: 3375e4, yield: 306900 }
+  kecil: { level: 1, price: 20250, yield: 135 },
+  sedang: { level: 5, price: 101250, yield: 720 },
+  besar: { level: 10, price: 405e3, yield: 3042 },
+  prime: { level: 15, price: 2025e3, yield: 16740 },
+  distrik: { level: 20, price: 10125e3, yield: 92070 }
 };
 var HOUSE = {
   buildCost: 1500,
@@ -23516,8 +23516,33 @@ var FARM_BUILD = {
   barn: { mats: { wood: 5, stone: 2 } },
   bed: { mats: { wood: 5 } }
 };
-var FARM_PLOT_PRICE = 1e3;
-var FARM_PLOT_SELLBACK = 900;
+var BANK_DAILY_RATE = 15e-4;
+var BANK_MIN_DEPOSIT = 5e3;
+var BANK_WITHDRAW_CUT = 0.05;
+function bankInterest(depositedMilli, depositedAt, now) {
+  if (!depositedMilli || !depositedAt) return 0;
+  const days = Math.max(0, (now - depositedAt) / DAY);
+  return Math.floor(depositedMilli * BANK_DAILY_RATE * days);
+}
+var STOCK_INIT = {
+  land: { kecil: 100, sedang: 100, besar: 100, prime: 100, distrik: 100 },
+  animals: { chicken: 821, goat: 82, sheep: 89, cow: 8 },
+  seeds: { corn: 4979, carrot: 2490, tomato: 1660, strawberry: 622, pumpkin: 249 }
+};
+function freshStock() {
+  return JSON.parse(JSON.stringify(STOCK_INIT));
+}
+async function loadStock(kv) {
+  let s = await kv.get("stock", "json").catch(() => null);
+  if (!s || !s.land || !s.animals || !s.seeds) {
+    s = freshStock();
+    await kv.put("stock", JSON.stringify(s));
+  }
+  return s;
+}
+async function saveStock(kv, stock) {
+  await kv.put("stock", JSON.stringify(stock));
+}
 var FARM_BEDS_PER_PLOT = 5;
 var LIVESTOCK_VALUE_CAP_PER_PLOT = 33e3;
 var CROP_VALUE_CAP_PER_PLOT = 33e3;
@@ -23616,7 +23641,9 @@ function freshAccount(wallet) {
     deliveryJob: null,
     farm: freshFarm(),
     streak: 0,
-    lastLogin: null
+    lastLogin: null,
+    bank: { deposited: 0, depositedAt: 0 }
+    // Bank deposit (user 1 Des 23:01) — milli-RPO + server timestamp; 0 = no active deposit
   };
 }
 function ensureFarmShape(acct) {
@@ -23732,10 +23759,10 @@ function feedEach(k) {
   return ANIMALS[k].feed;
 }
 function sellbackPrice(k, sick) {
-  return ANIMALS[k].price * 0.9 - (sick ? ANIMAL_TREAT : 0);
+  return ANIMALS[k].price * 0.95 - (sick ? ANIMAL_TREAT : 0);
 }
 function cropSellback(k) {
-  return Math.round(cropCost(k) * 0.9 * 100) / 100;
+  return Math.round(cropCost(k) * 0.95 * 100) / 100;
 }
 function matsValue(mats) {
   let v = 0;
@@ -23949,7 +23976,8 @@ function snapshot(acct) {
     farm: acct.farm,
     streak: acct.streak,
     lastLogin: acct.lastLogin,
-    migrated: acct.migrated || null
+    migrated: acct.migrated || null,
+    bank: acct.bank || { deposited: 0, depositedAt: 0 }
   };
 }
 var EVENTS = {
@@ -23963,9 +23991,13 @@ var EVENTS = {
     acct.missions.collect = true;
     return { message: "\u{1F4B0} Collected " + fmtRpo(M(pend.rpo)) + " RPO" + (pend.rep ? " + " + pend.rep + " REP" : "") + "!" };
   },
-  buyLand(acct, p, now) {
+  buyLand(acct, p, now, ctx) {
     const L = LAND[p.tier];
     need(L, "Unknown land tier.");
+    if (ctx && ctx.stock) {
+      need((ctx.stock.land[p.tier] || 0) > 0, "\u{1F3DD}\uFE0F " + L.name + " is sold out \u2014 the team stock (100) is empty. Sell some land back and it returns to stock.");
+      ctx.stock.land[p.tier]--;
+    }
     pay(acct, M(L.price), "Land costs " + fmtRpo(M(L.price)) + " RPO.");
     acct.land.push({ id: "land-" + uid(), tier: p.tier, building: "shop", lastCollect: now });
     return { message: "\u{1F331} Bought land + shop package for " + fmtRpo(M(L.price)) + " RPO! It earns " + L.yield + " RPO/day." };
@@ -23994,18 +24026,19 @@ var EVENTS = {
     pl.lastCollect = now;
     return { message: "\u{1F3E0} House built! Adds +" + HOUSE.baseYield + " RPO/day + " + HOUSE.baseRep + " REP/day on top of the shop (" + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + " RPO/day total)." + (pendRpo ? " Collected " + fmtRpo(M(pendRpo)) + " RPO pending first." : "") };
   },
-  sellPlot(acct, p, now) {
+  sellPlot(acct, p, now, ctx) {
     const pl = acct.land.find((x) => x.id === p.plotId);
     need(pl, "Plot not found.");
     const base = LAND[pl.tier].price + (pl.building === "house" ? HOUSE.buildCost : 0);
-    const price = Math.round(base * 0.9 * 100) / 100;
+    const price = Math.round(base * 0.95 * 100) / 100;
     const days = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
     const pendRpo = days > 0 ? Math.floor(plotRate(pl) * days * yieldMult(acct)) : 0;
     const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
     acct.land = acct.land.filter((x) => x.id !== p.plotId);
     acct.balance += M(price + pendRpo);
     acct.rep += pendRep;
-    return { message: "\u{1F3D9}\uFE0F Sold plot back to us for +" + fmtRpo(M(price)) + " RPO (90%)" + (pendRpo ? " + " + fmtRpo(M(pendRpo)) + " RPO pending earnings" : "") + "." };
+    if (ctx && ctx.stock) ctx.stock.land[pl.tier] = (ctx.stock.land[pl.tier] || 0) + 1;
+    return { message: "\u{1F3D9}\uFE0F Sold plot back to us for +" + fmtRpo(M(price)) + " RPO (95%)" + (pendRpo ? " + " + fmtRpo(M(pendRpo)) + " RPO pending earnings" : "") + "." };
   },
   // ---- market materials ----
   buyMat(acct, p, now) {
@@ -24069,19 +24102,19 @@ var EVENTS = {
       need(acct.farm.built.barn, "No barn built.");
       const n2 = Object.keys(ANIMALS).reduce((s, k) => s + ((acct.farm.animals[k] || {}).count || 0), 0);
       need(n2 === 0, "Your barn still has animals \u2014 sell them back first.");
-      const price2 = Math.round(matsValue(FARM_BUILD.barn.mats) * 0.9 * 100) / 100;
+      const price2 = Math.round(matsValue(FARM_BUILD.barn.mats) * 0.95 * 100) / 100;
       acct.farm.built.barn = false;
       acct.balance += M(price2);
-      return { message: "\u{1F3DA}\uFE0F Sold the barn back for +" + fmtRpo(M(price2)) + " RPO (90%)." };
+      return { message: "\u{1F3DA}\uFE0F Sold the barn back for +" + fmtRpo(M(price2)) + " RPO (95%)." };
     }
     need(p.kind === "bed", "Unknown building.");
     const idx = Number(p.idx);
     need(acct.farm.built.beds[idx], "Bed not built.");
     need(!acct.farm.crops.find((x) => x.bed === idx), "This bed still has a growing crop.");
-    const price = Math.round(matsValue(FARM_BUILD.bed.mats) * 0.9 * 100) / 100;
+    const price = Math.round(matsValue(FARM_BUILD.bed.mats) * 0.95 * 100) / 100;
     acct.farm.built.beds[idx] = false;
     acct.balance += M(price);
-    return { message: "\u{1F6CF}\uFE0F Sold garden bed " + (idx + 1) + " back for +" + fmtRpo(M(price)) + " RPO (90%)." };
+    return { message: "\u{1F6CF}\uFE0F Sold garden bed " + (idx + 1) + " back for +" + fmtRpo(M(price)) + " RPO (95%)." };
   },
   rentRobot(acct, p, now) {
     const plot = Number(p.plot);
@@ -24097,12 +24130,16 @@ var EVENTS = {
     return { message: "\u{1F916} Robot rented for Plot " + (plot + 1) + "! It works for 10 days: feeds your animals, harvests crops on time." };
   },
   // ---- crops ----
-  plantCrop(acct, p, now) {
+  plantCrop(acct, p, now, ctx) {
     const bed = Number(p.bed), qty = Math.max(1, Math.floor(Number(p.qty) || 1));
     const c = CROPS[p.crop];
     need(c, "Unknown crop.");
     need(acct.farm.built.beds[bed], "Build this garden bed first (5 wood).");
     need(!acct.farm.crops.find((x) => x.bed === bed), "That bed is already growing.");
+    if (ctx && ctx.stock) {
+      need((ctx.stock.seeds[p.crop] || 0) >= qty, "\u{1F331} " + p.crop + " seeds are sold out \u2014 the team stock is empty.");
+      ctx.stock.seeds[p.crop] -= qty;
+    }
     const cost = cropCost(p.crop) * qty;
     const cash = c.seed * qty;
     need((acct.inventory.fertilizer || 0) >= qty, "\u{1F331} Buy Fertilizer in the Market first (200 RPO). Every plant needs 1 fertilizer.");
@@ -24135,7 +24172,7 @@ var EVENTS = {
     const price = Math.round(cropSellback(g.crop) * qty * 100) / 100;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     acct.balance += M(price);
-    return { message: "\u{1F331} Sold " + qty + "\xD7 " + g.crop + " back for +" + fmtRpo(M(price)) + " RPO (90% of cost)." };
+    return { message: "\u{1F331} Sold " + qty + "\xD7 " + g.crop + " back for +" + fmtRpo(M(price)) + " RPO (95% of cost)." };
   },
   clearBed(acct, p, now) {
     const bed = Number(p.bed);
@@ -24145,13 +24182,17 @@ var EVENTS = {
     return { message: "\u{1F9F9} Cleared the withered crop \u2014 ready to plant again." };
   },
   // ---- livestock ----
-  buyAnimal(acct, p, now) {
+  buyAnimal(acct, p, now, ctx) {
     const a = ANIMALS[p.k];
     need(a, "Unknown animal.");
     need(acct.farm.built.barn, "Build the barn first (5 wood + 2 stone).");
     const st = acct.farm.animals[p.k];
     need(!st.sick, "Your animals are sick \u2014 treat them first (50 RPO).");
     need(livestockValue(acct) + a.price <= livestockCap(acct), "\u{1F404} Barn full! Livestock is capped at " + fmtRpo(M(livestockCap(acct))) + " RPO total value.");
+    if (ctx && ctx.stock) {
+      need((ctx.stock.animals[p.k] || 0) > 0, "\u{1F404} " + p.k + " is sold out \u2014 the team stock is empty. Sell one back and it returns to stock.");
+      ctx.stock.animals[p.k]--;
+    }
     pay(acct, M(a.price), "Not enough RPO.");
     if (!Array.isArray(st.born)) st.born = Array(st.count || 0).fill(st.lastCollect || now);
     if (st.count === 0) {
@@ -24204,7 +24245,7 @@ var EVENTS = {
     st.treatedAt = now;
     return { message: "\u{1F48A} Treated your animals \u2014 healthy and producing again!" + (pend > 0 ? " Also sold the produce from before they got sick: +" + fmtRpo(M(pend)) + " RPO." : "") + " \u26A0\uFE0F They are still hungry \u2014 feed them now or they will fall sick again within an hour." };
   },
-  sellAnimal(acct, p, now) {
+  sellAnimal(acct, p, now, ctx) {
     const a = ANIMALS[p.k];
     need(a, "Unknown animal.");
     const st = acct.farm.animals[p.k];
@@ -24223,7 +24264,8 @@ var EVENTS = {
     }
     const price = sellbackPrice(p.k, wasSick);
     acct.balance += M(price);
-    return { message: "Sold an animal back to us for +" + fmtRpo(M(price)) + " RPO (90%" + (wasSick ? " \u2014 50 RPO treatment cost deducted" : "") + ")." };
+    if (ctx && ctx.stock) ctx.stock.animals[p.k] = (ctx.stock.animals[p.k] || 0) + 1;
+    return { message: "Sold an animal back to us for +" + fmtRpo(M(price)) + " RPO (95%" + (wasSick ? " \u2014 50 RPO treatment cost deducted" : "") + ")." };
   },
   // ---- workers ----
   collectWorkerPay(acct, p, now) {
@@ -24232,6 +24274,36 @@ var EVENTS = {
     acct.farm.workerLast = now;
     acct.balance += M(amt);
     return { message: "\u{1F4B0} Collected " + fmtRpo(M(amt)) + " RPO of worker pay!" };
+  },
+  // ---- Bank deposit (user 1 Des 23:01 WIB). One deposit slot per player.
+  // Deposit moves RPO from balance into bank.deposited (server timestamp).
+  // A top-up first rolls the accrued interest into the principal, then adds
+  // the new amount and resets the clock — so interest is never lost and
+  // never double-counted. Withdraw (unlock) pays (principal + interest)
+  // x 95% back to balance and clears the slot. The client never sends an
+  // interest amount — it is always computed here from depositedAt.
+  bankDeposit(acct, p, now) {
+    if (!acct.bank) acct.bank = { deposited: 0, depositedAt: 0 };
+    const amt = Math.floor(Number(p.amount));
+    need(Number.isInteger(amt) && amt >= BANK_MIN_DEPOSIT, "Minimum deposit is " + BANK_MIN_DEPOSIT.toLocaleString("en-US") + " RPO.");
+    need(acct.balance >= M(amt), "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO.");
+    const accrued = bankInterest(acct.bank.deposited, acct.bank.depositedAt, now);
+    acct.balance -= M(amt);
+    acct.bank.deposited = (acct.bank.deposited || 0) + accrued + M(amt);
+    acct.bank.depositedAt = now;
+    return { message: "\u{1F3E6} Deposited " + fmtRpo(M(amt)) + " RPO. It earns 0.15%/day (" + fmtRpo(M(Math.floor(R(acct.bank.deposited) * BANK_DAILY_RATE))) + " RPO/day at the current balance). Unlock anytime \u2014 withdrawal pays 95% of principal + interest." };
+  },
+  bankWithdraw(acct, p, now) {
+    if (!acct.bank) acct.bank = { deposited: 0, depositedAt: 0 };
+    need(acct.bank.deposited > 0, "No active bank deposit to unlock.");
+    const principal = acct.bank.deposited;
+    const interest = bankInterest(principal, acct.bank.depositedAt, now);
+    const total = principal + interest;
+    const paid = Math.floor(total * (1 - BANK_WITHDRAW_CUT));
+    acct.bank.deposited = 0;
+    acct.bank.depositedAt = 0;
+    acct.balance += paid;
+    return { message: "\u{1F3E6} Unlocked! Principal " + fmtRpo(principal) + " + interest " + fmtRpo(M(interest)) + " = " + fmtRpo(total) + " RPO, minus 5% cut \u2192 +" + fmtRpo(paid) + " RPO back to your balance." };
   }
 };
 Object.assign(EVENTS, {
@@ -24572,7 +24644,8 @@ var rpo_game_bank_default = {
           tickState(acct, Date.now());
           await saveAccount(kv, acct);
           const payouts = await payoutsFor(kv, wallet);
-          return J({ ...snapshot(acct), payouts });
+          const stock = await loadStock(kv);
+          return J({ ...snapshot(acct), payouts, stock });
         });
       } catch {
         return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
@@ -24640,15 +24713,18 @@ var rpo_game_bank_default = {
           await kv.put(evtKey, "1", { expirationTtl: 604800 });
           const acct = await loadAccount(kv, wallet);
           tickState(acct, Date.now());
+          const stock = await loadStock(kv);
+          const ctx = { stock };
           let out;
           try {
-            out = fn(acct, params || {}, Date.now());
+            out = fn(acct, params || {}, Date.now(), ctx);
           } catch (e) {
             await kv.delete(evtKey);
             return J({ error: e.message || "event rejected" }, 400);
           }
           await saveAccount(kv, acct);
-          return J({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct) });
+          if (["buyLand", "sellPlot", "buyAnimal", "sellAnimal", "plantCrop"].includes(type)) await saveStock(kv, stock);
+          return J({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct), stock });
         });
       } catch {
         return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);

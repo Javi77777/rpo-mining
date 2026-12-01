@@ -242,8 +242,10 @@
       </div>
       <div class="card">
         <h3>📦 Limits</h3>
-        <div class="kv"><span>Total bridge capacity</span><b>10,000,000 RPO</b></div>
-        <div class="kv"><span>Per side</span><b>5,000,000 RPO</b></div>
+        <div class="kv"><span>Total bridge capacity</span><b>300,000 RPO</b></div>
+        <div class="kv"><span>Per side</span><b>150,000 RPO</b></div>
+        <div class="kv"><span>Per transaction</span><b>150,000 RPO</b></div>
+        <div class="kv"><span>Per day</span><b>150,000 RPO</b></div>
         <div class="kv"><span>Top-up</span><b>Capacity refills when it runs low</b></div>
       </div>
       <div class="card">
@@ -281,7 +283,9 @@
     token: '0xE66D29989591966C7e28d0C442B8d701Ead580f7',
     bridge: '0x9BA8299d4233654956E6B0927057C8d0ffA81f67',
     minRpo: 1000, // minimum 1,000 RPO per bridge — stops small multi-account balances from draining out
-    limitTotal: 10000000
+    limitTotal: 300000, // total bridge capacity 300,000 RPO (150,000 per side: BSC + L1)
+    maxTx: 150000, // max 150,000 RPO per transaction
+    maxDaily: 150000 // max 150,000 RPO released per UTC day
   };
   function fmt(n, dp) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: dp == null ? 0 : dp, maximumFractionDigits: dp == null ? 0 : dp }); }
   function showToast(msg) {
