@@ -914,23 +914,8 @@ async function bankConnect(){
     BANK.wallet = j.wallet; BANK.session = j.session;
     try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch(e){}
     const st = await bankFetch('/api/state?wallet=' + j.wallet);
-    const fresh = !st.migrated && st.balance === 0 && (!st.land || !st.land.length) && (!st.farm || st.farm.plots === 0);
-    const hasLocal = (S.rpo > 0 || (S.land && S.land.length) || (S.farm && (S.farm.plots > 0 || (S.farm.crops && S.farm.crops.length))));
-    if (fresh && hasLocal) {
-      try { localStorage.setItem('rpo_city_v1_backup_pre_bank', JSON.stringify(S)); } catch(e){}
-      if (confirm('Your Game Bank is empty (0 RPO). Move your local save (' + fmt(S.rpo) + ' RPO + farm) into the Bank ONCE? This is recorded on the server. (Cancel = stay in local mode, nothing changes.)')) {
-        const m = await bankFetch('/api/migrate', { session: BANK.session, save: { rpo: S.rpo, rep: S.rep, happiness: S.happiness, bank: S.bank, land: S.land, inventory: S.inventory, meals: S.meals, feasts: S.feasts, pets: S.pets, skills: S.skills, guild: S.guild, guildRepClaimed: S.guildRepClaimed, farm: S.farm, demoBought: S.demoBought } });
-        bankApplySnapshot(m.state);
-        toast('🏦 Local save moved into the Game Bank once. ' + (m.message || ''));
-      } else {
-        toast('Bank: staying in local mode. Connect again anytime to move your save.', true);
-        BANK.session = null; BANK.wallet = null;
-        try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e){}
-        render(); return;
-      }
-    } else {
-      bankApplySnapshot(st);
-    }
+    // Migration REMOVED 2026-12-01 (user decision): local saves are client-forgable, so the Bank never adopts them. Bank starts at 0; local demo progress stays local-only.
+    bankApplySnapshot(st);
     BANK.enabled = true;
     toast('🏦 Game Bank connected: ' + j.wallet.slice(0,6) + '…' + j.wallet.slice(-4) + '. Your RPO now lives on the server — editing localStorage cannot change it.');
     render();

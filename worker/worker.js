@@ -23469,7 +23469,6 @@ var MIN = 6e4;
 var M = (rpo) => Math.round(rpo * 1e3);
 var R = (milli) => milli / 1e3;
 var MIN_WITHDRAW_RPO = 1e3;
-var MIGRATE_MAX_BALANCE_RPO = 1e6;
 var LAND = {
   kecil: { level: 1, price: 67500, yield: 450 },
   sedang: { level: 5, price: 337500, yield: 2400 },
@@ -24474,96 +24473,6 @@ function activityMining(acct, now) {
   acct.day.mining = (acct.day.mining || 0) + 1;
   return { message: "\u26CF\uFE0F Mined ore worth " + fmtRpo(M(rpo)) + " RPO! +1 REP.", extra: { rpo } };
 }
-function adoptMigration(acct, save, now) {
-  need(!acct.migrated, "This account already migrated a local save once.");
-  need(acct.balance === 0 && acct.land.length === 0 && farmPlots(acct) === 0, "Migration is only for a fresh bank account.");
-  const s = save || {};
-  const clampTs = (t) => typeof t === "number" && t > 0 ? Math.min(t, now + HOUR) : 0;
-  let bal = Math.max(0, Math.floor(Number(s.rpo) || 0));
-  let trimmed = 0;
-  if (bal > MIGRATE_MAX_BALANCE_RPO) {
-    trimmed = bal - MIGRATE_MAX_BALANCE_RPO;
-    bal = MIGRATE_MAX_BALANCE_RPO;
-  }
-  let bank = Math.max(0, Math.floor(Number(s.bankDeposited) || Number((s.bank || {}).deposited) || 0));
-  if (bank > MIGRATE_MAX_BALANCE_RPO) {
-    trimmed += bank - MIGRATE_MAX_BALANCE_RPO;
-    bank = MIGRATE_MAX_BALANCE_RPO;
-  }
-  const land = Array.isArray(s.land) ? s.land : [];
-  need(land.length <= 50, "Migration rejected: too many land plots in the local save.");
-  const landAdopted = land.filter((pl) => pl && LAND[pl.tier]).map((pl) => ({
-    id: "land-" + uid(),
-    tier: pl.tier,
-    building: pl.building === "house" ? "house" : "shop",
-    houseLevel: pl.building === "house" ? Math.min(5, Math.max(1, Number(pl.houseLevel) || 1)) : 0,
-    lastCollect: clampTs(pl.lastCollect) || now
-  }));
-  const f2 = s.farm || {};
-  const plots = Math.max(0, Math.min(20, Math.floor(Number(f2.plots) || (f2.owned ? 1 : 0))));
-  const animals = {};
-  Object.keys(ANIMALS).forEach((k) => {
-    const st = (f2.animals || {})[k] || {};
-    const count = Math.max(0, Math.floor(Number(st.count) || 0));
-    animals[k] = {
-      count,
-      born: Array(count).fill(clampTs(st.lastCollect) || now),
-      lastCollect: clampTs(st.lastCollect),
-      sick: !!st.sick,
-      sickSince: clampTs(st.sickSince),
-      lastFed: clampTs(st.lastFed) || now,
-      treatedAt: clampTs(st.treatedAt)
-    };
-  });
-  const lv = Object.keys(ANIMALS).reduce((sum, k) => sum + animals[k].count * ANIMALS[k].price, 0);
-  need(lv <= plots * LIVESTOCK_VALUE_CAP_PER_PLOT, "Migration rejected: livestock value exceeds the capacity of the migrated plots.");
-  const crops = Array.isArray(f2.crops) ? f2.crops.filter((g) => g && CROPS[g.crop]) : [];
-  need(crops.length <= plots * FARM_BEDS_PER_PLOT, "Migration rejected: too many growing crops for the migrated plots.");
-  const cv = crops.reduce((sum, g) => sum + Math.max(1, Math.floor(Number(g.qty) || 1)) * cropCost(g.crop), 0);
-  need(cv <= plots * CROP_VALUE_CAP_PER_PLOT, "Migration rejected: growing-crop value exceeds the capacity of the migrated plots.");
-  const workers = Array.isArray(f2.workers) ? f2.workers.slice(0, WORKER_MAX) : [];
-  const robots = Array.isArray(f2.robots) ? f2.robots.filter((r) => r && Number.isInteger(r.plot) && r.plot < plots).slice(0, plots) : [];
-  const built = f2.built || {};
-  const beds = Array.isArray(built.beds) ? built.beds.slice(0, plots * FARM_BEDS_PER_PLOT).map((x) => !!x) : [];
-  while (beds.length < plots * FARM_BEDS_PER_PLOT) beds.push(false);
-  const inv = {};
-  let invTotal = 0;
-  for (const k of Object.keys(MATS)) {
-    const n2 = Math.max(0, Math.floor(Number((s.inventory || {})[k]) || 0));
-    if (n2 > 0) {
-      inv[k] = n2;
-      invTotal += n2;
-    }
-  }
-  need(invTotal <= 200, "Migration rejected: warehouse holds more than 200 items in the local save.");
-  const pets = Array.isArray(s.pets) ? s.pets.filter((x) => PETS[x] !== void 0).slice(0, 1) : [];
-  const skills = Array.isArray(s.skills) ? s.skills.filter((x) => COURSES[x] !== void 0) : [];
-  acct.balance = M(bal);
-  acct.bankDeposited = M(bank);
-  acct.rep = Math.max(0, Math.floor(Number(s.rep) || 0));
-  acct.happiness = Math.max(0, Math.min(100, Number(s.happiness) || 50));
-  acct.land = landAdopted;
-  acct.inventory = inv;
-  acct.meals = Math.max(0, Math.floor(Number(s.meals) || 0));
-  acct.feasts = Math.max(0, Math.floor(Number(s.feasts) || 0));
-  acct.pets = pets;
-  acct.skills = skills;
-  acct.guild = typeof s.guild === "string" ? s.guild : null;
-  acct.guildRepClaimed = !!s.guildRepClaimed;
-  acct.farm = {
-    owned: plots > 0,
-    plots,
-    robots,
-    crops: crops.map((g) => ({ crop: g.crop, qty: Math.max(1, Math.floor(Number(g.qty) || 1)), plantedAt: clampTs(g.plantedAt) || now, readyAt: clampTs(g.readyAt) || now + CROPS[g.crop].hours * HOUR, bed: Math.max(0, Math.floor(Number(g.bed) || 0)), withered: !!g.withered })),
-    animals,
-    workers: workers.map((w) => ({ id: String(w.id || "w-" + uid()), name: String(w.name || "Worker"), hunger: Math.max(0, Math.min(100, Number(w.hunger) || 100)), sick: !!w.sick, hungerAt: clampTs(w.hungerAt) || now, hiredAt: clampTs(w.hiredAt) || now })),
-    workerLast: clampTs(f2.workerLast) || now,
-    built: { cottage: !!built.cottage, barn: !!built.barn, beds }
-  };
-  acct.demoBought = Array.isArray(s.demoBought) ? s.demoBought.filter((x) => DEMO_LISTINGS[x]) : [];
-  acct.migrated = { at: now, balanceRpo: bal, trimmedRpo: trimmed, note: trimmed > 0 ? "Local balance trimmed by " + fmtRpo(M(trimmed)) + " RPO (cap " + fmtRpo(M(MIGRATE_MAX_BALANCE_RPO)) + " RPO)." : "Full local save adopted within caps." };
-  return acct.migrated;
-}
 function isAdmin(request, env, body) {
   const key = request.headers.get("x-admin-key") || new URL(request.url).searchParams.get("key") || body && body.key;
   return !!env.RPO_GAME_BANK_SECRET && key === env.RPO_GAME_BANK_SECRET;
@@ -24709,19 +24618,6 @@ var rpo_game_bank_default = {
       }
       await saveAccount(kv, acct);
       return json({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct) });
-    }
-    if (path === "/api/migrate" && method === "POST") {
-      const wallet = await getSessionWallet(kv, body.session);
-      if (!wallet) return json({ error: "invalid session \u2014 connect your wallet again" }, 401);
-      const acct = await loadAccount(kv, wallet);
-      tickState(acct, Date.now());
-      try {
-        const rec = adoptMigration(acct, body.save || {}, Date.now());
-        await saveAccount(kv, acct);
-        return json({ ok: true, message: "Local save moved to the Game Bank once. " + (rec.note || ""), state: snapshot(acct) });
-      } catch (e) {
-        return json({ error: e.message || "migration rejected" }, 400);
-      }
     }
     if (path === "/api/withdraw" && method === "POST") {
       const { wallet, amount, message, signature, eventId } = body;
