@@ -24051,14 +24051,15 @@ var EVENTS = {
     need(acct.farm.built.beds[bed], "Build this garden bed first (5 wood).");
     need(!acct.farm.crops.find((x) => x.bed === bed), "That bed is already growing.");
     const cost = cropCost(p.crop) * qty;
+    const cash = c.seed * qty;
     need((acct.inventory.fertilizer || 0) >= qty, "\u{1F331} Buy Fertilizer in the Market first (200 RPO). Every plant needs 1 fertilizer.");
     need((acct.inventory.water || 0) >= qty, "\u{1F4A7} Buy Water in the Market first (100 RPO). Every plant needs 1 water.");
     need(growingCropValue(acct) + cost <= cropCap(acct), "\u{1F331} Crop capacity full (" + fmtRpo(M(cropCap(acct))) + " RPO). Harvest something first or buy another farm plot.");
-    pay(acct, M(cost), "Not enough RPO. " + qty + "\xD7 costs " + fmtRpo(M(cost)) + " RPO.");
+    pay(acct, M(cash), "Not enough RPO. " + qty + "\xD7 seeds cost " + fmtRpo(M(cash)) + " RPO (+ 1 fertilizer + 1 water each from inventory).");
     acct.inventory.fertilizer -= qty;
     acct.inventory.water -= qty;
     acct.farm.crops.push({ crop: p.crop, qty, plantedAt: now, readyAt: now + c.hours * HOUR, bed, withered: false });
-    return { message: "\u{1F331} Planted " + qty + "\xD7 " + p.crop + " in Bed " + (bed + 1) + " (cost " + fmtRpo(M(cost)) + " RPO)! Ready in 7 days." };
+    return { message: "\u{1F331} Planted " + qty + "\xD7 " + p.crop + " in Bed " + (bed + 1) + " (seed " + fmtRpo(M(cash)) + " RPO + 1 fertilizer + 1 water each)! Ready in 7 days." };
   },
   harvestCrop(acct, p, now) {
     const bed = Number(p.bed);

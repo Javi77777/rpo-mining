@@ -1523,18 +1523,19 @@ function plantCropBed(i, qty){
   const k = sel ? sel.value : 'corn';
   if (BANK.enabled) return bankEvent('plantCrop', {bed: i, crop: k, qty});
   const c = CROPS[k];
-  const cost = cropCost(k) * qty; // seeds + fertilizer + water, per plant
-  if (S.rpo < cost){ toast('Not enough RPO. '+qty+'× '+c.name+' costs '+fmt(cost)+' RPO (seed '+fmt(c.seed)+' + fertilizer 200 + water 100 each).', true); return; }
+  const cost = cropCost(k) * qty; // capacity value: seed + fertilizer + water, per plant
+  const cash = c.seed * qty; // cash charged: seed only — fertilizer + water come from inventory (fix 1 Des: was double-charged)
+  if (S.rpo < cash){ toast('Not enough RPO. '+qty+'× '+c.name+' seeds cost '+fmt(cash)+' RPO (+ 1 fertilizer + 1 water each from inventory).', true); return; }
   // planting needs fertilizer + water (bought from us in the Market) — the crop takes 7 days to grow
   if ((S.inventory.fertilizer||0) < qty){ toast('🌱 Buy Fertilizer in the Market first (200 RPO). Every plant needs 1 fertilizer.', true); return; }
   if ((S.inventory.water||0) < qty){ toast('💧 Buy Water in the Market first (100 RPO). Every plant needs 1 water.', true); return; }
   // crop capacity is the TOTAL RPO VALUE of growing crops (33,000 per plot) — not bed count
   if (growingCropValue() + cost > cropCap()){ toast('🌱 Crop capacity full! Growing crops are capped at '+fmt(cropCap())+' RPO total cost ('+farmPlots()+' plot'+(farmPlots()===1?'':'s')+' x 33,000) — now '+fmt(growingCropValue())+' RPO. Harvest something first or buy another farm plot.', true); return; }
-  S.rpo -= cost;
+  S.rpo -= cash;
   S.inventory.fertilizer -= qty; S.inventory.water -= qty;
   S.farm.crops.push({crop:k, qty, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false});
   save(); render();
-  toast(c.emoji+' Planted '+qty+'× '+c.name+' in Bed '+(i+1)+' (cost '+fmt(cost)+' RPO)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO).');
+  toast(c.emoji+' Planted '+qty+'× '+c.name+' in Bed '+(i+1)+' (seed '+fmt(cash)+' RPO + fertilizer + water)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO).');
 }
 function harvestCropBed(i){
   if (BANK.enabled) return bankEvent('harvestCrop', {bed: i});
