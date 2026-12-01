@@ -23530,10 +23530,7 @@ var TREAT_FEED_GRACE = 1 * HOUR;
 var CROP_WITHER_AFTER = 24 * HOUR;
 var ROBOT_RENT = 300;
 var ROBOT_DAYS = 10;
-var WORKER_HIRE = 300;
-var WORKER_MAX = 5;
 var WORKER_PAY = 10;
-var WORKER_HEAL = 100;
 var FISH_PASS = { price: 15, casts: 3, odds: [{ w: "500g", p: 0.5, rpo: 2 }, { w: "1kg", p: 0.4, rpo: 5 }, { w: "3kg", p: 0.07, rpo: 15 }, { w: "7kg", p: 0.03, rpo: 25 }] };
 var MINE_PAY = 10;
 var PETS = { cat: 200, dog: 300 };
@@ -23541,8 +23538,20 @@ var MEALS = { meal: { price: 25, hunger: 40, name: "Meal" }, feast: { price: 60,
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, x-admin-key" } });
+var ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
+  "https://javi77777.github.io",
+  "https://rpo-game-bank.aura-spirits-game.workers.dev"
+]);
+function allowedOrigin(request) {
+  const o = request && request.headers ? request.headers.get("origin") : null;
+  return o && ALLOWED_ORIGINS.has(o) ? o : null;
+}
+function corsHeaders(request) {
+  const o = allowedOrigin(request);
+  return o ? { "access-control-allow-origin": o, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, x-admin-key, x-session" } : {};
+}
+function json(data, status = 200, req = null) {
+  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...corsHeaders(req) } });
 }
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -23616,6 +23625,11 @@ function ensureFarmShape(acct) {
   if (!Array.isArray(f2.crops)) f2.crops = [];
   if (!Array.isArray(f2.robots)) f2.robots = [];
   if (!Array.isArray(f2.workers)) f2.workers = [];
+  for (const w of f2.workers) {
+    w.sick = false;
+    w.hunger = 100;
+  }
+  if (!f2.workers.length) f2.workers.push({ id: "w-" + uid(), name: "Budi", hunger: 100, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
   if (!f2.built) f2.built = { cottage: false, barn: false, beds: [] };
   if (!f2.animals) f2.animals = {};
   Object.keys(ANIMALS).forEach((k) => {
@@ -23793,16 +23807,52 @@ function robotTick(acct, now) {
     acct.rep += 1;
   }
 }
-function farmTick(acct, now) {
-  robotTick(acct, now);
-  for (const w of acct.farm.workers) {
-    const days = (now - (w.hungerAt || now)) / DAY;
-    if (days > 0) {
-      w.hunger = Math.max(0, w.hunger - 40 * days);
-      w.hungerAt = now;
-      if (w.hunger <= 0 && !w.sick) w.sick = true;
+function workerTick(acct, now) {
+  if (!workingWorkers(acct).length) return;
+  let cost = 0;
+  const types = [];
+  for (const k of Object.keys(ANIMALS)) {
+    const st = acct.farm.animals[k];
+    if (!st || !st.count) continue;
+    if (now - (st.lastFed || st.lastCollect || now) >= DAY) {
+      cost += M(feedEach(k)) * st.count;
+      types.push(k);
     }
   }
+  if (types.length && acct.balance >= cost) {
+    acct.balance -= cost;
+    for (const k of types) {
+      const st = acct.farm.animals[k];
+      st.lastFed = now;
+      if (!Array.isArray(st.fedLog)) st.fedLog = [];
+      st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
+      st.fedLog.push(now);
+    }
+  }
+  for (const g of [...acct.farm.crops || []]) {
+    if (g.withered || !CROPS[g.crop]) continue;
+    if (now < g.readyAt) continue;
+    const c = CROPS[g.crop], qty = g.qty || 1;
+    acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
+    acct.balance += M(c.sell * qty);
+    acct.rep += 1;
+  }
+  for (const k of Object.keys(ANIMALS)) {
+    const st = acct.farm.animals[k];
+    if (!st || !st.count) continue;
+    if (!st.lastCollect || now - st.lastCollect >= 7 * DAY) {
+      const refTime = st.sick ? st.sickSince || now : now;
+      const amt = animalPending(acct, k, refTime);
+      if (amt > 0) {
+        st.lastCollect = now;
+        acct.balance += M(amt);
+      }
+    }
+  }
+}
+function farmTick(acct, now) {
+  robotTick(acct, now);
+  workerTick(acct, now);
   if (workingWorkers(acct).length === 0) acct.farm.workerLast = now;
   for (const g of acct.farm.crops) {
     if (!g.withered && CROPS[g.crop]) {
@@ -24176,61 +24226,12 @@ var EVENTS = {
     return { message: "Sold an animal back to us for +" + fmtRpo(M(price)) + " RPO (90%" + (wasSick ? " \u2014 50 RPO treatment cost deducted" : "") + ")." };
   },
   // ---- workers ----
-  hireWorker(acct, p, now) {
-    need(acct.farm.built.cottage, "Build the cottage first (10 wood).");
-    need(acct.farm.workers.length < WORKER_MAX, "You already have the maximum of " + WORKER_MAX + " workers.");
-    pay(acct, M(WORKER_HIRE), "Hiring costs " + fmtRpo(M(WORKER_HIRE)) + " RPO.");
-    const names2 = ["Budi", "Sari", "Agus", "Dewi", "Joko", "Rina", "Eko", "Maya"];
-    const name = names2[acct.farm.workers.length % names2.length];
-    acct.farm.workers.push({ id: "w-" + uid(), name, hunger: 100, sick: false, hungerAt: now, hiredAt: now });
-    return { message: "\u{1F477} Hired " + name + "! They earn +" + WORKER_PAY + " RPO/day while healthy." };
-  },
   collectWorkerPay(acct, p, now) {
     const amt = pendingWorkerRPO(acct, now);
     need(amt > 0, "No worker pay pending yet.");
     acct.farm.workerLast = now;
     acct.balance += M(amt);
     return { message: "\u{1F4B0} Collected " + fmtRpo(M(amt)) + " RPO of worker pay!" };
-  },
-  feedMeal(acct, p, now) {
-    need(acct.farm.workers.length > 0, "No workers to feed.");
-    pay(acct, M(MEALS.meal.price), "A meal costs 25 RPO.");
-    let w = acct.farm.workers[0];
-    for (const x of acct.farm.workers) if (x.hunger < w.hunger) w = x;
-    w.hunger = Math.min(100, w.hunger + 40);
-    w.hungerAt = now;
-    return { message: "\u{1F372} Fed " + w.name + " (+40 hunger). Hunger now " + Math.round(w.hunger) + "/100." + (w.sick ? " Still sick \u2014 heal at the Hospital (100 RPO)." : "") };
-  },
-  feedFeast(acct, p, now) {
-    need(acct.farm.workers.length > 0, "No workers to feed.");
-    pay(acct, M(MEALS.feast.price), "A feast costs 60 RPO.");
-    for (const w of acct.farm.workers) {
-      w.hunger = Math.min(100, w.hunger + 100);
-      w.hungerAt = now;
-    }
-    const sickN = acct.farm.workers.filter((w) => w.sick).length;
-    return { message: "\u{1F371} Feast! All workers fed (+100 hunger each)." + (sickN ? " " + sickN + " still sick \u2014 heal at the Hospital (100 RPO each)." : "") };
-  },
-  healWorker(acct, p, now) {
-    const w = acct.farm.workers.find((x) => x.id === p.id);
-    need(w && w.sick, "No sick worker with that id.");
-    pay(acct, M(WORKER_HEAL), "Need " + WORKER_HEAL + " RPO to heal.");
-    w.sick = false;
-    w.hunger = 50;
-    w.hungerAt = now;
-    return { message: "\u{1F3E5} " + w.name + " is healed and back to work!" };
-  },
-  fireWorker(acct, p, now) {
-    const w = acct.farm.workers.find((x) => x.id === p.id);
-    need(w, "No worker with that id.");
-    let share = 0;
-    if (!w.sick) {
-      const days = Math.min(7, (now - Math.max(w.hiredAt || acct.farm.workerLast, acct.farm.workerLast)) / DAY);
-      if (days > 0) share = Math.floor(WORKER_PAY * days);
-    }
-    if (share > 0) acct.balance += M(share);
-    acct.farm.workers = acct.farm.workers.filter((x) => x.id !== p.id);
-    return { message: "\u{1F3E0} " + w.name + " was sent home (dirumahkan)." + (share > 0 ? " Final pay " + fmtRpo(M(share)) + " RPO settled." : " No pay was owed.") + " No more wages or meals." };
   }
 };
 Object.assign(EVENTS, {
@@ -24395,7 +24396,9 @@ var WalletLock = class {
     } catch {
     }
     if (body.action === "acquire") {
-      if (!this.locked) {
+      const stored = await this.state.storage.get("lock").catch(() => null);
+      const live = stored && stored.locked && Date.now() - (stored.at || 0) < 3e4;
+      if (!this.locked && !live) {
         this.locked = true;
         this.token = uid();
         await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
@@ -24412,7 +24415,9 @@ var WalletLock = class {
       });
     }
     if (body.action === "release") {
-      if (!body.token || body.token !== this.token) return json({ ok: false, error: "bad token" }, 409);
+      const storedRel = await this.state.storage.get("lock").catch(() => null);
+      const cur = this.token || storedRel && storedRel.token;
+      if (!body.token || body.token !== cur) return json({ ok: false, error: "bad token" }, 409);
       await this.state.storage.delete("lock");
       try {
         await this.state.storage.deleteAlarm();
@@ -24478,7 +24483,7 @@ async function withWalletLock(env, wallet, fn) {
   }
 }
 function isAdmin(request, env, body) {
-  const key = request.headers.get("x-admin-key") || new URL(request.url).searchParams.get("key") || body && body.key;
+  const key = request.headers.get("x-admin-key");
   return !!env.RPO_GAME_BANK_SECRET && key === env.RPO_GAME_BANK_SECRET;
 }
 async function loadAccount(kv, wallet) {
@@ -24534,59 +24539,67 @@ async function allPayouts(kv) {
 var rpo_game_bank_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const J = (data, status) => json(data, status, request);
     const kv = env.RPO_GAME_BANK_KV;
     const path = url.pathname;
     const method = request.method;
     if (method === "OPTIONS") {
       return new Response(null, { status: 204, headers: {
-        "access-control-allow-origin": "*",
+        ...corsHeaders(request),
         "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "content-type, x-admin-key",
+        "access-control-allow-headers": "content-type, x-admin-key, x-session",
         "access-control-max-age": "86400"
       } });
     }
     if (path === "/api/info" && method === "GET") {
-      return json({
+      return J({
         game: "REPO City \u2014 Game Bank",
         minWithdrawRpo: MIN_WITHDRAW_RPO,
         note: "Withdrawals only create a payout record. No automatic on-chain payment. Payouts are funded manually by the team.",
         dayTimezone: "Asia/Jakarta"
       });
     }
+    const sessionWallet = async () => {
+      const s = request.headers.get("x-session") || url.searchParams.get("session") || "";
+      return getSessionWallet(kv, s);
+    };
     if (path === "/api/state" && method === "GET") {
-      const wallet = (url.searchParams.get("wallet") || "").toLowerCase();
-      if (!/^0x[0-9a-f]{40}$/.test(wallet)) return json({ error: "bad wallet" }, 400);
+      const wallet = await sessionWallet();
+      if (!wallet) return J({ error: "unauthorized \u2014 sign in with your wallet first" }, 401);
       try {
         return await withWalletLock(env, wallet, async () => {
           const acct = await loadAccount(kv, wallet);
           tickState(acct, Date.now());
           await saveAccount(kv, acct);
           const payouts = await payoutsFor(kv, wallet);
-          return json({ ...snapshot(acct), payouts });
+          return J({ ...snapshot(acct), payouts });
         });
       } catch {
-        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+        return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
     }
     if (path === "/api/me" && method === "GET") {
       const wallet = await getSessionWallet(kv, url.searchParams.get("session") || "");
-      if (!wallet) return json({ error: "invalid session" }, 401);
-      return json({ ok: true, wallet });
+      if (!wallet) return J({ error: "invalid session" }, 401);
+      return J({ ok: true, wallet });
     }
     if (path === "/api/payouts" && method === "GET") {
-      const wallet = (url.searchParams.get("wallet") || "").toLowerCase();
-      if (!/^0x[0-9a-f]{40}$/.test(wallet)) return json({ error: "bad wallet" }, 400);
-      return json({ payouts: await payoutsFor(kv, wallet) });
+      const wallet = await sessionWallet();
+      if (!wallet) return J({ error: "unauthorized \u2014 sign in with your wallet first" }, 401);
+      return J({ payouts: await payoutsFor(kv, wallet) });
     }
     if (path === "/admin/payouts" && method === "GET") {
-      if (!isAdmin(request, env, null)) return new Response("Forbidden", { status: 403, headers: { "content-type": "text/plain" } });
+      if (!isAdmin(request, env, null)) {
+        const loginHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank \u2014 admin</title><style>body{font-family:system-ui,sans-serif;margin:24px}input{padding:6px}button{padding:6px 12px;cursor:pointer}</style></head><body><h1>RPO Game Bank \u2014 admin</h1><form id="login"><input type="password" id="key" placeholder="Admin key" autocomplete="off"><button>Login</button></form><p>The key is sent in a header, never in the URL.</p><script>document.getElementById('login').addEventListener('submit',async(e)=>{e.preventDefault();const key=document.getElementById('key').value;const r=await fetch('/admin/payouts',{headers:{'x-admin-key':key}});if(!r.ok){alert('Wrong key');return;}sessionStorage.setItem('rpo_admin_key',key);document.open();document.write(await r.text());document.close();});<\/script></body></html>`;
+        return new Response(loginHtml, { headers: { "content-type": "text/html; charset=utf-8" } });
+      }
       const rows = await allPayouts(kv);
       rows.sort((a, b2) => (b2.createdAt || 0) - (a.createdAt || 0));
       const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const isBurst = (r) => r.status === "queued" && rows.some((o) => o.id !== r.id && o.status === "queued" && o.wallet === r.wallet && o.amount === r.amount && Math.abs((o.createdAt || 0) - (r.createdAt || 0)) <= 6e4);
       const items = rows.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td><code>${esc(r.wallet)}</code></td><td>${esc(r.amount)} RPO</td><td>${esc(r.status)}</td><td>${r.createdAt ? new Date(r.createdAt).toISOString() : ""}</td><td><code>${esc(r.eventId || "")}</code></td><td>${isBurst(r) ? "<b>\u26A0\uFE0F BURST \u2014 review duplicates first</b>" : ""}</td><td>${r.txHash ? `<code>${esc(r.txHash)}</code>` : ""}</td><td>${r.status === "queued" ? `<button data-id="${esc(r.id)}" data-d="paid">Mark paid</button> <button data-id="${esc(r.id)}" data-d="cancelled">Cancel + refund</button>` : ""}</td></tr>`).join("");
       const queued = rows.filter((r) => r.status === "queued").reduce((s, r) => s + (r.amount || 0), 0);
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank \u2014 payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank \u2014 payout queue</h1><p>Queued total: <b>${queued.toLocaleString("en-US")} RPO</b> (${rows.filter((r) => r.status === "queued").length} payouts). These are RECORDS only \u2014 no on-chain payment happens automatically. Pay from the team wallet, then mark paid with the tx hash. Cancelling refunds the RPO to the player's server balance. \u26A0\uFE0F BURST rows share wallet+amount within 60s \u2014 do not pay the cluster until duplicates are cancelled.</p><table><tr><th>ID</th><th>Wallet</th><th>Amount</th><th>Status</th><th>Created</th><th>Event ID</th><th>Flag</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="9">No payouts yet.</td></tr>'}</table><script>const key=new URLSearchParams(location.search).get('key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx,key})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}location.reload();}));<\/script></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank \u2014 payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank \u2014 payout queue</h1><p>Queued total: <b>${queued.toLocaleString("en-US")} RPO</b> (${rows.filter((r) => r.status === "queued").length} payouts). These are RECORDS only \u2014 no on-chain payment happens automatically. Pay from the team wallet, then mark paid with the tx hash. Cancelling refunds the RPO to the player's server balance. \u26A0\uFE0F BURST rows share wallet+amount within 60s \u2014 do not pay the cluster until duplicates are cancelled.</p><table><tr><th>ID</th><th>Wallet</th><th>Amount</th><th>Status</th><th>Created</th><th>Event ID</th><th>Flag</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="9">No payouts yet.</td></tr>'}</table><script>const key=sessionStorage.getItem('rpo_admin_key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}const page=await fetch('/admin/payouts',{headers:{'x-admin-key':key}});document.open();document.write(await page.text());document.close();}));<\/script></body></html>`;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     let body = {};
@@ -24594,36 +24607,36 @@ var rpo_game_bank_default = {
       try {
         body = await request.json();
       } catch {
-        return json({ error: "bad json" }, 400);
+        return J({ error: "bad json" }, 400);
       }
     }
     if (path === "/api/auth" && method === "POST") {
       const { wallet, message, signature } = body;
-      if (!wallet || !message || !signature) return json({ error: "missing fields" }, 400);
-      if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return json({ error: "bad wallet" }, 400);
+      if (!wallet || !message || !signature) return J({ error: "missing fields" }, 400);
+      if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return J({ error: "bad wallet" }, 400);
       const m = /^RPO Game Bank connect: (0x[0-9a-fA-F]{40}) · (\d{13})$/.exec(message);
-      if (!m || m[1].toLowerCase() !== wallet.toLowerCase()) return json({ error: "bad message" }, 400);
+      if (!m || m[1].toLowerCase() !== wallet.toLowerCase()) return J({ error: "bad message" }, 400);
       const ts = Number(m[2]);
-      if (Math.abs(Date.now() - ts) > 6e5) return json({ error: "message expired" }, 401);
-      if (!verifySig(message, signature, wallet)) return json({ error: "bad signature" }, 401);
+      if (Math.abs(Date.now() - ts) > 6e5) return J({ error: "message expired" }, 401);
+      if (!verifySig(message, signature, wallet)) return J({ error: "bad signature" }, 401);
       const fp = await sha256hex(message + "|" + signature);
-      if (await kv.get("auth:used:" + fp)) return json({ error: "signature already used" }, 401);
+      if (await kv.get("auth:used:" + fp)) return J({ error: "signature already used" }, 401);
       await kv.put("auth:used:" + fp, "1", { expirationTtl: 600 });
       const token = uid() + uid();
       await kv.put("session:" + token, JSON.stringify({ wallet: wallet.toLowerCase(), createdAt: Date.now() }), { expirationTtl: 604800 });
-      return json({ ok: true, wallet: wallet.toLowerCase(), session: token, expiresIn: 604800 });
+      return J({ ok: true, wallet: wallet.toLowerCase(), session: token, expiresIn: 604800 });
     }
     if (path === "/api/event" && method === "POST") {
       const { session, eventId, type, params } = body;
       const wallet = await getSessionWallet(kv, session);
-      if (!wallet) return json({ error: "invalid session \u2014 connect your wallet again" }, 401);
-      if (!eventId || typeof eventId !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(eventId)) return json({ error: "bad eventId" }, 400);
+      if (!wallet) return J({ error: "invalid session \u2014 connect your wallet again" }, 401);
+      if (!eventId || typeof eventId !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(eventId)) return J({ error: "bad eventId" }, 400);
       const fn = EVENTS[type];
-      if (!fn) return json({ error: "unknown event type" }, 400);
+      if (!fn) return J({ error: "unknown event type" }, 400);
       try {
         return await withWalletLock(env, wallet, async () => {
           const evtKey = "evt:" + wallet + ":" + eventId;
-          if (await kv.get(evtKey)) return json({ error: "event already processed (replay rejected)" }, 409);
+          if (await kv.get(evtKey)) return J({ error: "event already processed (replay rejected)" }, 409);
           await kv.put(evtKey, "1", { expirationTtl: 604800 });
           const acct = await loadAccount(kv, wallet);
           tickState(acct, Date.now());
@@ -24632,35 +24645,35 @@ var rpo_game_bank_default = {
             out = fn(acct, params || {}, Date.now());
           } catch (e) {
             await kv.delete(evtKey);
-            return json({ error: e.message || "event rejected" }, 400);
+            return J({ error: e.message || "event rejected" }, 400);
           }
           await saveAccount(kv, acct);
-          return json({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct) });
+          return J({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct) });
         });
       } catch {
-        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+        return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
     }
     if (path === "/api/withdraw" && method === "POST") {
       const { wallet, amount, message, signature, eventId } = body;
-      if (!wallet || !amount || !message || !signature || !eventId) return json({ error: "missing fields" }, 400);
-      if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return json({ error: "bad wallet" }, 400);
+      if (!wallet || !amount || !message || !signature || !eventId) return J({ error: "missing fields" }, 400);
+      if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return J({ error: "bad wallet" }, 400);
       const amt = Math.floor(Number(amount));
-      if (!Number.isInteger(amt) || amt < MIN_WITHDRAW_RPO) return json({ error: "Minimum withdrawal is " + MIN_WITHDRAW_RPO + " RPO." }, 400);
+      if (!Number.isInteger(amt) || amt < MIN_WITHDRAW_RPO) return J({ error: "Minimum withdrawal is " + MIN_WITHDRAW_RPO + " RPO." }, 400);
       const m = /^RPO Game Bank withdraw: (\d+) RPO to (0x[0-9a-fA-F]{40}), ([A-Za-z0-9_-]{8,64})$/.exec(message);
-      if (!m || Number(m[1]) !== amt || m[2].toLowerCase() !== wallet.toLowerCase() || m[3] !== eventId) return json({ error: "bad message" }, 400);
-      if (!verifySig(message, signature, wallet)) return json({ error: "bad signature" }, 401);
+      if (!m || Number(m[1]) !== amt || m[2].toLowerCase() !== wallet.toLowerCase() || m[3] !== eventId) return J({ error: "bad message" }, 400);
+      if (!verifySig(message, signature, wallet)) return J({ error: "bad signature" }, 401);
       const w = wallet.toLowerCase();
       try {
         return await withWalletLock(env, w, async () => {
           const acct = await loadAccount(kv, w);
           tickState(acct, Date.now());
-          if (acct.balance < M(amt)) return json({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
+          if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
-          if (await kv.get(evtKey)) return json({ error: "withdrawal already processed (replay rejected)" }, 409);
+          if (await kv.get(evtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
           const wdEvtKey = "wdEvt:" + w + ":" + eventId;
-          if (await kv.get(wdEvtKey)) return json({ error: "withdrawal already processed (replay rejected)" }, 409);
-          if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < 6e5) return json({ error: "Withdrawals are limited to 1 per 10 minutes. Try again in " + Math.ceil((6e5 - (Date.now() - acct.lastWithdrawAt)) / 6e4) + " minute(s)." }, 400);
+          if (await kv.get(wdEvtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
+          if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < 6e5) return J({ error: "Withdrawals are limited to 1 per 10 minutes. Try again in " + Math.ceil((6e5 - (Date.now() - acct.lastWithdrawAt)) / 6e4) + " minute(s)." }, 400);
           await kv.put(evtKey, "1", { expirationTtl: 604800 });
           acct.balance -= M(amt);
           acct.lastWithdrawAt = Date.now();
@@ -24672,27 +24685,27 @@ var rpo_game_bank_default = {
           idx.unshift(id2);
           await kv.put("payouts:index", JSON.stringify(idx.slice(0, 500)));
           await saveAccount(kv, acct);
-          return json({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO. Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card." });
+          return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO. Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card." });
         });
       } catch {
-        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+        return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
     }
     if (path === "/api/admin/payout" && method === "POST") {
-      if (!isAdmin(request, env, body)) return json({ error: "unauthorized" }, 401);
+      if (!isAdmin(request, env, body)) return J({ error: "unauthorized" }, 401);
       const { payoutId, decision, txHash } = body;
-      if (!payoutId || !["paid", "cancelled"].includes(decision)) return json({ error: "bad request" }, 400);
+      if (!payoutId || !["paid", "cancelled"].includes(decision)) return J({ error: "bad request" }, 400);
       const p = await kv.get("payout:" + payoutId, "json").catch(() => null);
-      if (!p) return json({ error: "payout not found" }, 404);
-      if (p.status !== "queued") return json({ error: "payout already " + p.status }, 409);
+      if (!p) return J({ error: "payout not found" }, 404);
+      if (p.status !== "queued") return J({ error: "payout already " + p.status }, 409);
       try {
         return await withWalletLock(env, p.wallet, async () => {
           const fresh = await kv.get("payout:" + payoutId, "json").catch(() => null);
-          if (!fresh || fresh.status !== "queued") return json({ error: "payout already " + (fresh ? fresh.status : "gone") }, 409);
+          if (!fresh || fresh.status !== "queued") return J({ error: "payout already " + (fresh ? fresh.status : "gone") }, 409);
           if (decision === "paid") {
             const rows = await allPayouts(kv);
             const burst = rows.some((r) => r.id !== fresh.id && r.status === "queued" && r.wallet === fresh.wallet && r.amount === fresh.amount && Math.abs((r.createdAt || 0) - (fresh.createdAt || 0)) <= 6e4);
-            if (burst) return json({ error: "Burst detected: another queued payout for this wallet+amount was created within 60s \u2014 review duplicates first (cancel the extras, do not pay the cluster)." }, 409);
+            if (burst) return J({ error: "Burst detected: another queued payout for this wallet+amount was created within 60s \u2014 review duplicates first (cancel the extras, do not pay the cluster)." }, 409);
           }
           fresh.status = decision;
           if (decision === "paid" && txHash) fresh.txHash = String(txHash).slice(0, 100);
@@ -24702,13 +24715,13 @@ var rpo_game_bank_default = {
             await saveAccount(kv, acct);
           }
           await kv.put("payout:" + payoutId, JSON.stringify(fresh));
-          return json({ ok: true, payout: fresh });
+          return J({ ok: true, payout: fresh });
         });
       } catch {
-        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+        return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
     }
-    return json({ error: "not found" }, 404);
+    return J({ error: "not found" }, 404);
   }
 };
 export {

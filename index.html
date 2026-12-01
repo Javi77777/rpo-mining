@@ -359,6 +359,7 @@
         <a href="#tokenomics">Tokenomics</a>
         <a href="#referral">Referral</a>
         <a href="#faq">FAQ</a>
+        <a href="trade.html">Trade</a>
         <a href="dex.html">Swap</a>
         <a href="game.html">Game</a>
         <a href="bridge.html">Bridge</a>
@@ -468,6 +469,7 @@
       <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
+        <button class="btn btn-ghost" id="connectBankBtn">Connect Game Bank</button>
         <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — queued as a payout, paid manually by the team. Mining demo balance is simulated and not withdrawable yet.</span>
       </div>
     </div>
@@ -569,7 +571,7 @@
   <div class="wrap">
     <h2>REPO Tokenomics</h2>
     <p class="sub">Total supply: <b style="color: var(--amber);">1,000,000,000 RPO</b></p>
-    <p class="sub" style="color: #fb7185; font-weight: 700;">Trade and Swap coming soon.</p>
+    <p class="sub"><a href="trade.html" style="color: var(--amber); font-weight: 700;">Trade RPO</a> on the order book, or <a href="dex.html" style="color: var(--amber); font-weight: 700;">Swap</a> instantly via the AMM.</p>
     <p class="sub" style="color: #38bdf8; font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
     <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining and game, 1 percent machine insurance, 10 percent holders, 8 percent team, 6 percent marketing, 3 percent partnerships, 2 percent community">
       <div class="alloc-mining" style="flex: 70;">Mining &amp; Game 70%</div>
@@ -1759,10 +1761,36 @@
   // /api/migrate was deleted — localStorage can be forged).
   var GAME_BANK_URL = 'https://rpo-game-bank.aura-spirits-game.workers.dev';
   var gameBalance = 0, gamePayouts = [];
+  // Game Bank session (point 12 fix, user 1 Des): /api/state needs a wallet
+  // signature, so the balance read uses the session from the game (same
+  // origin, shared localStorage) — or one obtained here via connectGameBank.
+  function getGameSession() {
+    try {
+      var s = localStorage.getItem('rpo_bank_session');
+      var w = localStorage.getItem('rpo_bank_wallet');
+      if (s && w && connectedWallet && w.toLowerCase() === connectedWallet.toLowerCase()) return s;
+    } catch (e) {}
+    return null;
+  }
+  async function connectGameBank() {
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    try {
+      var message = 'RPO Game Bank connect: ' + connectedWallet + ' \u00b7 ' + Date.now();
+      var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
+      var res = await fetch(GAME_BANK_URL + '/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, message: message, signature: signature }) });
+      var j = await res.json();
+      if (!res.ok) { showToast('Game Bank connect failed: ' + (j.error || res.status)); return; }
+      try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch (e) {}
+      showToast('Game Bank connected — balance merged here for 7 days.');
+      syncGameBalance();
+    } catch (e) { showToast('Game Bank connect failed: ' + (e.message || e)); }
+  }
   async function syncGameBalance() {
     if (!connectedWallet) { gameBalance = 0; gamePayouts = []; renderBalance(); return; }
+    var sess = getGameSession();
+    if (!sess) { gameBalance = 0; gamePayouts = []; renderBalance(); return; }
     try {
-      var res = await fetch(GAME_BANK_URL + '/api/state?wallet=' + connectedWallet.toLowerCase());
+      var res = await fetch(GAME_BANK_URL + '/api/state?session=' + encodeURIComponent(sess));
       if (!res.ok) throw new Error('bank ' + res.status);
       var s = await res.json();
       gameBalance = s.balance || 0;
@@ -1776,7 +1804,9 @@
     document.getElementById('dashBalance').innerHTML = fmt(total, 4) + ' <small>RPO</small>';
     var br = document.getElementById('dashBalanceBreakdown');
     if (br) br.textContent = connectedWallet
-      ? 'Game Bank ' + fmt(gameBalance, 2) + ' RPO (withdrawable) · Mining demo ' + fmt(demo, 2) + ' RPO (simulated)'
+      ? (getGameSession()
+        ? 'Game Bank ' + fmt(gameBalance, 2) + ' RPO (withdrawable) · Mining demo ' + fmt(demo, 2) + ' RPO (simulated)'
+        : 'Game Bank balance hidden — sign once with Connect Game Bank below to merge it here.')
       : 'Connect your wallet to merge your Game Bank balance here.';
   }
 
@@ -1817,6 +1847,7 @@
   // single cash-out place, the game has no WD. The Worker verifies the
   // signature, deducts from the server balance under the wallet's Durable
   // Object lock, and queues a payout the team pays manually.
+  document.getElementById('connectBankBtn').addEventListener('click', connectGameBank);
   document.getElementById('withdrawBtn').addEventListener('click', async function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
     if (gameBalance < 1000) {

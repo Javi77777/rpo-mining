@@ -132,7 +132,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 <header>
   <div class="head-in">
     <div class="brand">🏙️ <b>REPO</b> City <span class="tagline"><a onclick="switchTab('map')">🗺️ Map</a> · <a onclick="switchTab('market')">Build</a> · <a onclick="switchTab('activities')">Earn</a> · <a onclick="switchTab('facilities')">Live</a></span></div>
-    <div class="site-nav"><a href="index.html">⛏️ Mining</a> · <a href="dex.html">Swap</a> · <a href="bridge.html">🌉 Bridge</a></div>
+    <div class="site-nav"><a href="index.html">⛏️ Mining</a> · <a href="trade.html">Trade</a> · <a href="dex.html">Swap</a> · <a href="bridge.html">🌉 Bridge</a></div>
     <div class="stats" id="top-stats"></div>
   </div>
 </header>
@@ -251,9 +251,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <div class="grid" id="farm-animals"></div>
       <div class="grid2 mt">
         <div class="card" id="farm-workers"></div>
-        <div class="card" id="farm-food"></div>
       </div>
-      <div class="card mt" id="farm-hospital"></div>
     </div>
 
     <div class="panel" id="panel-facilities">
@@ -456,7 +454,10 @@ const ANIMALS = {
   sheep:  {name:'Sheep',   emoji:'🐑', price:2070,  produce:'Wool', perDay:23,  feed:2.3},
   cow:    {name:'Cow',     emoji:'🐄', price:22500, produce:'Milk', perDay:250, feed:25},
 };
-const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
+// Worker (user 1 Des, simple concept): ONE free worker per player, no hunger,
+// no sickness, no hospital, no restaurant. They tend the whole farm and earn
+// +10 RPO/day. The player just collects the pay.
+const WORKER_PAY = 10;
 /* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
    No tiers: everyone pays the same 15 RPO. Odds: 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast. */
 const FISH_PASS = {price:15, casts:3, odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]};
@@ -506,7 +507,6 @@ function sellbackPrice(k, sick){ return ANIMALS[k].price * 0.9 - (sick ? ANIMAL_
 // 7-day starvation death. A treated-but-unfed animal still produces nothing:
 // its pending stays frozen at sickSince, so the grace cannot be farmed.
 const TREAT_FEED_GRACE = 1*HOUR;
-const WORKER_NAMES = ['Budi','Sari','Agus','Dewi','Joko','Rina','Eko','Maya'];
 /* Build costs (materials bought in the Market) — the plot starts empty. */
 const FARM_BUILD = {
   cottage:{name:'Cottage', emoji:'🏠', mats:{wood:10}, desc:'A small house for your workers. Required to hire workers.'},
@@ -658,6 +658,11 @@ function ensureFarm(){
     S.farm.owned = !!(hasBuilt || hasStock);
   }
   if (!S.farm.built) S.farm.built = {cottage:false, barn:false, beds:[false,false,false,false,false]};
+  // Free worker (user 1 Des): every player gets one just by playing — no
+  // hire, no food, no sickness. Old saves: clear the dead hunger/sick fields.
+  if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
+  for (const w of S.farm.workers){ w.sick = false; w.hunger = 100; }
+  if (!S.farm.workers.length) S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name:'Budi', hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
   // migration: old saves only stored owned=true/false — one owned plot = plots 1.
   // (freshFarm starts plots at 0, so owned=true with plots 0 also means 1 plot.)
   if (!S.farm.plots && S.farm.owned) S.farm.plots = 1;
@@ -717,21 +722,55 @@ function pendingWorkerRPO(){
   return Math.floor(total);
 }
 /* Worker hunger: -40/day (exactly 1 meal/day sustains). At 0 the worker gets sick. */
+// Point 8 (user 1 Des): a healthy worker tends the WHOLE farm — full skills.
+// They feed the livestock, harvest ready crops, and collect animal produce on
+// time, so animals don't get sick (hunger / uncollected produce) and crops
+// don't wither. The player still pays the feed and the worker's own food. A
+// sick or missing worker tends nothing.
+function workerTick(now){
+  if (!workingWorkers().length) return;
+  // 1) feed livestock (same as the robot: 1 day's feed per animal type)
+  const due = robotFeedDue();
+  if (due.types.length && S.rpo >= due.cost){
+    S.rpo -= due.cost;
+    for (const k of due.types){
+      const st = S.farm.animals[k];
+      st.lastFed = now;
+      if (!Array.isArray(st.fedLog)) st.fedLog = [];
+      st.fedLog = st.fedLog.filter(f=>now-f < 10*DAY);
+      st.fedLog.push(now);
+    }
+  }
+  // 2) harvest ready crops on time (ALL beds — the worker tends the whole farm)
+  for (const g of [...(S.farm.crops||[])]){
+    if (g.withered || !CROPS[g.crop]) continue;
+    if (now < g.readyAt) continue;
+    const c = CROPS[g.crop], qty = g.qty||1;
+    S.farm.crops.splice(S.farm.crops.indexOf(g),1);
+    S.rpo += c.sell * qty; S.rep += 1;
+  }
+  // 3) collect animal produce when ready (every 7 days — same rule as the
+  // manual collect, so produce never sits long enough to make them sick)
+  for (const k of Object.keys(ANIMALS)){
+    const st = S.farm.animals[k];
+    if (!st || !st.count) continue;
+    if (!st.lastCollect || now - st.lastCollect >= 7*DAY){
+      const refTime = st.sick ? (st.sickSince || now) : now;
+      const amt = animalPending(k, refTime);
+      if (amt > 0){
+        st.lastCollect = now;
+        S.rpo += amt;
+      }
+    }
+  }
+}
 function farmTick(){
   if (!S || !S.player) return;
   ensureFarm();
   const now = Date.now();
   robotTick(now); // robot does the day's chores first — before neglect checks
+  workerTick(now); // then the worker tends the whole farm — before neglect checks
   let changed = false;
-  for (const w of S.farm.workers){
-    const days = (now - (w.hungerAt||now)) / DAY;
-    if (days > 0){
-      w.hunger = Math.max(0, w.hunger - 40*days);
-      w.hungerAt = now;
-      changed = true;
-      if (w.hunger <= 0 && !w.sick) w.sick = true;
-    }
-  }
   if (workingWorkers().length === 0) S.farm.workerLast = now; // no pay accrues while nobody works
   // --- neglect: crops wither 24h after they are ready ---
   for (const g of S.farm.crops){
@@ -910,7 +949,7 @@ async function bankConnect(){
     const j = await bankFetch('/api/auth', { wallet, message, signature });
     BANK.wallet = j.wallet; BANK.session = j.session;
     try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch(e){}
-    const st = await bankFetch('/api/state?wallet=' + j.wallet);
+    const st = await bankFetch('/api/state?session=' + encodeURIComponent(j.session));
     // Migration REMOVED 2026-12-01 (user decision): local saves are client-forgable, so the Bank never adopts them. Bank starts at 0; local demo progress stays local-only.
     bankApplySnapshot(st);
     BANK.enabled = true;
@@ -928,7 +967,7 @@ async function bankSync(){
   if (!BANK.enabled || BANK.syncing) return;
   BANK.syncing = true;
   try {
-    const st = await bankFetch('/api/state?wallet=' + BANK.wallet);
+    const st = await bankFetch('/api/state?session=' + encodeURIComponent(BANK.session));
     bankApplySnapshot(st);
     toast('🏦 Synced with the Game Bank.');
   } catch(e){ toast('🏦 Sync failed: ' + (e.message || e), true); }
@@ -945,7 +984,7 @@ async function bankRestoreSession(){
   try {
     const me = await bankFetch('/api/me?session=' + encodeURIComponent(sess));
     BANK.wallet = me.wallet; BANK.session = sess; BANK.enabled = true;
-    const st = await bankFetch('/api/state?wallet=' + me.wallet);
+    const st = await bankFetch('/api/state?session=' + encodeURIComponent(sess));
     bankApplySnapshot(st);
     return true;
   } catch(e){
@@ -1270,8 +1309,7 @@ function renderFarm(){
     $('#farm-crops').innerHTML = '<div class="card"><h3>🔒 Garden Beds locked</h3><p class="small">Buy your farm plot first.</p></div>';
     $('#farm-animals').innerHTML = '<div class="card"><h3>🔒 Livestock locked</h3><p class="small">Buy your farm plot first.</p></div>';
     $('#farm-workers').innerHTML = '<h3>🔒 Workers locked</h3><p class="small">Buy your farm plot first.</p>';
-    $('#farm-food').innerHTML = '<h3>🔒 Restaurant locked</h3><p class="small">Buy your farm plot first.</p>';
-    $('#farm-hospital').innerHTML = '<h3>🔒 Hospital locked</h3><p class="small">Buy your farm plot first.</p>';
+
     return;
   }
   const b = S.farm.built;
@@ -1368,31 +1406,16 @@ function renderFarm(){
           '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, false))+' RPO</button>' +
           '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'));
   }).join('');
-  // --- workers (cottage required) ---
+  // --- worker: one free worker per player, no hunger, no sickness ---
   const pendW = pendingWorkerRPO();
-  $('#farm-workers').innerHTML = '<h3>👷 Workers <span class="tag">'+S.farm.workers.length+'/'+WORKER_MAX+'</span></h3>' +
-    '<p class="small">Hired workers auto-harvest and collect for you: each healthy worker earns <b>+'+WORKER_PAY+' RPO/day</b>. Each worker eats 1 meal a day — a hungry worker stops working, a starving worker gets sick.</p>' +
+  const w0 = S.farm.workers[0];
+  $('#farm-workers').innerHTML = '<h3>👷 Your Worker <span class="tag">Free</span></h3>' +
+    '<p class="small">Your worker tends the whole farm (feeds animals, harvests crops, collects produce) so nothing gets sick or withers, and earns <b>+'+WORKER_PAY+' RPO/day</b>. No food, no sickness — they just work.</p>' +
+    (w0 ? '<div class="kv"><span>👷 '+esc(w0.name)+'</span><b><span class="pill green">✅ Working</span></b></div>' : '') +
     '<div class="kv"><span>Pending worker pay</span><b>'+fmt(pendW)+' RPO</b></div>' +
-    '<div class="row-flex mt"><button class="btn btn-sm" onclick="hireWorker()" '+((b.cottage&&S.farm.workers.length<WORKER_MAX&&S.rpo>=WORKER_HIRE)?'':'disabled')+'>Hire Worker — '+fmt(WORKER_HIRE)+' RPO</button>' +
-    '<button class="btn btn-green btn-sm" onclick="collectWorkerPay()" '+(pendW>0?'':'disabled')+'>💰 Collect Pay</button></div>' +
-    (b.cottage ? '' : '<p class="small mt">🏠 Build the cottage first (10 wood) — workers need a place to stay. Buy wood in the Market.</p>') +
-    (S.farm.workers.length ? '<div class="mt">'+S.farm.workers.map(w=>{
-      const st = w.sick ? '<span class="pill red">🤒 Sick</span>' : (w.hunger<40 ? '<span class="pill amber">😋 Hungry</span>' : '<span class="pill green">✅ Working</span>');
-      return '<div class="kv"><span>👷 '+esc(w.name)+' '+st+'</span><b>'+Math.round(w.hunger)+'/100 <button class="btn btn-sm" onclick="fireWorker(\''+w.id+'\')">🏠 Rumahkan</button></b></div><div class="bar hunger mb"><i style="width:'+Math.max(0,Math.min(100,w.hunger))+'%"></i></div>';
-    }).join('')+'</div>' : '<p class="small mt">No workers yet. Hire one to earn while you are away.</p>');
-  // --- restaurant: feed the workers ---
-  $('#farm-food').innerHTML = '<h3>🍽️ Restaurant — feed your workers</h3>' +
-    '<p class="small">Workers need food every day. A meal feeds the hungriest worker; a feast feeds them all.</p>' +
-    '<div class="kv"><span>🍲 Meal — hungriest worker +40 hunger</span><b>25 RPO</b></div>' +
-    '<div class="kv"><span>🍱 Feast — all workers +100 hunger</span><b>60 RPO</b></div>' +
-    '<div class="row-flex mt"><button class="btn btn-sm" onclick="feedMeal()" '+(S.farm.workers.length&&S.rpo>=25?'':'disabled')+'>Buy Meal — 25 RPO</button>' +
-    '<button class="btn btn-sm" onclick="feedFeast()" '+(S.farm.workers.length&&S.rpo>=60?'':'disabled')+'>Buy Feast — 60 RPO</button></div>';
-  // --- hospital: heal sick workers ---
-  const sickList = S.farm.workers.filter(w=>w.sick);
-  $('#farm-hospital').innerHTML = '<h3>🏥 Hospital — heal sick workers <span class="tag">'+fmt(WORKER_HEAL)+' RPO each</span></h3>' +
-    (sickList.length
-      ? '<p class="small">Sick workers cannot work until healed. Healing restores them to duty with 50 hunger.</p>' + sickList.map(w=>'<div class="kv"><span>🤒 '+esc(w.name)+' — sick</span><b><button class="btn btn-sm" onclick="healWorker(\''+w.id+'\')" '+(S.rpo>=WORKER_HEAL?'':'disabled')+'>Heal — '+fmt(WORKER_HEAL)+' RPO</button> <button class="btn btn-sm" onclick="fireWorker(\''+w.id+'\')">🏠 Rumahkan</button></b></div>').join('')
-      : '<p class="small">✅ All workers are healthy. Keep them fed and they will keep working.</p>');
+    '<div class="row-flex mt"><button class="btn btn-green btn-sm" onclick="collectWorkerPay()" '+(pendW>0?'':'disabled')+'>💰 Collect Pay</button></div>';
+
+
 }
 
 /* ---------- farm actions ---------- */
@@ -1689,18 +1712,6 @@ function sellFarmBuild(kind, idx){
     toast('🛏️ Sold garden bed '+(idx+1)+' back to us for +'+fmt(price)+' RPO (90% of '+fmt(matsValue(FARM_BUILD.bed.mats))+' RPO).');
   }
 }
-function hireWorker(){
-  if (BANK.enabled) return bankEvent('hireWorker', {});
-  ensureFarm();
-  if (!S.farm.built.cottage){ toast('Build the cottage first (10 wood) — workers need a place to stay. Buy wood in the Market.', true); return; }
-  if (S.farm.workers.length>=WORKER_MAX){ toast('You already have the maximum of '+WORKER_MAX+' workers.', true); return; }
-  if (S.rpo < WORKER_HIRE){ toast('Not enough RPO. Hiring costs '+fmt(WORKER_HIRE)+' RPO.', true); return; }
-  S.rpo -= WORKER_HIRE;
-  const name = WORKER_NAMES[S.farm.workers.length % WORKER_NAMES.length];
-  S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name, hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
-  save(); render();
-  toast('👷 Hired '+name+'! They earn +'+WORKER_PAY+' RPO/day while healthy. Remember to feed them.');
-}
 function collectWorkerPay(){
   if (BANK.enabled) return bankEvent('collectWorkerPay', {});
   const amt = pendingWorkerRPO();
@@ -1709,54 +1720,6 @@ function collectWorkerPay(){
   S.rpo += amt;
   save(); render();
   toast('💰 Collected '+fmt(amt)+' RPO of worker pay!');
-}
-function feedMeal(){
-  if (BANK.enabled) return bankEvent('feedMeal', {});
-  if (!S.farm.workers.length) return;
-  if (S.rpo < 25){ toast('Not enough RPO. A meal costs 25 RPO.', true); return; }
-  let w = S.farm.workers[0];
-  for (const x of S.farm.workers) if (x.hunger < w.hunger) w = x;
-  S.rpo -= 25;
-  w.hunger = Math.min(100, w.hunger+40); w.hungerAt = Date.now();
-  // Feeding never cures sickness — heal at the Hospital (audit #6 fix).
-  save(); render();
-  toast('🍲 Fed '+w.name+' (+40 hunger). Hunger now '+Math.round(w.hunger)+'/100.'+(w.sick?' Still sick — heal at the Hospital (100 RPO).':''));
-}
-function feedFeast(){
-  if (BANK.enabled) return bankEvent('feedFeast', {});
-  if (!S.farm.workers.length) return;
-  if (S.rpo < 60){ toast('Not enough RPO. A feast costs 60 RPO.', true); return; }
-  S.rpo -= 60;
-  for (const w of S.farm.workers){ w.hunger = Math.min(100, w.hunger+100); w.hungerAt = Date.now(); }
-  const sickN = S.farm.workers.filter(w=>w.sick).length;
-  save(); render();
-  toast('🍱 Feast! All workers fed (+100 hunger each).'+(sickN?' '+sickN+' still sick — heal at the Hospital (100 RPO each).':''));
-}
-function healWorker(id){
-  if (BANK.enabled) return bankEvent('healWorker', {id});
-  const w = S.farm.workers.find(x=>x.id===id);
-  if (!w || !w.sick) return;
-  if (S.rpo < WORKER_HEAL){ toast('Need '+fmt(WORKER_HEAL)+' RPO to heal.', true); return; }
-  S.rpo -= WORKER_HEAL;
-  w.sick = false; w.hunger = 50; w.hungerAt = Date.now();
-  save(); render();
-  toast('🏥 '+w.name+' is healed and back to work!');
-}
-function fireWorker(id){
-  if (BANK.enabled) return bankEvent('fireWorker', {id});
-  const w = S.farm.workers.find(x=>x.id===id);
-  if (!w) return;
-  // A working worker is paid their accrued share up to today; a sick worker
-  // earned nothing while sick. Either way they stop costing pay and food.
-  let share = 0;
-  if (!w.sick){
-    const days = Math.min(7, (Date.now() - Math.max(w.hiredAt || S.farm.workerLast, S.farm.workerLast))/DAY);
-    if (days > 0) share = Math.floor(WORKER_PAY * days);
-  }
-  if (share > 0) S.rpo += share;
-  S.farm.workers = S.farm.workers.filter(x=>x.id!==id);
-  save(); render();
-  toast('🏠 '+w.name+' was sent home (dirumahkan).'+(share>0?' Final pay '+fmt(share)+' RPO settled.':' No pay was owed.')+' No more wages or meals.');
 }
 
 /* ---------- actions ---------- */
