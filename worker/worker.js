@@ -23518,6 +23518,7 @@ var FARM_BUILD = {
 };
 var BANK_DAILY_RATE = 67e-4;
 var BANK_MIN_DEPOSIT = 5e3;
+var BANK_MAX_DEPOSIT = 1e5;
 var BANK_WITHDRAW_CUT = 0.05;
 function bankInterest(depositedMilli, depositedAt, now) {
   if (!depositedMilli || !depositedAt) return 0;
@@ -24290,6 +24291,7 @@ var EVENTS = {
     need(Number.isInteger(amt) && amt >= BANK_MIN_DEPOSIT, "Minimum deposit is " + BANK_MIN_DEPOSIT.toLocaleString("en-US") + " RPO.");
     need(acct.balance >= M(amt), "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO.");
     const accrued = bankInterest(acct.bank.deposited, acct.bank.depositedAt, now);
+    need((acct.bank.deposited || 0) + accrued + M(amt) <= M(BANK_MAX_DEPOSIT), "Maximum bank deposit is " + BANK_MAX_DEPOSIT.toLocaleString("en-US") + " RPO per player (current total: " + fmtRpo((acct.bank.deposited || 0) + accrued) + " RPO).");
     acct.balance -= M(amt);
     acct.bank.deposited = (acct.bank.deposited || 0) + accrued + M(amt);
     acct.bank.depositedAt = now;

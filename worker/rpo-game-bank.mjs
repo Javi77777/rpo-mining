@@ -122,6 +122,7 @@ const FARM_BUILD = {
 // interest into the principal, then adds the new amount and resets the clock.
 const BANK_DAILY_RATE = 0.0067; // 0.67%/day — same as Small land (135/20,250), user 1 Des 23:15
 const BANK_MIN_DEPOSIT = 5000;
+const BANK_MAX_DEPOSIT = 100000; // max total per player (user 1 Des 23:41) — caps house interest at 670 RPO/day/player
 const BANK_WITHDRAW_CUT = 0.05; // 5%
 function bankInterest(depositedMilli, depositedAt, now) {
   if (!depositedMilli || !depositedAt) return 0;
@@ -841,6 +842,9 @@ const EVENTS = {
     // bankInterest() already returns MILLI-RPO (it takes depositedMilli) —
     // do NOT wrap it in M() again (that would pay 1,000x interest).
     const accrued = bankInterest(acct.bank.deposited, acct.bank.depositedAt, now);
+    // Max total per player (user 1 Des 23:41): deposited + accrued interest +
+    // this top-up may not exceed 100,000 RPO — caps house interest at 670/day/player.
+    need((acct.bank.deposited || 0) + accrued + M(amt) <= M(BANK_MAX_DEPOSIT), 'Maximum bank deposit is ' + BANK_MAX_DEPOSIT.toLocaleString('en-US') + ' RPO per player (current total: ' + fmtRpo((acct.bank.deposited || 0) + accrued) + ' RPO).');
     acct.balance -= M(amt);
     acct.bank.deposited = (acct.bank.deposited || 0) + accrued + M(amt);
     acct.bank.depositedAt = now;
