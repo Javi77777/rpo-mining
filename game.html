@@ -296,7 +296,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
-          <p class="small">Buy a seed from us, plant it in a bed, wait for it to grow, then <b>Harvest &amp; Sell</b> — we buy the harvest back. Corn 5→10 RPO (4h), Carrot 10→20 (8h), Tomato 15→35 (12h), Strawberry 40→80 (24h), Pumpkin 100→200 (48h). Your profit is the sale price minus the seed price.</p>
+          <p class="small">Buy a seed from us, add <b>1 Fertilizer (20 RPO) + 1 Water (10 RPO)</b> from the Market, plant it in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn seed 5 → sell 130, Carrot 10 → 140, Tomato 15 → 145, Strawberry 40 → 170, Pumpkin 100 → 235 RPO. Your profit is the sale price minus seed + fertilizer + water. Break-even is about 3 months.</p>
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
@@ -374,6 +374,7 @@ const MATS = {
   sand:{name:'Sand', price:30, emoji:'🏖️'}, paint:{name:'Paint', price:80, emoji:'🎨'},
   pipe:{name:'Pipe', price:180, emoji:'🔧'}, iron:{name:'Iron', price:350, emoji:'⛓️'},
   copper:{name:'Copper', price:400, emoji:'🥉'}, marble:{name:'Marble', price:500, emoji:'🏛️'},
+  fertilizer:{name:'Fertilizer', price:20, emoji:'🌱'}, water:{name:'Water', price:10, emoji:'💧'},
 };
 const HOUSE = {
   name:'House', emoji:'🏠', buildCost:1500,
@@ -463,11 +464,11 @@ const MEALS = {
    harvest back. Player profit = sale price − seed cost. Same for livestock
    produce (eggs / milk / wool). No extra land needed for the farm. */
 const CROPS = {
-  corn:      {name:'Corn',       emoji:'🌽', seed:5,   sell:10,  hours:4},
-  carrot:    {name:'Carrot',     emoji:'🥕', seed:10,  sell:20,  hours:8},
-  tomato:    {name:'Tomato',     emoji:'🍅', seed:15,  sell:35,  hours:12},
-  strawberry:{name:'Strawberry', emoji:'🍓', seed:40,  sell:80,  hours:24},
-  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:200, hours:48},
+  corn:      {name:'Corn',       emoji:'🌽', seed:5,   sell:130, hours:168},
+  carrot:    {name:'Carrot',     emoji:'🥕', seed:10,  sell:140, hours:168},
+  tomato:    {name:'Tomato',     emoji:'🍅', seed:15,  sell:145, hours:168},
+  strawberry:{name:'Strawberry', emoji:'🍓', seed:40,  sell:170, hours:168},
+  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:235, hours:168},
 };
 const ANIMALS = {
   chicken:{name:'Chicken', emoji:'🐔', price:200, produce:'Eggs', perDay:20},
@@ -1160,10 +1161,14 @@ function plantCropBed(i){
   const k = sel ? sel.value : 'corn';
   const c = CROPS[k];
   if (S.rpo < c.seed){ toast('Not enough RPO. A '+c.name+' seed costs '+fmt(c.seed)+' RPO.', true); return; }
+  // planting needs fertilizer + water (bought from us in the Market) — the crop takes 7 days to grow
+  if ((S.inventory.fertilizer||0) < 1){ toast('🌱 Buy Fertilizer in the Market first (20 RPO). Every crop needs 1 fertilizer.', true); return; }
+  if ((S.inventory.water||0) < 1){ toast('💧 Buy Water in the Market first (10 RPO). Every crop needs 1 water.', true); return; }
   S.rpo -= c.seed;
+  S.inventory.fertilizer -= 1; S.inventory.water -= 1;
   S.farm.crops.push({crop:k, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false});
   save(); render();
-  toast(c.emoji+' Planted '+c.name+' in Bed '+(i+1)+'! Ready in '+c.hours+'h — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell)+' RPO.');
+  toast(c.emoji+' Planted '+c.name+' in Bed '+(i+1)+' (seed '+fmt(c.seed)+' + fertilizer 20 + water 10 RPO)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell)+' RPO.');
 }
 function harvestCropBed(i){
   const g = S.farm.crops.find(x=>x.bed===i);
@@ -1174,7 +1179,7 @@ function harvestCropBed(i){
   S.farm.crops.splice(S.farm.crops.indexOf(g),1);
   S.rpo += c.sell; S.rep += 1;
   save(); render();
-  toast('🌾 Harvested '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell)+' RPO (profit +'+fmt(c.sell-c.seed)+' RPO after the seed) +1 REP.');
+  toast('🌾 Harvested '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell)+' RPO (profit +'+fmt(c.sell-c.seed-30)+' RPO after seed + fertilizer + water) +1 REP.');
 }
 function clearBed(i){
   const g = S.farm.crops.find(x=>x.bed===i);
