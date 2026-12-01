@@ -298,7 +298,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
-          <p class="small">Buy an animal once and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk, Sheep → wool, Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days = sick, unfed 7 days = dead. You can sell any animal back to us for 90% of its price (Chicken 202.5, Goat 2,025, Sheep 1,863, Cow 20,250 RPO). Animals need a Barn first.</p>
+          <p class="small">Buy an animal once and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk, Sheep → wool, Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days = sick, unfed 7 days = dead. You can sell any healthy animal back to us for 90% of its price (Chicken 202.5, Goat 2,025, Sheep 1,863, Cow 20,250 RPO) — sick animals must be treated first (50 RPO). Animals need a Barn first.</p>
         </div>
         <div class="card">
           <h3>5️⃣ Hire workers — they earn for you</h3>
@@ -508,11 +508,12 @@ const ANIMAL_FEED_SICK_AFTER = 3*DAY, ANIMAL_FEED_DIE_AFTER = 7*DAY;
 // Feed = 10% of daily yield (user rule 1 Des). Each type lists its feed
 // explicitly; the fallback computes it (rounded to cents) for future types.
 function feedEach(k){ const a = ANIMALS[k]; return a.feed !== undefined ? a.feed : Math.round(a.perDay*0.1*100)/100; }
-// Livestock sell-back (user 1 Des): the house buys back ANY animal at 90% of
-// its buy price (10% haircut, same as land — you cannot flip animals for a
-// profit). Chicken 202.5, Goat 2,025, Sheep 1,863, Cow 20,250 RPO. Sick
-// animals cannot be sold (price for sick animals is still undecided — open
-// item); dead animals are already gone (count 0), so there is nothing to sell.
+// Livestock sell-back (user 1 Des): the house buys back ANY HEALTHY animal at
+// 90% of its buy price (10% haircut, same as land — you cannot flip animals
+// for a profit). Chicken 202.5, Goat 2,025, Sheep 1,863, Cow 20,250 RPO. Sick
+// animals cannot be sold — they must be treated first (50 RPO) until healthy
+// (user decision 1 Des); dead animals are already gone (count 0), so there is
+// nothing to sell.
 function sellbackPrice(k){ return ANIMALS[k].price * 0.9; }
 // After treating, the animal gets a 1-hour grace before the hunger clock can
 // sicken it again — otherwise render() -> farmTick() would re-sicken it inside
@@ -1537,7 +1538,7 @@ function sellAnimal(k){
   const a = ANIMALS[k];
   const st = S.farm.animals[k];
   if (!st || !st.count) return;
-  if (st.sick){ toast('Your '+a.name+'(s) are sick — treat them first (50 RPO). Selling sick animals is not decided yet.', true); return; }
+  if (st.sick){ toast('Your '+a.name+'(s) are sick — treat them first (50 RPO) until healthy, then you can sell them.', true); return; }
   if (!Array.isArray(st.born)) st.born = Array(st.count).fill(st.lastCollect||Date.now());
   st.born.pop(); // the newest animal (smallest pending) leaves with its uncollected produce
   st.count--;
