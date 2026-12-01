@@ -243,7 +243,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="panel" id="panel-farm">
       <h2>🌾 My Farm</h2>
       <p class="small">One farm plot — buy it for 1,000 RPO first (nothing in the game is free except your name and character). It starts empty: build the cottage, barn and garden beds with materials (wood, stone) bought in the Market, then plant, raise animals and hire workers. Your house, livestock and garden all live on this one plot.</p>
-      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days.</div>
+      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (5 RPO each, Cow 50 RPO) — unfed 3 days they get sick, unfed 7 days they die.</div>
       <h3 class="mt">🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage houses your workers, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
@@ -251,7 +251,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <p class="small">5 garden beds — build a bed (5 wood) first, then plant one crop per bed. Buy a seed from us, grow it, sell the harvest back to us.</p>
       <div class="grid" id="farm-crops"></div>
       <h3 class="mt">🐄 Livestock — we buy your produce</h3>
-      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Collect every 7 days — produce is only ready to sell once a week; leave it uncollected past 7 days and your animals get sick; treat them for 50 RPO or they die in 7 days. Max 5 animals per type.</p>
+      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Collect every 7 days — produce is only ready to sell once a week; leave it uncollected past 7 days and your animals get sick; treat them for 50 RPO or they die in 7 days. Feed them every day (5 RPO each, Cow 50 RPO) — unfed 3 days they get sick, unfed 7 days they die. Max 1,000 animals in total.</p>
       <div class="grid" id="farm-animals"></div>
       <div class="grid2 mt">
         <div class="card" id="farm-workers"></div>
@@ -271,9 +271,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <div class="grid2">
         <div class="card" id="social-missions"></div>
         <div class="card" id="social-streak"></div>
-        <div class="card" id="social-event"></div>
         <div class="card" id="social-guild"></div>
-        <div class="card" id="social-pass"></div>
         <div class="card" id="social-friends"></div>
       </div>
       <div class="card">
@@ -300,7 +298,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
-          <p class="small">Buy an animal once and it produces every day: Chicken → eggs, Goat → milk, Sheep → wool, Cow → milk. <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Animals need a Barn first.</p>
+          <p class="small">Buy an animal once and it produces every day: Chicken → eggs, Goat → milk, Sheep → wool, Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (5 RPO each, Cow 50 RPO) — unfed 3 days = sick, unfed 7 days = dead. Animals need a Barn first.</p>
         </div>
         <div class="card">
           <h3>5️⃣ Hire workers — they earn for you</h3>
@@ -308,7 +306,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>⚠️ 6️⃣ Take care of your farm — or lose it</h3>
-          <p class="small">Crops <b>wither</b> if not harvested within <b>24 hours</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>7 days</b> — treat them for 50 RPO or they <b>die in 7 days</b>. Check your farm every day.</p>
+          <p class="small">Crops <b>wither</b> if not harvested within <b>24 hours</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>7 days</b> — treat them for 50 RPO or they <b>die in 7 days</b>. Feed animals every day (5 RPO each, Cow 50 RPO): unfed <b>3 days</b> = sick, unfed <b>7 days</b> = dead. Check your farm every day.</p>
         </div>
         <div class="card">
           <h3>⛏️ 7️⃣ Mine with rigs — passive income</h3>
@@ -447,11 +445,6 @@ const GUILDS = [
   {id:'g2', name:'City Builders', members:96, desc:'Builders and traders. +5% yield for members.'},
   {id:'g3', name:'Golden Harvest', members:74, desc:'Top earners. +5% yield for members.'},
 ];
-const PASS_TIERS = [
-  {rep:0, free:100, prem:200}, {rep:100, free:200, prem:400},
-  {rep:250, free:300, prem:600}, {rep:500, free:500, prem:1000},
-  {rep:950, free:1000, prem:2000},
-];
 const MEALS = {
   meal:{name:'Meal', emoji:'🍲', price:25, hunger:40, desc:'A warm meal. +40 hunger.'},
   feast:{name:'Feast', emoji:'🍱', price:60, hunger:100, happy:5, desc:'A full feast. +100 hunger, +5 happiness.'},
@@ -469,10 +462,10 @@ const CROPS = {
   pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:157, hours:168},
 };
 const ANIMALS = {
-  chicken:{name:'Chicken', emoji:'🐔', price:1800, produce:'Eggs', perDay:20},
-  goat:   {name:'Goat',    emoji:'🐐', price:2250, produce:'Milk', perDay:25},
-  sheep:  {name:'Sheep',   emoji:'🐑', price:2070, produce:'Wool', perDay:23},
-  cow:    {name:'Cow',     emoji:'🐄', price:2250, produce:'Milk', perDay:25},
+  chicken:{name:'Chicken', emoji:'🐔', price:1800,  produce:'Eggs', perDay:20,  feed:5},
+  goat:   {name:'Goat',    emoji:'🐐', price:2250,  produce:'Milk', perDay:25,  feed:5},
+  sheep:  {name:'Sheep',   emoji:'🐑', price:2070,  produce:'Wool', perDay:23,  feed:5},
+  cow:    {name:'Cow',     emoji:'🐄', price:22500, produce:'Milk', perDay:250, feed:50},
 };
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
 /* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
@@ -493,9 +486,23 @@ function buyFishPass(){
 }
 /* Neglect: crops wither 24h after they are ready (warn when <6h left);
    animals get sick if produce is left uncollected >7 days (treat 50 RPO),
-   and die if left sick for 7 days. */
+   and die if left sick for 7 days.
+   Care rule (user 1 Des): animals must be fed every day — 5 RPO each (Cow 50 RPO).
+   Unfed 3 days = sick, unfed 7 days = dead. Feeding only resets the hunger
+   clock — yield is purely time-based, so feeding twice a day costs twice
+   and adds NOTHING extra. Treating does NOT feed: a treated-but-unfed
+   animal falls sick again (otherwise treat-at-50-flat would let a 1,000
+   animal farm dodge the 5 RPO/animal feed cost). */
 const CROP_WITHER_AFTER = 24*HOUR, CROP_WITHER_WARN = 6*HOUR;
 const ANIMAL_SICK_AFTER = 7*DAY, ANIMAL_TREAT = 50, ANIMAL_DIE_AFTER = 7*DAY;
+const ANIMAL_FEED = 5, ANIMAL_FEED_SICK_AFTER = 3*DAY, ANIMAL_FEED_DIE_AFTER = 7*DAY;
+// After treating, the animal gets a 1-hour grace before the hunger clock can
+// sicken it again — otherwise render() -> farmTick() would re-sicken it inside
+// the very same treat click, before the player can press Feed. The grace only
+// delays the re-sick; it never feeds (lastFed untouched) and never blocks the
+// 7-day starvation death. A treated-but-unfed animal still produces nothing:
+// its pending stays frozen at sickSince, so the grace cannot be farmed.
+const TREAT_FEED_GRACE = 1*HOUR;
 const WORKER_NAMES = ['Budi','Sari','Agus','Dewi','Joko','Rina','Eko','Maya'];
 /* Build costs (materials bought in the Market) — the plot starts empty. */
 const FARM_BUILD = {
@@ -507,7 +514,7 @@ const FARM_BEDS = 5;
 const FARM_PLOT_PRICE = 1000; // the farm plot itself must be bought — nothing in the game is free except creating your name + character
 function freshFarm(){
   const animals = {};
-  Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0});
+  Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0, lastFed:0, treatedAt:0});
   return {owned:false, crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
 }
 function buyFarmPlot(){
@@ -537,9 +544,12 @@ function ensureFarm(){
   if (!Array.isArray(S.farm.crops)) S.farm.crops = [];
   if (!S.farm.animals) S.farm.animals = {};
   Object.keys(ANIMALS).forEach(k=>{
-    if (!S.farm.animals[k]) S.farm.animals[k] = {count:0, lastCollect:0, sick:false, sickSince:0};
+    if (!S.farm.animals[k]) S.farm.animals[k] = {count:0, lastCollect:0, sick:false, sickSince:0, lastFed:0};
     if (S.farm.animals[k].sick === undefined) S.farm.animals[k].sick = false;
     if (!S.farm.animals[k].sickSince) S.farm.animals[k].sickSince = 0;
+    // migration: old saves never tracked feeding — start the hunger clock at load, no instant sickness
+    if (S.farm.animals[k].lastFed === undefined) S.farm.animals[k].lastFed = Date.now();
+    if (S.farm.animals[k].treatedAt === undefined) S.farm.animals[k].treatedAt = 0;
   });
   if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
   if (!S.farm.workerLast) S.farm.workerLast = Date.now();
@@ -588,17 +598,34 @@ function farmTick(){
       }
     }
   }
-  // --- neglect: animals get sick if produce is left >1 day, die if sick 7 days ---
+  // --- neglect: animals get sick if produce is left >7 days OR unfed 3 days,
+  // die if sick 7 days OR unfed 7 days. The two sick triggers coexist (whichever
+  // hits first); the two death triggers coexist too. Feeding never cures sickness
+  // (only treat does) and treating never feeds (only feed does) — otherwise the
+  // flat 50 RPO treat would let a big farm dodge the 5 RPO/animal feed cost. ---
   for (const k of Object.keys(ANIMALS)){
     const st = S.farm.animals[k];
     if (!st || !st.count) continue;
+    const lastFed = st.lastFed || st.lastCollect || now;
+    if (now - lastFed >= ANIMAL_FEED_DIE_AFTER){
+      const n = st.count;
+      st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0;
+      changed = true;
+      toast('💀 Your '+ANIMALS[k].name+'(s) died — left unfed for 7 days. You will need to buy new ones.', true);
+      continue;
+    }
     if (st.sick){
       if (now - (st.sickSince||now) >= ANIMAL_DIE_AFTER){
         const n = st.count;
-        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = [];
+        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0;
         changed = true;
         toast('💀 Your '+ANIMALS[k].name+'(s) died — left sick and untreated for 7 days. You will need to buy new ones.', true);
       }
+    } else if (now - lastFed >= ANIMAL_FEED_SICK_AFTER && now - (st.treatedAt||0) >= TREAT_FEED_GRACE){
+      st.sick = true;
+      st.sickSince = lastFed + ANIMAL_FEED_SICK_AFTER;
+      changed = true;
+      toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — unfed for 3 days. Treat them for '+fmt(ANIMAL_TREAT)+' RPO or they will die in 7 days.', true);
     } else if (now - (st.lastCollect||now) > ANIMAL_SICK_AFTER){
       st.sick = true;
       st.sickSince = (st.lastCollect||now) + ANIMAL_SICK_AFTER;
@@ -641,12 +668,11 @@ function freshState(){
     hunger:100, health:100, happiness:50, sick:false,
     lastSeen:Date.now(), lastLogin:null, streak:0,
     land:[], inventory:{}, meals:0, feasts:0, pets:[],
-    bank:{deposited:0, loan:0},
-    skills:[], guild:null, guildRepClaimed:false, passPremium:false, passClaimed:[],
+    bank:{deposited:0},
+    skills:[], guild:null, guildRepClaimed:false,
     act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
     tradeOrder:null, deliveryJob:null, craftOrder:null,
-    eventFarms:0, eventClaimed:false,
-    listings:[], rentals:[], demoBought:[],
+    listings:[], demoBought:[],
     visited:{}, parkAt:0, mapPos:null,
     farm: freshFarm(),
   };
@@ -923,7 +949,7 @@ function renderActivities(){
     }
     if (k==='farming'){
       const farmedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.farming||0) : 0;
-      reward += ' · '+farmedToday+'/10 clicks today · counts toward Harvest Festival';
+      reward += ' · '+farmedToday+'/10 clicks today';
     }
     if (k==='cooking'){
       const cookedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.cooking||0) : 0;
@@ -986,7 +1012,6 @@ function renderFacilities(){
     }).join('') + '</div>' +
   // Farm
   '<div class="card"><h3>🚜 Farm <span class="tag">Food supply</span></h3><p class="small">Your own farm: buy seeds from us, grow crops, raise animals, hire workers — and sell the harvest back to us.</p>' +
-    '<div class="kv"><span>Harvest Festival progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
     '<button class="btn mt" onclick="switchTab(\'farm\')">Open my farm →</button></div>' +
   // Warehouse
   '<div class="card"><h3>📦 Warehouse <span class="tag">Storage</span></h3><p class="small">Your materials live here. Capacity 200 items.</p>' +
@@ -1010,26 +1035,13 @@ function renderSocial(){
     mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
   $('#social-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
     '<p class="small">Come back every day. Each login day adds +2 REP to your streak.</p>';
-  $('#social-event').innerHTML = '<h3>🎃 Seasonal Event — Harvest Festival</h3><p class="small">Limited-time event. Do the Farming activity 5 times to claim the reward.</p>' +
-    '<div class="progress mb"><i style="width:'+Math.min(100,S.eventFarms/5*100)+'%"></i></div>' +
-    '<div class="kv"><span>Progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
-    '<button class="btn mt" onclick="claimEvent()" '+((S.eventFarms>=5&&!S.eventClaimed)?'':'disabled')+'>'+(S.eventClaimed?'✅ Claimed':'Claim 200 RPO + 10 REP')+'</button>';
   const g = S.guild ? GUILDS.find(x=>x.id===S.guild) : null;
   $('#social-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3>' +
     (g ? '<p><b>'+esc(g.name)+'</b> · '+g.members+' members · +5% yield for members.</p><button class="btn btn-ghost btn-sm" onclick="leaveGuild()">Leave guild</button>'
        : '<p class="small">Join a guild to build the city together. Members get +5% yield.</p>' +
          GUILDS.map(x=>'<div class="kv"><span>'+esc(x.name)+' — '+x.members+' members<br><span class="small">'+esc(x.desc)+'</span></span><b><button class="btn btn-sm" onclick="joinGuild(\''+x.id+'\')">Join</button></b></div>').join('') +
          '<label for="guild-name">Or create your own guild (free)</label><input type="text" id="guild-name" maxlength="20" placeholder="Guild name"><button class="btn btn-sm mt" onclick="createGuild()">Create Guild</button>');
-  const lvl = levelFromREP(S.rep);
-  $('#social-pass').innerHTML = '<h3>🎫 Battle Pass <span class="tag">Season 1</span></h3>' +
-    '<p class="small">Level up with REP to unlock rewards. Premium pass costs 500 RPO once and doubles every reward.</p>' +
-    PASS_TIERS.map((tier,i)=>{
-      const ok = S.rep >= tier.rep, claimed = S.passClaimed.includes(i);
-      return '<div class="kv"><span>Tier '+(i+1)+' — '+tier.rep+' REP · Free: '+fmt(tier.free)+' RPO · Premium: '+fmt(tier.prem)+' RPO</span><b>'+
-        (claimed?'✅ Claimed':(ok?'<button class="btn btn-sm" onclick="claimPass('+i+')">Claim</button>':'🔒 '+tier.rep+' REP'))+'</b></div>';
-    }).join('') +
-    '<button class="btn mt" onclick="buyPremiumPass()" '+(S.passPremium||S.rpo<500?'disabled':'')+'>'+(S.passPremium?'✅ Premium active':'Buy Premium Pass — 500 RPO')+'</button>';
-  $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">Visit once a day per friend: +5 RPO, +1 REP. See how other players build.</p>' +
+  $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">Visit once a day per friend: +1 REP. See how other players build.</p>' +
     FRIENDS.map(f=>{
       const done = (S.visited[t]||[]).includes(f.id);
       return '<div class="kv"><span>'+f.emoji+' <b>'+esc(f.name)+'</b><br><span class="small">'+esc(f.city)+'</span></span><b>'+(done?'✅ Visited':'<button class="btn btn-sm" onclick="visitFriend(\''+f.id+'\')">Visit</button>')+'</b></div>';
@@ -1125,16 +1137,23 @@ function renderFarm(){
     const pend = animalPending(k, refTime);
     const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
     const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
+    // feeding: per-animal cost (Cow 50 RPO, others 5 RPO) — whole pen or nothing, no selective feeding
+    const feedEach = a.feed||ANIMAL_FEED, feedCost = feedEach*st.count;
+    const unfedDays = st.count>0 ? (now-(st.lastFed||st.lastCollect||now))/DAY : 0;
     return '<div class="card"'+(sick?' style="border-color:var(--red)"':'')+'><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span>'+(sick?' <span class="pill red">🤒 Sick</span>':'')+'</h3>' +
       '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
       '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
+      (st.count>0 ? '<div class="kv"><span>Feed</span><b>'+fmt(feedEach)+' RPO each · last fed '+(st.lastFed? Math.floor(unfedDays)+'d ago':'never')+'</b></div>' : '') +
       (sick
         ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat soon or it will die in '+fmtDur(dieIn)+'.</p>' +
           '<div class="row-flex mt"><button class="btn btn-sm" onclick="treatAnimal(\''+k+'\')" '+(S.rpo>=ANIMAL_TREAT?'':'disabled')+'>💊 Treat — '+fmt(ANIMAL_TREAT)+' RPO</button>' +
+          '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
           '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'
-        : (uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 7 days.</p>' : '') +
+        : ((uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 7 days.</p>' : '') +
+          (unfedDays>=2 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not fed for '+Math.floor(unfedDays)+' days — feed them or they get sick at 3 days unfed (die at 7).</p>' : '') +
           '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
-          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>');
+          '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
+          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'));
   }).join('');
   // --- workers (cottage required) ---
   const pendW = pendingWorkerRPO();
@@ -1236,13 +1255,16 @@ function buyAnimal(k){
   if (!S.farm.built.barn){ toast('Build the barn first (5 wood + 2 stone). Buy materials in the Market.', true); return; }
   if (S.farm.animals[k].sick){ toast('Your '+ANIMALS[k].name+'(s) are sick — treat them first (50 RPO).', true); return; }
   const a = ANIMALS[k];
-  // max 5 animals per type — otherwise one whale drains the pool
-  if ((S.farm.animals[k].count||0) >= 5){ toast(a.emoji+' Max 5 '+a.name+'s per player.', true); return; }
+  // max 1,000 animals in total across all types — each animal only earns its own honest yield
+  const totalAnimals = Object.keys(ANIMALS).reduce((n,kk)=>n+((S.farm.animals[kk]||{}).count||0),0);
+  if (totalAnimals >= 1000){ toast('🐄 Max 1,000 animals in total.', true); return; }
   if (S.rpo < a.price){ toast('Not enough RPO. A '+a.name+' costs '+fmt(a.price)+' RPO.', true); return; }
   S.rpo -= a.price;
   const st = S.farm.animals[k];
   if (!Array.isArray(st.born)) st.born = Array(st.count||0).fill(st.lastCollect||Date.now());
-  if (st.count===0) st.lastCollect = Date.now();
+  if (st.count===0){ st.lastCollect = Date.now(); st.lastFed = Date.now(); } // first animal of this type starts fed
+  // NOTE: later buys never touch lastFed — buying 1 animal must not reset the
+  // whole pen's hunger clock, or feeding could be dodged with cheap purchases.
   st.born.push(Date.now());
   st.count++;
   save(); render();
@@ -1277,9 +1299,28 @@ function treatAnimal(k){
   const pend = animalPending(k, st.sickSince||Date.now());
   S.rpo -= ANIMAL_TREAT;
   if (pend > 0) S.rpo += pend;
-  st.sick = false; st.sickSince = 0; st.lastCollect = Date.now();
+  st.sick = false; st.sickSince = 0; st.lastCollect = Date.now(); st.treatedAt = Date.now();
+  // NOTE: treating does NOT feed — the animal is still hungry. Feed it within
+  // the 1-hour grace or it will fall sick again (grace only delays the re-sick).
   save(); render();
-  toast('💊 Treated your '+ANIMALS[k].name+'(s) — healthy and producing again!'+(pend>0 ? ' Also sold the produce from before they got sick: +'+fmt(pend)+' RPO.' : ''));
+  toast('💊 Treated your '+ANIMALS[k].name+'(s) — healthy and producing again!'+(pend>0 ? ' Also sold the produce from before they got sick: +'+fmt(pend)+' RPO.' : '')+' ⚠️ They are still hungry — feed them now ('+fmt(ANIMALS[k].feed||ANIMAL_FEED)+' RPO each) or they will fall sick again within an hour.');
+}
+// --- livestock feeding: per-animal feed cost (Cow 50 RPO, others 5 RPO), once a
+// day. Feeding is binary: it only resets the hunger clock (lastFed). Yield is
+// purely time-based, so feeding twice in one day costs twice and adds NOTHING
+// extra — repeated feeding is wasted RPO by design. Feeding never cures
+// sickness; treating never feeds.
+function feedAnimals(k){
+  ensureFarm();
+  const a = ANIMALS[k];
+  const st = S.farm.animals[k];
+  if (!st || !st.count) return;
+  const cost = (a.feed||ANIMAL_FEED) * st.count;
+  if (S.rpo < cost){ toast('Not enough RPO. Feeding '+st.count+' '+a.name+'(s) costs '+fmt(cost)+' RPO ('+fmt(a.feed||ANIMAL_FEED)+' RPO each).', true); return; }
+  S.rpo -= cost;
+  st.lastFed = Date.now();
+  save(); render();
+  toast('🍽️ Fed '+st.count+' '+a.name+'(s) — '+fmt(cost)+' RPO ('+fmt(a.feed||ANIMAL_FEED)+' RPO each).');
 }
 function hireWorker(){
   ensureFarm();
@@ -1569,7 +1610,6 @@ function doActivity(k){
   if (k==='cooking'){ S.actDaily.cooking = (S.actDaily.cooking||0) + 1; (S.actDaily.cookingSlots = S.actDaily.cookingSlots||[]).push(S._cookingSlot); }
   if (k==='petcare') S.actDaily.petcare = (S.actDaily.petcare||0) + 1;
   S.missions.activities = Math.min(2, (S.missions.activities||0)+1);
-  if (k==='farming') S.eventFarms++;
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
   save(); render();
   if (extra) toast(a.emoji+' '+extra+(payCost?' (cost '+fmt(payCost)+' RPO)':''));
@@ -1701,12 +1741,6 @@ function claimMission(id){
   save(); render();
   toast('🎯 Mission complete! +'+rw[0]+' RPO, +'+rw[1]+' REP.');
 }
-function claimEvent(){
-  if (S.eventFarms < 5 || S.eventClaimed) return;
-  S.eventClaimed = true; S.rpo += 200; S.rep += 10;
-  save(); render();
-  toast('🎃 Harvest Festival reward claimed! +200 RPO, +10 REP.');
-}
 function joinGuild(id){
   const g = GUILDS.find(x=>x.id===id); if (!g) return;
   // guild REP is a one-time welcome bonus — never repeatable (join/leave spam fix)
@@ -1726,29 +1760,15 @@ function createGuild(){
   save(); render();
   toast('🛡️ Guild "'+name.trim()+'" created!'+(first?' +10 REP.':'')+' Members get +5% yield.');
 }
-function buyPremiumPass(){
-  if (S.passPremium || S.rpo < 500) return;
-  S.rpo -= 500; S.passPremium = true;
-  save(); render();
-  toast('🎫 Premium Battle Pass unlocked! All premium rewards doubled.');
-}
-function claimPass(i){
-  const t = PASS_TIERS[i];
-  if (S.rep < t.rep || S.passClaimed.includes(i)) return;
-  S.passClaimed.push(i);
-  S.rpo += t.free + (S.passPremium ? t.prem : 0);
-  save(); render();
-  toast('🎫 Battle Pass Tier '+(i+1)+' claimed! +'+fmt(t.free + (S.passPremium?t.prem:0))+' RPO.');
-}
 function visitFriend(id){
   const t = todayStr();
   S.visited[t] = S.visited[t] || [];
   if (S.visited[t].includes(id)) return;
   S.visited[t].push(id);
-  S.rpo += 5; S.rep += 1;
+  S.rep += 1;
   save(); render();
   const f = FRIENDS.find(x=>x.id===id);
-  toast('🏘️ Visited '+f.name+'’s city! +5 RPO, +1 REP.');
+  toast('🏘️ Visited '+f.name+'’s city! +1 REP.');
 }
 
 
