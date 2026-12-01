@@ -197,7 +197,8 @@
       </div>
       <div class="field">
         <label for="bridgeAmount">Amount (RPO)</label>
-        <input id="bridgeAmount" type="number" min="0" step="any" placeholder="e.g. 1000" autocomplete="off">
+        <input id="bridgeAmount" type="number" min="1000" step="any" placeholder="e.g. 1000" autocomplete="off">
+        <p class="min-hint">Minimum bridge: 1,000 RPO.</p>
       </div>
       <div class="bridge-meta">
         <span>Bridge fee</span><b id="bridgeFeeLine">Paid by you (testnet: free demo)</b>
@@ -279,7 +280,7 @@
     bscChainId: 97,
     token: '0xE66D29989591966C7e28d0C442B8d701Ead580f7',
     bridge: '0x9BA8299d4233654956E6B0927057C8d0ffA81f67',
-    minRpo: 0, // no minimum — bridging does not affect the RPO price
+    minRpo: 1000, // minimum 1,000 RPO per bridge — stops small multi-account balances from draining out
     limitTotal: 10000000
   };
   function fmt(n, dp) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: dp == null ? 0 : dp, maximumFractionDigits: dp == null ? 0 : dp }); }
@@ -330,6 +331,7 @@
   document.getElementById('bridgeBtn').addEventListener('click', function () {
     var amt = parseFloat(document.getElementById('bridgeAmount').value) || 0;
     if (amt <= 0) { showToast('Enter an amount to bridge.'); return; }
+    if (amt < BRIDGE_CONFIG.minRpo) { showToast('Minimum bridge is 1,000 RPO.'); return; }
     if (amt > playerRpo()) { showToast('Not enough RPO — your balance is ' + fmt(playerRpo(), 2) + ' RPO.'); return; }
     // Testnet demo: record locally, no real tokens move. Mainnet will call the bridge contract here.
     var h = loadBridgeHistory();

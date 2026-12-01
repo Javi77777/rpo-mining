@@ -436,7 +436,7 @@
       <div class="step">
         <div class="num">3</div>
         <h3>Withdraw RPO</h3>
-        <p>Withdraw your mined RPO whenever you want. No lock-up, no minimum holding period.</p>
+        <p>Withdraw your mined RPO once you reach 1,000 RPO. No lock-up — just a 1,000 RPO minimum to keep things fair.</p>
       </div>
     </div>
   </div>
@@ -468,7 +468,7 @@
       <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
-        <span class="dash-note">Demo: withdrawals are simulated — no real crypto is sent.</span>
+        <span class="dash-note">Minimum withdrawal: 1,000 RPO. Demo: withdrawals are simulated — no real crypto is sent.</span>
       </div>
     </div>
   </div>
@@ -692,7 +692,7 @@
       </details>
       <details>
         <summary>Can I withdraw anytime?</summary>
-        <p>Yes. There is no lock-up and no minimum holding period. Withdraw from the dashboard whenever you want.</p>
+        <p>Yes, once your balance reaches 1,000 RPO. There is no lock-up — just a 1,000 RPO minimum withdrawal to keep things fair. Withdraw from the dashboard whenever you want.</p>
       </details>
       <details>
         <summary>Is this live yet?</summary>
@@ -1754,8 +1754,8 @@
 
   // Withdraw (demo)
   document.getElementById('withdrawBtn').addEventListener('click', function () {
-    if (balState.balance < 0.0001) {
-      showToast('Nothing to withdraw yet — your rigs need to mine a little first.');
+    if (balState.balance < 1000) {
+      showToast('Minimum withdrawal is 1,000 RPO — keep mining until you reach it (' + fmt(balState.balance, 2) + ' RPO so far).');
       return;
     }
     var amount = balState.balance;

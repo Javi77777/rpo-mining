@@ -171,6 +171,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <button class="tab" data-tab="farm">🌾 Farm</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
       <button class="tab" data-tab="social">👥 Social</button>
+      <button class="tab" data-tab="guide">📖 Guide</button>
     </div>
 
         <div class="panel active" id="panel-map">
@@ -279,6 +280,54 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         <h3>🏆 Leaderboard — Season 1: Harvest Season <span class="tag">ends 31 Dec 2026</span></h3>
         <div id="leaderboard"></div>
       </div>
+    </div>
+
+    <div class="panel" id="panel-guide">
+      <h2>📖 How to Play — REPO City Guide</h2>
+      <p class="small">New here? Read this first — it takes 2 minutes and saves you hours of guessing. Your goal: earn <b>RPO</b>, the game's currency. Mine it, farm it, trade it, then withdraw it.</p>
+      <div class="grid2">
+        <div class="card">
+          <h3>1️⃣ Start — you begin with 5,000 RPO</h3>
+          <p class="small">Your starter bonus is already in your balance (top bar). Spend it on materials, seeds and animals — don't let it sit idle. Everything you build earns RPO back.</p>
+        </div>
+        <div class="card">
+          <h3>2️⃣ Build your farm — Market first</h3>
+          <p class="small">Go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO. Then open the <b>🌾 Farm</b> tab and build: <b>Cottage</b> (10 Wood — houses your workers), <b>Barn</b> (20 Wood + 10 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
+        </div>
+        <div class="card">
+          <h3>3️⃣ Plant, grow, sell back to us</h3>
+          <p class="small">Buy a seed from us, plant it in a bed, wait for it to grow, then <b>Harvest &amp; Sell</b> — we buy the harvest back. Corn 5→10 RPO (4h), Carrot 10→20 (8h), Tomato 15→35 (12h), Strawberry 40→80 (24h), Pumpkin 100→200 (48h). Your profit is the sale price minus the seed price.</p>
+        </div>
+        <div class="card">
+          <h3>4️⃣ Raise animals — daily produce</h3>
+          <p class="small">Buy an animal once and it produces every day: Chicken → eggs, Goat → milk, Sheep → wool, Cow → milk. <b>Collect every day</b> and sell the produce to us. Animals need a Barn first.</p>
+        </div>
+        <div class="card">
+          <h3>5️⃣ Hire workers — they earn for you</h3>
+          <p class="small">Hire workers for 300 RPO each (max 5). Each worker earns <b>+10 RPO/day</b> — but they get hungry (−40/day). Feed them at the <b>Restaurant</b> (Meal 25 RPO) or they get sick. A sick worker earns nothing until treated at the <b>Hospital</b> (100 RPO).</p>
+        </div>
+        <div class="card">
+          <h3>⚠️ 6️⃣ Take care of your farm — or lose it</h3>
+          <p class="small">Crops <b>wither</b> if not harvested within <b>24 hours</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>1 day</b> — treat them for 50 RPO or they <b>die in 7 days</b>. Check your farm every day.</p>
+        </div>
+        <div class="card">
+          <h3>⛏️ 7️⃣ Mine with rigs — passive income</h3>
+          <p class="small">On the <b>⛏️ Mining</b> page, rent a rig for 10 days — it mines RPO 24/7 while you play (or don't). Hold one of the 11 listed tokens and the H1 rig is free. All your rigs run at the same time and their earnings add up.</p>
+        </div>
+        <div class="card">
+          <h3>💰 8️⃣ Withdraw — minimum 1,000 RPO</h3>
+          <p class="small">Withdraw from your dashboard once you reach <b>1,000 RPO</b> — smaller amounts stay in the game. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge, Trade (P2P) and Swap also need a minimum of 1,000 RPO per order.</p>
+        </div>
+        <div class="card">
+          <h3>🎁 9️⃣ Earn free RPO every day</h3>
+          <p class="small">Daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). Go fishing at the lake or the farm pond, and mine ore at the quarry — both are free and pay RPO. Use the <b>⛏️ Mine Ore</b> and <b>🎣 Fish</b> spots on the map.</p>
+        </div>
+        <div class="card">
+          <h3>🗺️ 🔟 Explore the map</h3>
+          <p class="small">Walk with <b>WASD / arrow keys</b> or click a spot to walk there. Press <b>E</b> near a building or a person to interact. Talk to the 5 NPCs (Sophia, Oliver, Harper, Max, Emma) — they give tips and prices. Zoom with the mouse wheel or the + / − buttons.</p>
+        </div>
+      </div>
+      <div class="notice" style="margin-top:14px">💡 <b>Golden rule:</b> RPO you spend on your farm comes back as harvest, produce and worker earnings — the farm pays for itself. RPO you leave idle earns nothing. Build early, check daily, withdraw at 1,000+.</div>
     </div>
   </section>
 
@@ -1161,6 +1210,13 @@ function showGame(){
   $('#screen-register').style.display = 'none';
   $('#screen-game').style.display = 'block';
   tick(); render(); switchTab('map');
+  // First visit: open the Guide so new players know what to do
+  try {
+    if (!localStorage.getItem('rpo_guide_seen')) {
+      localStorage.setItem('rpo_guide_seen', '1');
+      setTimeout(function () { switchTab('guide'); }, 400);
+    }
+  } catch (e) {}
 }
 function render(){
   if (!S.player) return;
