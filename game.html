@@ -1837,6 +1837,9 @@ function buildHouse(plotId){
     toast('🛒 Bought missing materials for '+fmt(missCost)+' RPO.');
   }
   useMats(HOUSE.mats);
+  // Re-audit 1 Des (MEDIUM): credit pending at the old rate before resetting
+  // lastCollect, or up to 7 days of earnings vanish.
+  { const pend = plotPending(p); S.rpo += pend.rpo; S.rep += pend.rep; }
   p.building = 'house'; p.houseLevel = 1; p.lastCollect = Date.now();
   save(); render();
   toast('🏠 House built! Lv 1 adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop. Upgrade it with RPO to earn more — like staking, but not staking.');
@@ -1848,7 +1851,9 @@ function upgradeHouse(plotId){
   if (next > HOUSE.maxLevel){ toast('House is already max level.', true); return; }
   const cost = HOUSE.upgradeCost[next];
   if (S.rpo < cost){ toast('Need '+fmt(cost)+' RPO to upgrade.', true); return; }
-  S.rpo -= cost; p.houseLevel = next; p.lastCollect = Date.now();
+  S.rpo -= cost;
+  { const pend = plotPending(p); S.rpo += pend.rpo; S.rep += pend.rep; } // credit at the old level's rate first (re-audit MEDIUM)
+  p.houseLevel = next; p.lastCollect = Date.now();
   save(); render();
   const hy = HOUSE.baseYield + (next-1)*HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next-1)*HOUSE.repPerLevel;
   toast('🏠 House upgraded to Lv '+next+'! House now adds +'+hy+' RPO/day + '+hr+' REP/day on top of the shop.');

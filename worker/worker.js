@@ -23927,10 +23927,15 @@ var EVENTS = {
       for (const k in miss) acct.inventory[k] = (acct.inventory[k] || 0) + miss[k];
     }
     useMats(acct, HOUSE.mats);
+    const days = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
+    const pendRpo = days > 0 ? Math.floor(plotRate(pl) * days * yieldMult(acct)) : 0;
+    const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
+    if (pendRpo) acct.balance += M(pendRpo);
+    if (pendRep) acct.rep += pendRep;
     pl.building = "house";
     pl.houseLevel = 1;
     pl.lastCollect = now;
-    return { message: "\u{1F3E0} House built! Lv 1 adds +" + HOUSE.baseYield + " RPO/day + " + HOUSE.baseRep + " REP/day on top of the shop (" + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + " RPO/day total)." };
+    return { message: "\u{1F3E0} House built! Lv 1 adds +" + HOUSE.baseYield + " RPO/day + " + HOUSE.baseRep + " REP/day on top of the shop (" + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + " RPO/day total)." + (pendRpo ? " Collected " + fmtRpo(M(pendRpo)) + " RPO pending first." : "") };
   },
   upgradeHouse(acct, p, now) {
     const pl = acct.land.find((x) => x.id === p.plotId);
@@ -23939,6 +23944,11 @@ var EVENTS = {
     need(next <= HOUSE.maxLevel, "House is already max level.");
     const cost = HOUSE.upgradeCost[next];
     pay(acct, M(cost), "Upgrade costs " + fmtRpo(M(cost)) + " RPO.");
+    const udays = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
+    const upendRpo = udays > 0 ? Math.floor(plotRate(pl) * udays * yieldMult(acct)) : 0;
+    const upendRep = udays > 0 ? Math.floor(plotRepRate(pl) * udays) : 0;
+    if (upendRpo) acct.balance += M(upendRpo);
+    if (upendRep) acct.rep += upendRep;
     pl.houseLevel = next;
     pl.lastCollect = now;
     const hy = HOUSE.baseYield + (next - 1) * HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next - 1) * HOUSE.repPerLevel;
