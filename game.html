@@ -251,7 +251,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <p class="small">5 garden beds — build a bed (5 wood) first, then plant one crop per bed. Buy a seed from us, grow it, sell the harvest back to us.</p>
       <div class="grid" id="farm-crops"></div>
       <h3 class="mt">🐄 Livestock — we buy your produce</h3>
-      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Collect every 7 days — produce is only ready to sell once a week; leave it uncollected past 7 days and your animals get sick; treat them for 50 RPO or they die in 7 days.</p>
+      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Collect every 7 days — produce is only ready to sell once a week; leave it uncollected past 7 days and your animals get sick; treat them for 50 RPO or they die in 7 days. Max 5 animals per type.</p>
       <div class="grid" id="farm-animals"></div>
       <div class="grid2 mt">
         <div class="card" id="farm-workers"></div>
@@ -296,4 +296,2118 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
-          <p class="small">Buy a seed from us, add <b>1 Fertilizer (20 RPO) + 1 Water (10 RPO)</b> from the Market, plant it in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn seed 5 → sell 130, Carrot 10 → 140, Tomato 15 → 145, Strawberry 40 �
+          <p class="small">Buy a seed from us, add <b>1 Fertilizer (20 RPO) + 1 Water (10 RPO)</b> from the Market, plant it in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn seed 5 → sell 130, Carrot 10 → 140, Tomato 15 → 145, Strawberry 40 → 170, Pumpkin 100 → 235 RPO. Your profit is the sale price minus seed + fertilizer + water. Break-even is about 3 months.</p>
+        </div>
+        <div class="card">
+          <h3>4️⃣ Raise animals — daily produce</h3>
+          <p class="small">Buy an animal once and it produces every day: Chicken → eggs, Goat → milk, Sheep → wool, Cow → milk. <b>Collect every day</b> and sell the produce to us. Animals need a Barn first.</p>
+        </div>
+        <div class="card">
+          <h3>5️⃣ Hire workers — they earn for you</h3>
+          <p class="small">Hire workers for 300 RPO each (max 5). Each worker earns <b>+10 RPO/day</b> — but they get hungry (−40/day). Feed them at the <b>Restaurant</b> (Meal 25 RPO) or they get sick. A sick worker earns nothing until treated at the <b>Hospital</b> (100 RPO).</p>
+        </div>
+        <div class="card">
+          <h3>⚠️ 6️⃣ Take care of your farm — or lose it</h3>
+          <p class="small">Crops <b>wither</b> if not harvested within <b>24 hours</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>1 day</b> — treat them for 50 RPO or they <b>die in 7 days</b>. Check your farm every day.</p>
+        </div>
+        <div class="card">
+          <h3>⛏️ 7️⃣ Mine with rigs — passive income</h3>
+          <p class="small">On the <b>⛏️ Mining</b> page, rent a rig for 10 days — it mines RPO 24/7 while you play (or don't). Hold one of the 11 listed tokens and the H1 rig is free. All your rigs run at the same time and their earnings add up.</p>
+        </div>
+        <div class="card">
+          <h3>💰 8️⃣ Withdraw — minimum 1,000 RPO</h3>
+          <p class="small">Withdraw from your dashboard once you reach <b>1,000 RPO</b> — smaller amounts stay in the game. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge, Trade (P2P) and Swap also need a minimum of 1,000 RPO per order.</p>
+        </div>
+        <div class="card">
+          <h3>🎁 9️⃣ Earn free RPO every day</h3>
+          <p class="small">Daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). Go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore at the quarry (pickaxe rented: 10 RPO per dig, ore gacha pays max 25 RPO, max 3 digs a day). Use the <b>⛏️ Mine Ore</b> and <b>🎣 Fish</b> spots on the map.</p>
+        </div>
+        <div class="card">
+          <h3>🗺️ 🔟 Explore the map</h3>
+          <p class="small">Walk with <b>WASD / arrow keys</b> or click a spot to walk there. Press <b>E</b> near a building or a person to interact. Talk to the 5 NPCs (Sophia, Oliver, Harper, Max, Emma) — they give tips and prices. Zoom with the mouse wheel or the + / − buttons.</p>
+        </div>
+      </div>
+      <div class="notice" style="margin-top:14px">💡 <b>Golden rule:</b> RPO you spend on your farm comes back as harvest, produce and worker earnings — the farm pays for itself. RPO you leave idle earns nothing. Build early, check daily, withdraw at 1,000+.</div>
+    </div>
+  </section>
+
+  <footer>
+    REPO City — demo build. Progress is saved in your browser (localStorage). Earnings come from the shared 700M RPO earn pool (mining + game). Pool is not locked. · <a href="index.html">← Back to RPO Mining</a> · <button class="btn btn-ghost btn-sm" id="btn-reset">Reset demo</button>
+  </footer>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ================= REPO CITY — single-file demo game =================
+   State lives in localStorage (key RPO_CITY_V1). No server, no fees to play.
+   Economy (FINAL, set by the project owner):
+   - RPO = $0.0007. All prices in RPO.
+   - Land yields a little before building; shop yield REPLACES land yield.
+   - Shop yield rule: 90-day break-even — daily yield = total capital / 90.
+   - House: pay RPO to level up after building (like staking, NOT staking).
+   - REP -> level: 50 REP = 1 level. Lv1 0, Lv2 50, Lv5 200, Lv10 450, Lv20 950.
+   - Earnings pool: shared 700M RPO earn pool (mining + game). Not locked.
+   - Sales are P2P only — no system buyback. Team fee 2% on P2P sales.
+====================================================================== */
+const LS_KEY = 'rpo_city_v1';
+const RPO_USD = 0.0007;
+const DAY = 86400000, HOUR = 3600000, MIN = 60000;
+
+/* ---------- static data ---------- */
+const LAND = {
+  kecil:  {name:'Small Land',  emoji:'🌱', level:1,  price:1000,   yield:10,   shopYield:33,    shopCost:2000,    shopName:'Small Shop',
+           mats:{wood:20, stone:10}},
+  sedang: {name:'Medium Land', emoji:'🌿', level:5,  price:5000,   yield:30,   shopYield:167,   shopCost:10000,   shopName:'Medium Shop',
+           mats:{wood:20, stone:20, brick:20, cement:20}},
+  besar:  {name:'Large Land',  emoji:'🌳', level:10, price:20000,  yield:100,  shopYield:667,   shopCost:40000,   shopName:'Big Shop',
+           mats:{wood:40, stone:40, brick:40, cement:40, glass:40, steel:20, sand:20, paint:20, pipe:10}},
+  prime:  {name:'Prime Land',  emoji:'🌴', level:15, price:100000, yield:400,  shopYield:3333,  shopCost:200000,  shopName:'Mall',
+           mats:{wood:100, stone:100, brick:100, cement:100, glass:100, steel:100, sand:100, paint:100, pipe:100, iron:100, copper:50, marble:22}},
+  distrik:{name:'District Land',emoji:'🏙️', level:20, price:500000, yield:1500, shopYield:16667, shopCost:1000000, shopName:'Commercial District',
+           mats:{wood:500, stone:500, brick:500, cement:500, glass:500, steel:500, sand:500, paint:500, pipe:500, iron:500, copper:250, marble:110}},
+};
+const SHOP_EMOJI = {kecil:'🏪', sedang:'🏬', besar:'🏢', prime:'🛍️', distrik:'🌆'};
+const MATS = {
+  wood:{name:'Wood', price:50, emoji:'🪵'}, stone:{name:'Stone', price:100, emoji:'🪨'},
+  brick:{name:'Brick', price:150, emoji:'🧱'}, cement:{name:'Cement', price:200, emoji:'🏗️'},
+  glass:{name:'Glass', price:250, emoji:'🪟'}, steel:{name:'Steel', price:300, emoji:'🔩'},
+  sand:{name:'Sand', price:30, emoji:'🏖️'}, paint:{name:'Paint', price:80, emoji:'🎨'},
+  pipe:{name:'Pipe', price:180, emoji:'🔧'}, iron:{name:'Iron', price:350, emoji:'⛓️'},
+  copper:{name:'Copper', price:400, emoji:'🥉'}, marble:{name:'Marble', price:500, emoji:'🏛️'},
+  fertilizer:{name:'Fertilizer', price:20, emoji:'🌱'}, water:{name:'Water', price:10, emoji:'💧'},
+};
+const HOUSE = {
+  name:'House', emoji:'🏠', buildCost:1500,
+  mats:{wood:10, stone:5, brick:2, cement:1},
+  baseYield:20, baseRep:2, yieldPerLevel:15, repPerLevel:1, maxLevel:5,
+  upgradeCost:{2:1000, 3:2500, 4:5000, 5:10000},
+};
+const CHARS = [
+  {id:'m1', g:'male', name:'Jack', role:'Farmer', emoji:'🧑‍🌾'},
+  {id:'m2', g:'male', name:'Leo', role:'Chef', emoji:'🧑‍🍳'},
+  {id:'m3', g:'male', name:'Finn', role:'Fisher', emoji:'🎣'},
+  {id:'m4', g:'male', name:'Max', role:'Builder', emoji:'🧑‍🔧'},
+  {id:'m5', g:'male', name:'Ryan', role:'Office Worker', emoji:'🧑‍💼'},
+  {id:'m6', g:'male', name:'Luke', role:'Courier', emoji:'🚚'},
+  {id:'m7', g:'male', name:'Cole', role:'Blacksmith', emoji:'⚒️'},
+  {id:'m8', g:'male', name:'Owen', role:'Shopkeeper', emoji:'🏪'},
+  {id:'m9', g:'male', name:'Ethan', role:'Student', emoji:'🧑‍🎓'},
+  {id:'m10', g:'male', name:'Noah', role:'Pet Lover', emoji:'🐾'},
+  {id:'f1', g:'female', name:'Mia', role:'Farmer', emoji:'👩‍🌾'},
+  {id:'f2', g:'female', name:'Bella', role:'Chef', emoji:'👩‍🍳'},
+  {id:'f3', g:'female', name:'Zoe', role:'Fisher', emoji:'🎣'},
+  {id:'f4', g:'female', name:'Ava', role:'Builder', emoji:'👩‍🔧'},
+  {id:'f5', g:'female', name:'Lily', role:'Office Worker', emoji:'👩‍💼'},
+  {id:'f6', g:'female', name:'Ruby', role:'Courier', emoji:'🚚'},
+  {id:'f7', g:'female', name:'Chloe', role:'Blacksmith', emoji:'⚒️'},
+  {id:'f8', g:'female', name:'Emma', role:'Shopkeeper', emoji:'🏪'},
+  {id:'f9', g:'female', name:'Grace', role:'Student', emoji:'👩‍🎓'},
+  {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
+];
+const ACTIVITIES = {
+  farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market. Max 10 clicks a day.', cost:10, rpo:25, rep:2, cd:2*MIN},
+  cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant. Max 12 clicks a day — one every 2 hours, miss a window and it is gone.', cost:15, rpo:35, rep:2, cd:2*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%).', cost:0, rpo:2, rep:1, cd:1*MIN},
+  mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for ore at the quarry. Pickaxe is rented: 10 RPO per dig. Ore gacha pays 5 / 10 / 15 / 25 RPO (max 25). Max 3 digs a day.', cost:0, rpo:9, rep:1, cd:5*MIN},
+  trading: {name:'Trading', emoji:'🤝', desc:'Buy goods low, sell high at the market. Profit capped at 20%.', cost:100, rpo:120, rep:2, cd:5*MIN},
+  delivery:{name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city.', cost:0, rpo:40, rep:2, cd:3*MIN},
+  crafting:{name:'Crafting', emoji:'🔨', desc:'Craft furniture and tools from materials.', cost:50, rpo:80, rep:3, cd:5*MIN},
+  petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pet (1x a day). Food costs 5 RPO, pet pays 10 RPO. Max 1 pet per player.', cost:5, rpo:10, rep:1, cd:2*MIN, needsPet:true},
+};
+const COURSES = {
+  agri:  {name:'Agriculture 101', price:500,  desc:'+10% farming reward.', rep:10},
+  biz:   {name:'Business 101', price:800,  desc:'+10% trading reward, +5% shop yield.', rep:10},
+  build: {name:'Construction 101', price:1200, desc:'+5% shop yield.', rep:10},
+};
+const PETS = {
+  cat:{name:'Cat', emoji:'🐱', price:200, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
+  dog:{name:'Dog', emoji:'🐶', price:300, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
+  bird:{name:'Bird', emoji:'🐦', price:150, desc:'+5 happiness. Pet Care earns +5 RPO.'},
+};
+const BOTS = [
+  {name:'Sophia', rep:1200, rpo:45000, emoji:'👩‍🌾'},
+  {name:'Oliver', rep:980, rpo:38000, emoji:'🧑‍🍳'},
+  {name:'Harper', rep:870, rpo:32000, emoji:'🎣'},
+  {name:'Henry', rep:640, rpo:21000, emoji:'🧑‍🔧'},
+  {name:'Isla', rep:520, rpo:18000, emoji:'🏪'},
+  {name:'Liam', rep:310, rpo:12000, emoji:'🐾'},
+  {name:'Amelia', rep:180, rpo:8000, emoji:'👩‍💼'},
+  {name:'Mason', rep:90, rpo:4000, emoji:'🚚'},
+];
+const DEMO_LISTINGS = [
+  {id:'dl1', seller:'Sophia', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:900, desc:'Small Land — below market price!'},
+  {id:'dl2', seller:'Oliver', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:12000, desc:'Medium Shop — ready to earn 167 RPO/day.'},
+  {id:'dl3', seller:'Harper', sellerEmoji:'🎣', kind:'land', tier:'besar', price:18000, desc:'Large Land — 10% off the 20,000 RPO price.'},
+];
+const FRIENDS = [
+  {id:'fr1', name:'Sophia', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
+  {id:'fr2', name:'Oliver', emoji:'🧑‍🍳', city:'2 lands · 1 shop · 1 house · Lv 10'},
+  {id:'fr3', name:'Harper', emoji:'🎣', city:'4 lands · 1 mall · Lv 15'},
+];
+const GUILDS = [
+  {id:'g1', name:'Green Valley', members:128, desc:'Farmers and cooks. +5% yield for members.'},
+  {id:'g2', name:'City Builders', members:96, desc:'Builders and traders. +5% yield for members.'},
+  {id:'g3', name:'Golden Harvest', members:74, desc:'Top earners. +5% yield for members.'},
+];
+const PASS_TIERS = [
+  {rep:0, free:100, prem:200}, {rep:100, free:200, prem:400},
+  {rep:250, free:300, prem:600}, {rep:500, free:500, prem:1000},
+  {rep:950, free:1000, prem:2000},
+];
+const MEALS = {
+  meal:{name:'Meal', emoji:'🍲', price:25, hunger:40, desc:'A warm meal. +40 hunger.'},
+  feast:{name:'Feast', emoji:'🍱', price:60, hunger:100, happy:5, desc:'A full feast. +100 hunger, +5 happiness.'},
+};
+
+/* ---------- farm (single starter plot: cottage + barn + garden beds) ----------
+   Business loop (set by the project owner): WE sell the seeds, and WE buy the
+   harvest back. Player profit = sale price − seed cost. Same for livestock
+   produce (eggs / milk / wool). No extra land needed for the farm. */
+const CROPS = {
+  corn:      {name:'Corn',       emoji:'🌽', seed:5,   sell:55,  hours:168},
+  carrot:    {name:'Carrot',     emoji:'🥕', seed:10,  sell:60,  hours:168},
+  tomato:    {name:'Tomato',     emoji:'🍅', seed:15,  sell:66,  hours:168},
+  strawberry:{name:'Strawberry', emoji:'🍓', seed:40,  sell:93,  hours:168},
+  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:157, hours:168},
+};
+const ANIMALS = {
+  chicken:{name:'Chicken', emoji:'🐔', price:1800, produce:'Eggs', perDay:20},
+  goat:   {name:'Goat',    emoji:'🐐', price:2250, produce:'Milk', perDay:25},
+  sheep:  {name:'Sheep',   emoji:'🐑', price:2070, produce:'Wool', perDay:23},
+  cow:    {name:'Cow',     emoji:'🐄', price:2250, produce:'Milk', perDay:25},
+};
+const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
+/* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
+   No tiers: everyone pays the same 15 RPO. Odds: 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast. */
+const FISH_PASS = {price:15, casts:3, odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]};
+function buyFishPass(){
+  const t = FISH_PASS;
+  const d = todayStr();
+  if (!S.actDaily || S.actDaily.date !== d){ S.actDaily = {date:d, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
+  // safety cap: max 3 paid passes a day, so even a bug can't drain us — 1 free + 9 paid = 10 casts/day max
+  if ((S.actDaily.fishPasses||0) >= 3){ toast('🎣 Max 3 fishing passes a day. Come back tomorrow!', true); return; }
+  if (S.rpo < t.price){ toast('Not enough RPO. A fishing pass costs '+t.price+' RPO.', true); return; }
+  S.rpo -= t.price;
+  S.fishCasts = (S.fishCasts||0) + t.casts;
+  S.actDaily.fishPasses = (S.actDaily.fishPasses||0) + 1;
+  save(); render();
+  toast('🎣 Rented bait + rod ('+t.price+' RPO) — +'+t.casts+' fishing casts! ('+S.actDaily.fishPasses+'/3 passes today)');
+}
+/* Neglect: crops wither 24h after they are ready (warn when <6h left);
+   animals get sick if produce is left uncollected >1 day (treat 50 RPO),
+   and die if left sick for 7 days. */
+const CROP_WITHER_AFTER = 24*HOUR, CROP_WITHER_WARN = 6*HOUR;
+const ANIMAL_SICK_AFTER = 7*DAY, ANIMAL_TREAT = 50, ANIMAL_DIE_AFTER = 7*DAY;
+const WORKER_NAMES = ['Budi','Sari','Agus','Dewi','Joko','Rina','Eko','Maya'];
+/* Build costs (materials bought in the Market) — the plot starts empty. */
+const FARM_BUILD = {
+  cottage:{name:'Cottage', emoji:'🏠', mats:{wood:10}, desc:'A small house for your workers. Required to hire workers.'},
+  barn:{name:'Barn', emoji:'🏚️', mats:{wood:5, stone:2}, desc:'A barn for your livestock. Required before buying animals.'},
+  bed:{name:'Garden Bed', emoji:'🛏️', mats:{wood:5}, desc:'One bed grows one crop at a time.'},
+};
+const FARM_BEDS = 5;
+const FARM_PLOT_PRICE = 1000; // the farm plot itself must be bought — nothing in the game is free except creating your name + character
+function freshFarm(){
+  const animals = {};
+  Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0});
+  return {owned:false, crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
+}
+function buyFarmPlot(){
+  if (!S.player) return;
+  ensureFarm();
+  if (S.farm.owned){ toast('You already own your farm plot.'); return; }
+  if (S.rpo < FARM_PLOT_PRICE){ toast('Not enough RPO. A farm plot costs '+fmt(FARM_PLOT_PRICE)+' RPO — mine, do quests, or buy RPO first.', true); return; }
+  S.rpo -= FARM_PLOT_PRICE;
+  S.farm.owned = true;
+  save(); render();
+  toast('🌾 Farm plot bought! Now build your cottage, barn and garden beds with materials from the Market.');
+}
+function ensureFarm(){
+  if (!S.farm) S.farm = freshFarm();
+  if (S.farm.owned === undefined){
+    // players who already built anything before the paid-plot change keep their plot
+    const b = S.farm.built || {};
+    const hasBuilt = b.cottage || b.barn || (b.beds||[]).some(x=>x);
+    const hasStock = (S.farm.crops||[]).length > 0 || (S.farm.workers||[]).length > 0 || Object.keys(S.farm.animals||{}).some(k=>S.farm.animals[k] && S.farm.animals[k].count > 0);
+    S.farm.owned = !!(hasBuilt || hasStock);
+  }
+  if (!S.farm.built) S.farm.built = {cottage:false, barn:false, beds:[false,false,false,false,false]};
+  if (!Array.isArray(S.farm.built.beds) || S.farm.built.beds.length !== FARM_BEDS){
+    const old = Array.isArray(S.farm.built.beds) ? S.farm.built.beds : [];
+    S.farm.built.beds = [0,1,2,3,4].map(i=>!!old[i]);
+  }
+  if (!Array.isArray(S.farm.crops)) S.farm.crops = [];
+  if (!S.farm.animals) S.farm.animals = {};
+  Object.keys(ANIMALS).forEach(k=>{
+    if (!S.farm.animals[k]) S.farm.animals[k] = {count:0, lastCollect:0, sick:false, sickSince:0};
+    if (S.farm.animals[k].sick === undefined) S.farm.animals[k].sick = false;
+    if (!S.farm.animals[k].sickSince) S.farm.animals[k].sickSince = 0;
+  });
+  if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
+  if (!S.farm.workerLast) S.farm.workerLast = Date.now();
+  // migration: existing progress implies the structure was already built
+  if (S.farm.workers.length) S.farm.built.cottage = true;
+  if (Object.keys(ANIMALS).some(k=>S.farm.animals[k] && S.farm.animals[k].count>0)) S.farm.built.barn = true;
+  S.farm.crops.forEach((g,i)=>{ if (i < FARM_BEDS){ S.farm.built.beds[i] = true; if (g.bed === undefined) g.bed = i; } });
+  // migration: neglect fields — readyAt is when the crop became ready
+  S.farm.crops.forEach(g=>{
+    if (CROPS[g.crop]){
+      if (!g.readyAt) g.readyAt = g.plantedAt + CROPS[g.crop].hours*HOUR;
+      if (g.withered === undefined) g.withered = false;
+    }
+  });
+}
+function workingWorkers(){ ensureFarm(); return S.farm.workers.filter(w=>!w.sick); }
+function pendingWorkerRPO(){
+  ensureFarm();
+  const days = Math.min(7, (Date.now()-S.farm.workerLast)/DAY);
+  if (days <= 0) return 0;
+  return Math.floor(workingWorkers().length * WORKER_PAY * days);
+}
+/* Worker hunger: -40/day (exactly 1 meal/day sustains). At 0 the worker gets sick. */
+function farmTick(){
+  if (!S || !S.player) return;
+  ensureFarm();
+  const now = Date.now();
+  let changed = false;
+  for (const w of S.farm.workers){
+    const days = (now - (w.hungerAt||now)) / DAY;
+    if (days > 0){
+      w.hunger = Math.max(0, w.hunger - 40*days);
+      w.hungerAt = now;
+      changed = true;
+      if (w.hunger <= 0 && !w.sick) w.sick = true;
+    }
+  }
+  if (workingWorkers().length === 0) S.farm.workerLast = now; // no pay accrues while nobody works
+  // --- neglect: crops wither 24h after they are ready ---
+  for (const g of S.farm.crops){
+    if (!g.withered && CROPS[g.crop]){
+      if (!g.readyAt) g.readyAt = g.plantedAt + CROPS[g.crop].hours*HOUR;
+      if (now >= g.readyAt + CROP_WITHER_AFTER){
+        g.withered = true; changed = true;
+        toast('🥀 Your '+CROPS[g.crop].name+' withered — it was ready for 24h without being harvested. The seed is lost. Clear the bed to replant.', true);
+      }
+    }
+  }
+  // --- neglect: animals get sick if produce is left >1 day, die if sick 7 days ---
+  for (const k of Object.keys(ANIMALS)){
+    const st = S.farm.animals[k];
+    if (!st || !st.count) continue;
+    if (st.sick){
+      if (now - (st.sickSince||now) >= ANIMAL_DIE_AFTER){
+        const n = st.count;
+        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0;
+        changed = true;
+        toast('💀 Your '+ANIMALS[k].name+'(s) died — left sick and untreated for 7 days. You will need to buy new ones.', true);
+      }
+    } else if (now - (st.lastCollect||now) > ANIMAL_SICK_AFTER){
+      st.sick = true;
+      st.sickSince = (st.lastCollect||now) + ANIMAL_SICK_AFTER;
+      changed = true;
+      toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — produce was left uncollected for 7 days. Treat them for '+fmt(ANIMAL_TREAT)+' RPO or they will die in 7 days.', true);
+    }
+  }
+  if (changed) save();
+}
+function fmtDur(ms){
+  if (ms<=0) return 'Ready!';
+  const h = Math.floor(ms/HOUR), m = Math.ceil((ms%HOUR)/MIN);
+  if (h>=24) return Math.floor(h/24)+'d '+(h%24)+'h';
+  if (h>0) return h+'h '+m+'m';
+  return m+'m';
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+const usd = r => '$' + (r * RPO_USD).toFixed(2);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayStr = () => new Date().toISOString().slice(0,10);
+const levelFromREP = rep => Math.min(20, Math.floor(rep/50) + 1);
+const repForLevel = l => (l-1)*50;
+const levelProgress = rep => { const l = levelFromREP(rep); if (l>=20) return 100; return Math.round(((rep - repForLevel(l)) / 50) * 100); };
+function toast(msg, err){
+  const d = document.createElement('div');
+  d.className = 'toast' + (err ? ' err' : '');
+  d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(()=>d.remove(), 4200);
+}
+
+/* ---------- state ---------- */
+let S = null;
+function freshState(){
+  return {
+    player:null, rpo:0, rep:0,
+    hunger:100, health:100, happiness:50, sick:false,
+    lastSeen:Date.now(), lastLogin:null, streak:0,
+    land:[], inventory:{}, meals:0, feasts:0, pets:[],
+    bank:{deposited:0, loan:0},
+    skills:[], guild:null, passPremium:false, passClaimed:[],
+    act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
+    eventFarms:0, eventClaimed:false,
+    listings:[], rentals:[], demoBought:[],
+    visited:{}, parkAt:0, mapPos:null,
+    farm: freshFarm(),
+  };
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); ensureFarm(); return; } }catch(e){}
+  S = freshState();
+}
+
+/* ---------- economy helpers ---------- */
+function yieldMult(){
+  let m = 1 + (S.happiness/1000);           // happiness: up to +10%
+  if (S.guild) m *= 1.05;                    // guild: +5%
+  if (S.skills.includes('biz') || S.skills.includes('build')) m *= 1.05; // school: +5%
+  return m;
+}
+function plotRate(p){
+  if (p.building === 'shop') return LAND[p.tier].shopYield;
+  if (p.building === 'house'){
+    const L = p.houseLevel || 1;
+    return HOUSE.baseYield + (L-1)*HOUSE.yieldPerLevel;
+  }
+  return LAND[p.tier].yield;
+}
+function plotRepRate(p){
+  if (p.building === 'house'){
+    const L = p.houseLevel || 1;
+    return HOUSE.baseRep + (L-1)*HOUSE.repPerLevel;
+  }
+  return 0;
+}
+function pendingEarnings(){
+  const now = Date.now(), m = yieldMult();
+  let rpo = 0, rep = 0;
+  for (const p of S.land){
+    const days = Math.min(7, (now - (p.lastCollect||now)) / DAY);
+    if (days <= 0) continue;
+    rpo += plotRate(p) * days * m;
+    rep += plotRepRate(p) * days;
+  }
+  return {rpo:Math.floor(rpo), rep:Math.floor(rep)};
+}
+function totalDailyRate(){
+  return S.land.reduce((s,p)=>s+plotRate(p),0) * yieldMult();
+}
+function matsValue(mats){ let v=0; for (const k in mats) v += mats[k]*MATS[k].price; return v; }
+function matsText(mats){
+  return Object.keys(mats).map(k=>MATS[k].emoji+' '+mats[k]+' '+MATS[k].name).join(' · ');
+}
+function hasMats(mats){ for (const k in mats) if ((S.inventory[k]||0) < mats[k]) return false; return true; }
+function missingMats(mats){
+  const miss = {};
+  for (const k in mats){ const need = mats[k] - (S.inventory[k]||0); if (need>0) miss[k]=need; }
+  return miss;
+}
+function useMats(mats){ for (const k in mats) S.inventory[k] = (S.inventory[k]||0) - mats[k]; }
+
+/* ---------- daily tick (on load) ---------- */
+function tick(){
+  farmTick();
+  const now = Date.now();
+  // hunger / health decay over real time
+  const mins = (now - (S.lastSeen||now)) / MIN;
+  if (mins > 0){
+    S.hunger = Math.max(0, S.hunger - mins/10);          // -1 per 10 min
+    if (S.hunger <= 0) S.health = Math.max(0, S.health - (mins/60)*5); // -5/hour while starving
+    if (S.health <= 50 && S.health > 0) S.sick = true;
+    if (S.health <= 0) S.health = 0;
+  }
+  S.lastSeen = now;
+  // daily login streak
+  const t = todayStr();
+  if (S.lastLogin !== t){
+    const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
+    S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
+    const bonus = Math.min(200, 20*S.streak);
+    S.rpo += bonus; S.rep += 2;
+    S.lastLogin = t;
+    setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! +'+fmt(bonus)+' RPO, +2 REP'), 600);
+  }
+  // missions reset
+  if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
+  // rentals: listed > 1h ago get a renter (demo simulation)
+  for (const r of S.rentals){
+    if (!r.rented && now - r.listedAt > HOUR){
+      r.rented = true; r.rentedUntil = now + 10*DAY;
+      const fee = Math.round(r.price*0.05);
+      S.rpo += r.price - fee;
+      toast('🏠 Your '+r.label+' was rented for 10 days! +'+fmt(r.price-fee)+' RPO (5% team fee)');
+    }
+  }
+  save();
+}
+
+/* ---------- registration ---------- */
+let selChar = null;
+function renderChars(){
+  $('#char-grid').innerHTML = CHARS.map(c=>
+    '<div class="char'+(selChar===c.id?' sel':'')+'" data-id="'+c.id+'"><div class="em">'+c.emoji+'</div><div class="nm">'+c.name+'</div><div class="rl">'+(c.g==='male'?'♂ Male':'♀ Female')+' · '+c.role+'</div></div>'
+  ).join('');
+  $$('#char-grid .char').forEach(el=>el.onclick=()=>{ selChar = el.dataset.id; renderChars(); });
+}
+function register(){
+  const name = $('#reg-name').value.trim();
+  if (!name){ $('#reg-error').textContent = 'Please enter your name.'; return; }
+  if (!selChar){ $('#reg-error').textContent = 'Please pick a character.'; return; }
+  const c = CHARS.find(x=>x.id===selChar);
+  S.player = {name, charId:c.id, charName:c.name, charEmoji:c.emoji, role:c.role, gender:c.g, createdAt:Date.now()};
+  S.rpo = 0; S.rep = 0; S.streak = 1; S.lastLogin = todayStr();
+  save();
+  toast('🎉 Welcome to REPO City, '+name+'! Earn RPO by mining, quests and farming — then buy your farm plot to start growing.');
+  showGame();
+}
+
+/* ---------- render: header + vitals ---------- */
+function renderTop(){
+  const lvl = levelFromREP(S.rep);
+  $('#top-stats').innerHTML =
+    '<span class="chip"><span class="lbl">🪙 RPO</span><b>'+fmt(S.rpo)+'</b> <span class="small">('+usd(S.rpo)+')</span></span>' +
+    '<span class="chip"><span class="lbl">⭐ REP</span><b>'+fmt(S.rep)+'</b></span>' +
+    '<span class="chip"><span class="lbl">🎖️ Level</span><b>'+lvl+'</b>/20</span>' +
+    '<span class="chip"><span class="lbl">😋 Hunger</span><b>'+Math.round(S.hunger)+'</b></span>' +
+    (S.sick ? '<span class="chip"><span class="lbl">🤒</span><b style="color:var(--red)">SICK</b></span>' : '');
+}
+function renderVitals(){
+  const lvl = levelFromREP(S.rep);
+  const bar = (v, cls) => '<div class="bar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';
+  $('#vitals').innerHTML =
+    '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/100</b></div>'+bar(S.hunger,'hunger')+'<div class="small mt">Eat or you get sick. Buy meals at the Restaurant.</div></div>' +
+    '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/100'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health,'health')+'<div class="small mt">Health drops while starving. Hospital heals you.</div></div>' +
+    '<div class="vital"><div class="row"><span>😊 Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>'+bar(S.happiness,'happy')+'<div class="small mt">Happiness boosts all yields up to +10%. Visit the Park!</div></div>' +
+    '<div class="vital"><div class="row"><span>🎖️ Level '+lvl+'/20</span><b>'+fmt(S.rep)+' REP</b></div>'+bar(levelProgress(S.rep),'')+'<div class="small mt">Next level at '+fmt(repForLevel(Math.min(20,lvl+1)))+' REP. Levels unlock bigger land. Max Lv 20 = 950 REP.</div></div>';
+  $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · Level '+lvl+' · '+
+    'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Yield boost: <b>×'+yieldMult().toFixed(2)+'</b> (happiness'+(S.guild?' + guild':'')+(S.skills.length?' + school':'')+') · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
+}
+
+/* ---------- render: city ---------- */
+function renderCity(){
+  const pend = pendingEarnings();
+  $('#earn-tag').textContent = fmt(totalDailyRate())+' RPO/day';
+  $('#pending-earn').textContent = pend.rpo>0 ? 'Pending: '+fmt(pend.rpo)+' RPO'+(pend.rep>0?' + '+pend.rep+' REP':'')+' — collect now!' : 'Nothing pending yet. Earnings accrue in real time.';
+  const box = $('#city-plots');
+  if (!S.land.length){
+    box.innerHTML = '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 1,000 RPO (Level 1) and earns 10 RPO/day even before you build anything.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
+  } else {
+    box.innerHTML = S.land.map(p=>{
+      const L = LAND[p.tier];
+      const days = Math.min(7, (Date.now()-(p.lastCollect||Date.now()))/DAY);
+      const pendP = Math.floor(plotRate(p)*days*yieldMult());
+      let bHtml = '';
+      if (p.building === 'shop'){
+        bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+'</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.shopYield)+' RPO/day (replaces land yield)</b></div>';
+      } else if (p.building === 'house'){
+        const hl = p.houseLevel||1;
+        const hy = HOUSE.baseYield + (hl-1)*HOUSE.yieldPerLevel;
+        const hr = HOUSE.baseRep + (hl-1)*HOUSE.repPerLevel;
+        bHtml = '<div class="kv"><span>Building</span><b>🏠 House Lv '+hl+'/5</b></div><div class="kv"><span>Yield</span><b>'+hy+' RPO/day + '+hr+' REP/day</b></div>' +
+          (hl < HOUSE.maxLevel
+            ? '<button class="btn btn-sm mt" onclick="upgradeHouse(\''+p.id+'\')">⬆️ Upgrade to Lv '+(hl+1)+' — '+fmt(HOUSE.upgradeCost[hl+1])+' RPO</button>'
+            : '<div class="small mt">🏠 Max level reached.</div>');
+      } else {
+        bHtml = '<div class="kv"><span>Building</span><b>Empty — build a shop or a house</b></div>' +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="buildShop(\''+p.id+'\')">'+SHOP_EMOJI[p.tier]+' Build '+L.shopName+' — '+fmt(L.shopCost)+' RPO</button>' +
+          '<button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
+          '<div class="small mt">Build cost = materials bought from the team: '+esc(matsText(L.mats))+' ('+fmt(L.shopCost)+' RPO). House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
+      }
+      const listed = S.listings.find(l=>l.plotId===p.id);
+      const rented = S.rentals.find(r=>r.plotId===p.id && r.rented);
+      return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+ · '+fmt(L.price)+' RPO</span></h3>' +
+        '<div class="kv"><span>Yield now</span><b>'+fmt(plotRate(p))+' RPO/day'+(plotRepRate(p)?' + '+plotRepRate(p)+' REP/day':'')+'</b></div>' +
+        '<div class="kv"><span>Pending</span><b>'+fmt(pendP)+' RPO</b></div>' + bHtml +
+        '<div class="row-flex mt">' +
+          (listed ? '<span class="pill amber">Listed for sale: '+fmt(listed.price)+' RPO — waiting for a buyer</span><button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+listed.id+'\')">Cancel listing</button>'
+                  : '<button class="btn btn-ghost btn-sm" onclick="listForSale(\''+p.id+'\')">💰 Sell (P2P)</button>') +
+          (rented ? '<span class="pill green">Rented until '+new Date(rented.rentedUntil).toLocaleDateString()+'</span>'
+                  : '<button class="btn btn-ghost btn-sm" onclick="listForRent(\''+p.id+'\')">🔑 Rent out</button>') +
+        '</div></div>';
+    }).join('');
+  }
+  const inv = Object.keys(S.inventory).filter(k=>S.inventory[k]>0);
+  $('#inventory').innerHTML =
+    (inv.length ? inv.map(k=>'<span class="chip">'+MATS[k].emoji+' '+MATS[k].name+' <b>×'+S.inventory[k]+'</b></span> ').join('') : '<span class="small">No materials yet. Buy them in the Market.</span>') +
+    '<div class="kv mt"><span>🍲 Meals</span><b>'+S.meals+' × Meal (+40 hunger)</b></div>' +
+    '<div class="kv"><span>🍱 Feasts</span><b>'+S.feasts+' × Feast (+100 hunger, +5 happiness)</b></div>' +
+    '<div class="kv"><span>🐾 Pets</span><b>'+(S.pets.length? S.pets.map(p=>PETS[p].emoji+' '+PETS[p].name).join(', ') : 'None yet — visit the Pet Shop')+'</b></div>' +
+    '<div class="kv"><span>🏦 Bank deposit</span><b>'+fmt(S.bank.deposited)+' RPO'+(S.bank.loan?' · Loan: '+fmt(S.bank.loan)+' RPO (repay '+fmt(Math.round(S.bank.loan*1.1))+' RPO)':'')+'</b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="eatMeal(\'meal\')" '+(S.meals<=0?'disabled':'')+'>🍲 Eat Meal</button><button class="btn btn-sm" onclick="eatMeal(\'feast\')" '+(S.feasts<=0?'disabled':'')+'>🍱 Eat Feast</button></div>';
+}
+
+/* ---------- render: market ---------- */
+function renderMarket(){
+  const lvl = levelFromREP(S.rep);
+  $('#market-land').innerHTML = Object.keys(LAND).map(k=>{
+    const L = LAND[k], ok = lvl >= L.level, afford = S.rpo >= L.price;
+    return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+</span></h3>' +
+      '<div class="kv"><span>Price</span><b>'+fmt(L.price)+' RPO ('+usd(L.price)+')</b></div>' +
+      '<div class="kv"><span>Yield (bare land)</span><b>'+L.yield+' RPO/day</b></div>' +
+      '<div class="kv"><span>Shop on it</span><b>'+L.shopName+' — '+fmt(L.shopCost)+' RPO → '+fmt(L.shopYield)+' RPO/day</b></div>' +
+      '<div class="kv"><span>Total capital</span><b>'+fmt(L.price+L.shopCost)+' RPO ('+usd(L.price+L.shopCost)+')</b></div>' +
+      '<div class="small">Break-even 90 days (100% of capital back). Shop yield replaces land yield.</div>' +
+      '<button class="btn btn-block mt" onclick="buyLand(\''+k+'\')" '+((ok&&afford)?'':'disabled')+'>'+(ok?(afford?'Buy Land':'Not enough RPO'):'🔒 Needs Level '+L.level)+'</button></div>';
+  }).join('');
+  $('#market-mats').innerHTML = Object.keys(MATS).map(k=>{
+    const m = MATS[k];
+    return '<div class="card"><h3>'+m.emoji+' '+m.name+' <span class="tag">'+fmt(m.price)+' RPO</span></h3>' +
+      '<div class="kv"><span>Owned</span><b>'+(S.inventory[k]||0)+'</b></div>' +
+      '<div class="row-flex"><button class="btn btn-sm" onclick="buyMat(\''+k+'\',1)">Buy 1</button><button class="btn btn-ghost btn-sm" onclick="buyMat(\''+k+'\',10)">Buy 10</button></div></div>';
+  }).join('');
+  $('#market-p2p').innerHTML = DEMO_LISTINGS.filter(d=>!S.demoBought.includes(d.id)).map(d=>{
+    const L = LAND[d.tier];
+    return '<div class="card"><h3>'+d.sellerEmoji+' '+esc(d.seller)+'’s '+(d.kind==='shop'?L.shopName:L.name)+' <span class="tag">'+fmt(d.price)+' RPO</span></h3>' +
+      '<p class="small">'+esc(d.desc)+'</p>' +
+      '<button class="btn btn-block" onclick="buyDemoListing(\''+d.id+'\')" '+(S.rpo>=d.price?'':'disabled')+'>Buy for '+fmt(d.price)+' RPO</button></div>';
+  }).join('') || '<p class="small">No listings right now — check back later.</p>';
+  const my = S.listings;
+  $('#market-mylist').innerHTML = my.length ? my.map(l=>{
+    const p = S.land.find(x=>x.id===l.plotId);
+    return '<div class="card"><h3>'+(p?LAND[p.tier].emoji+' '+LAND[p.tier].name:'(sold)')+' <span class="tag">'+fmt(l.price)+' RPO</span></h3>' +
+      '<p class="small">Listed '+new Date(l.at).toLocaleString()+' · Team fee 2% on sale ('+fmt(Math.round(l.price*0.02))+' RPO) · Waiting for a buyer — no system buyback.</p>' +
+      '<button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+l.id+'\')">Cancel listing</button></div>';
+  }).join('') : '<p class="small">You have no listings. Sell a land or building from the My City tab — it stays listed until another player buys it.</p>';
+}
+
+/* ---------- render: activities ---------- */
+function renderActivities(){
+  $('#activities-grid').innerHTML = Object.keys(ACTIVITIES).map(k=>{
+    const a = ACTIVITIES[k];
+    const last = S.act[k]||0, left = a.cd - (Date.now()-last);
+    const ready = left <= 0;
+    const needPet = a.needsPet && !S.pets.length;
+    const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
+    let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
+    if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO +1 REP (weight gacha — odds by bait tier)';
+    if (k==='mining'){
+      const minedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.mining||0) : 0;
+      reward = 'Ore gacha: 5 / 10 / 15 / 25 RPO (max 25) +1 REP · '+minedToday+'/3 digs today';
+    }
+    if (k==='petcare'){
+      const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
+      reward = '+10 RPO +1 REP · food 5 RPO · net +5/day · '+caredToday+'/1 today';
+    }
+    if (k==='farming'){
+      const farmedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.farming||0) : 0;
+      reward += ' · '+farmedToday+'/10 clicks today · counts toward Harvest Festival';
+    }
+    if (k==='cooking'){
+      const cookedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.cooking||0) : 0;
+      const slot = Math.floor(new Date().getHours()/2);
+      const nextH = ((slot+1)*2)%24;
+      reward += ' · '+cookedToday+'/12 clicks today · next window '+String(nextH).padStart(2,'0')+':00';
+    }
+    if (k==='trading' && S.skills.includes('biz')) reward += ' · +10% school';
+    if (k==='farming' && S.skills.includes('agri')) reward += ' · +10% school';
+    let extra = '';
+    if (k==='fishing'){
+      const fishedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishing||0) : 0;
+      const passesToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishPasses||0) : 0;
+      const freeLeft = Math.max(0, 1-fishedToday);
+      extra = '<div class="kv"><span>🎣 Casts today</span><b>'+fishedToday+'/10 (1 free + max 9 paid)</b></div>' +
+        '<div class="kv"><span>🎣 Free today</span><b>'+freeLeft+' cast'+(freeLeft===1?'':'s')+' left</b></div>' +
+        '<div class="kv"><span>🎣 Rented casts</span><b>'+(S.fishCasts||0)+' left</b></div>' +
+        '<div class="kv"><span>🎣 Passes today</span><b>'+passesToday+'/3</b></div>' +
+        '<p class="small">Rent bait + rod: 15 RPO = 3 casts (gacha weight rewards). Max 3 passes a day.</p>' +
+        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()">🎣 Rent bait + rod — 15 RPO (3 casts)</button></div>';
+    }
+    return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+cdTxt+'</span></h3>' +
+      '<p class="small">'+a.desc+'</p>' +
+      '<div class="kv"><span>Cost</span><b>'+(a.cost?a.cost+' RPO':'Free')+'</b></div>' +
+      '<div class="kv"><span>Reward</span><b>'+reward+'</b></div>' + extra +
+      '<button class="btn btn-block mt" onclick="doActivity(\''+k+'\')" '+((ready&&!needPet&&S.rpo>=a.cost)?'':'disabled')+'>'+(needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it'))+'</button></div>';
+  }).join('');
+}
+
+/* ---------- render: facilities ---------- */
+function renderFacilities(){
+  const parkLeft = Math.max(0, HOUR - (Date.now()-S.parkAt));
+  $('#facilities-grid').innerHTML =
+  // Restaurant
+  '<div class="card"><h3>🍽️ Restaurant <span class="tag">Food</span></h3><p class="small">You must eat. If hunger hits 0 you get sick and need the hospital.</p>' +
+    '<div class="kv"><span>🍲 Meal — +40 hunger</span><b>25 RPO</b></div><div class="kv"><span>🍱 Feast — +100 hunger, +5 happiness</span><b>60 RPO</b></div>' +
+    '<div class="row-flex"><button class="btn btn-sm" onclick="buyFood(\'meal\')">Buy Meal</button><button class="btn btn-sm" onclick="buyFood(\'feast\')">Buy Feast</button></div></div>' +
+  // Hospital
+  '<div class="card"><h3>🏥 Hospital <span class="tag">Heal</span></h3><p class="small">Treat sickness. Healing costs 100 RPO and restores health to 100.</p>' +
+    '<div class="kv"><span>Status</span><b>'+(S.sick?'🤒 SICK — heal now!':'✅ Healthy ('+Math.round(S.health)+'/100)')+'</b></div>' +
+    '<button class="btn mt" onclick="heal()" '+(S.sick||S.health<100?'':'disabled')+'>Heal — 100 RPO</button></div>' +
+  // Bank
+  '<div class="card"><h3>🏦 Bank <span class="tag">Save · Borrow</span></h3><p class="small">Deposits earn 0.5% interest per day. Loans up to 1,000 RPO, repay +10%.</p>' +
+    '<div class="kv"><span>Deposited</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
+    '<div class="kv"><span>Loan</span><b>'+(S.bank.loan?fmt(S.bank.loan)+' RPO (repay '+fmt(Math.round(S.bank.loan*1.1))+' RPO)':'None')+'</b></div>' +
+    '<div class="row-flex"><button class="btn btn-sm" onclick="bankOp(\'dep\',500)">Deposit 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'wd\',500)">Withdraw 500</button></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="bankOp(\'loan\',500)">Borrow 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'repay\',0)">Repay loan</button></div></div>' +
+  // School
+  '<div class="card"><h3>🎓 School <span class="tag">Skills</span></h3><p class="small">Learn once, keep the bonus forever. Each course also gives +10 REP.</p>' +
+    Object.keys(COURSES).map(k=>{ const c=COURSES[k], done=S.skills.includes(k);
+      return '<div class="kv"><span>'+c.name+' — '+c.desc+'</span><b>'+(done?'✅ Done':'<button class="btn btn-sm" onclick="buyCourse(\''+k+'\')" '+(S.rpo>=c.price?'':'disabled')+'>'+fmt(c.price)+' RPO</button>')+'</b></div>';
+    }).join('') + '</div>' +
+  // Park
+  '<div class="card"><h3>🌳 Park <span class="tag">Recreation</span></h3><p class="small">Relax and recharge. +10 happiness, +1 REP. Happiness boosts all yields up to +10%.</p>' +
+    '<div class="kv"><span>Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>' +
+    '<button class="btn mt" onclick="visitPark()" '+(parkLeft<=0?'':'disabled')+'>'+(parkLeft<=0?'Visit the Park':'Come back in '+Math.ceil(parkLeft/60000)+' min')+'</button></div>' +
+  // Pet shop
+  '<div class="card"><h3>🐾 Pet Shop <span class="tag">Pets</span></h3><p class="small">Pets pay 10 RPO a day from Pet Care (food costs 5 RPO). Max 1 pet per player..</p>' +
+    Object.keys(PETS).map(k=>{ const p=PETS[k], owned=S.pets.includes(k);
+      return '<div class="kv"><span>'+p.emoji+' '+p.name+' — '+p.desc+'</span><b>'+(owned?'✅ Owned':'<button class="btn btn-sm" onclick="buyPet(\''+k+'\')" '+(S.rpo>=p.price?'':'disabled')+'>'+fmt(p.price)+' RPO</button>')+'</b></div>';
+    }).join('') + '</div>' +
+  // Farm
+  '<div class="card"><h3>🚜 Farm <span class="tag">Food supply</span></h3><p class="small">Your own farm: buy seeds from us, grow crops, raise animals, hire workers — and sell the harvest back to us.</p>' +
+    '<div class="kv"><span>Harvest Festival progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
+    '<button class="btn mt" onclick="switchTab(\'farm\')">Open my farm →</button></div>' +
+  // Warehouse
+  '<div class="card"><h3>📦 Warehouse <span class="tag">Storage</span></h3><p class="small">Your materials live here. Capacity 200 items.</p>' +
+    '<div class="kv"><span>Stored</span><b>'+Object.values(S.inventory).reduce((a,b)=>a+b,0)+' / 200 items</b></div>' +
+    '<div class="kv"><span>Meals / Feasts</span><b>'+S.meals+' / '+S.feasts+'</b></div></div>' +
+  // Offices
+  '<div class="card"><h3>🏢 Offices <span class="tag">Jobs</span></h3><p class="small">The Daily Job pays 100 RPO + 5 REP once a day. Work a shift, get paid, spend it in the city.</p>' +
+    '<button class="btn mt" onclick="switchTab(\'activities\')">Go to Daily Job →</button></div>';
+}
+
+/* ---------- render: social ---------- */
+function renderSocial(){
+  const t = todayStr();
+  const m = S.missions;
+  const mis = [
+    {id:'collect', label:'Collect earnings once', done:m.collect, reward:'+10 REP, +50 RPO'},
+    {id:'activities', label:'Do 2 activities ('+m.activities+'/2)', done:m.activities>=2, reward:'+10 REP, +50 RPO'},
+    {id:'buyMat', label:'Buy 1 material', done:m.buyMat, reward:'+5 REP, +25 RPO'},
+  ];
+  $('#social-missions').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
+    mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
+  $('#social-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
+    '<p class="small">Come back every day. Streak bonus: 20 RPO × streak (max 200) + 2 REP, paid automatically on login.</p>';
+  $('#social-event').innerHTML = '<h3>🎃 Seasonal Event — Harvest Festival</h3><p class="small">Limited-time event. Do the Farming activity 5 times to claim the reward.</p>' +
+    '<div class="progress mb"><i style="width:'+Math.min(100,S.eventFarms/5*100)+'%"></i></div>' +
+    '<div class="kv"><span>Progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
+    '<button class="btn mt" onclick="claimEvent()" '+((S.eventFarms>=5&&!S.eventClaimed)?'':'disabled')+'>'+(S.eventClaimed?'✅ Claimed':'Claim 200 RPO + 10 REP')+'</button>';
+  const g = S.guild ? GUILDS.find(x=>x.id===S.guild) : null;
+  $('#social-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3>' +
+    (g ? '<p><b>'+esc(g.name)+'</b> · '+g.members+' members · +5% yield for members.</p><button class="btn btn-ghost btn-sm" onclick="leaveGuild()">Leave guild</button>'
+       : '<p class="small">Join a guild to build the city together. Members get +5% yield.</p>' +
+         GUILDS.map(x=>'<div class="kv"><span>'+esc(x.name)+' — '+x.members+' members<br><span class="small">'+esc(x.desc)+'</span></span><b><button class="btn btn-sm" onclick="joinGuild(\''+x.id+'\')">Join</button></b></div>').join('') +
+         '<label for="guild-name">Or create your own guild (free)</label><input type="text" id="guild-name" maxlength="20" placeholder="Guild name"><button class="btn btn-sm mt" onclick="createGuild()">Create Guild</button>');
+  const lvl = levelFromREP(S.rep);
+  $('#social-pass').innerHTML = '<h3>🎫 Battle Pass <span class="tag">Season 1</span></h3>' +
+    '<p class="small">Level up with REP to unlock rewards. Premium pass costs 500 RPO once and doubles every reward.</p>' +
+    PASS_TIERS.map((tier,i)=>{
+      const ok = S.rep >= tier.rep, claimed = S.passClaimed.includes(i);
+      return '<div class="kv"><span>Tier '+(i+1)+' — '+tier.rep+' REP · Free: '+fmt(tier.free)+' RPO · Premium: '+fmt(tier.prem)+' RPO</span><b>'+
+        (claimed?'✅ Claimed':(ok?'<button class="btn btn-sm" onclick="claimPass('+i+')">Claim</button>':'🔒 '+tier.rep+' REP'))+'</b></div>';
+    }).join('') +
+    '<button class="btn mt" onclick="buyPremiumPass()" '+(S.passPremium||S.rpo<500?'disabled':'')+'>'+(S.passPremium?'✅ Premium active':'Buy Premium Pass — 500 RPO')+'</button>';
+  $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">Visit once a day per friend: +5 RPO, +1 REP. See how other players build.</p>' +
+    FRIENDS.map(f=>{
+      const done = (S.visited[t]||[]).includes(f.id);
+      return '<div class="kv"><span>'+f.emoji+' <b>'+esc(f.name)+'</b><br><span class="small">'+esc(f.city)+'</span></span><b>'+(done?'✅ Visited':'<button class="btn btn-sm" onclick="visitFriend(\''+f.id+'\')">Visit</button>')+'</b></div>';
+    }).join('');
+  const rows = BOTS.map(b=>({name:b.name, emoji:b.emoji, rep:b.rep, rpo:b.rpo, me:false}));
+  rows.push({name:S.player.name, emoji:S.player.charEmoji, rep:S.rep, rpo:S.rpo, me:true});
+  rows.sort((a,b)=>b.rep-a.rep);
+  $('#leaderboard').innerHTML = '<table><tr><th>#</th><th>Player</th><th>REP</th><th>Level</th><th>RPO</th></tr>' +
+    rows.map((r,i)=>'<tr'+(r.me?' style="background:#2a2113"':'')+'><td>'+(i+1)+'</td><td>'+r.emoji+' '+esc(r.name)+(r.me?' (you)':'')+'</td><td>'+fmt(r.rep)+'</td><td>'+levelFromREP(r.rep)+'</td><td>'+fmt(r.rpo)+'</td></tr>').join('') + '</table>' +
+    '<p class="small mt">Demo leaderboard — other players are simulated. Your rank is live: you are #'+(rows.findIndex(r=>r.me)+1)+' of '+rows.length+'.</p>';
+}
+
+/* ---------- render: farm ---------- */
+function renderFarm(){
+  if (!S.player) return;
+  ensureFarm();
+  farmTick();
+  const now = Date.now();
+  // --- the farm plot itself must be bought (1,000 RPO) — nothing in the game is free except your name + character ---
+  if (!S.farm.owned){
+    $('#farm-build').innerHTML =
+      '<div class="card"><h3>🌾 Buy Your Farm Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
+      '<p class="small">Nothing in the game is free except creating your name and character — the farm plot must be bought, so only serious players farm. Buy the plot, then build your cottage, barn and garden beds with materials from the Market.</p>' +
+      '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+      '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
+      '<p class="small">No RPO yet? Mine with the Free rig, do the daily check-in, quiz and quests on the Mining page — or buy RPO on Trade / Swap.</p>' +
+      '<button class="btn btn-block mt" onclick="buyFarmPlot()">🌾 Buy Farm Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+    $('#farm-crops').innerHTML = '<div class="card"><h3>🔒 Garden Beds locked</h3><p class="small">Buy your farm plot first.</p></div>';
+    $('#farm-animals').innerHTML = '<div class="card"><h3>🔒 Livestock locked</h3><p class="small">Buy your farm plot first.</p></div>';
+    $('#farm-workers').innerHTML = '<h3>🔒 Workers locked</h3><p class="small">Buy your farm plot first.</p>';
+    $('#farm-food').innerHTML = '<h3>🔒 Restaurant locked</h3><p class="small">Buy your farm plot first.</p>';
+    $('#farm-hospital').innerHTML = '<h3>🔒 Hospital locked</h3><p class="small">Buy your farm plot first.</p>';
+    return;
+  }
+  const b = S.farm.built;
+  const invTxt = m => Object.keys(m).map(k=>MATS[k].emoji+' '+(S.inventory[k]||0)+'/'+m[k]+' '+MATS[k].name).join(' · ');
+  // --- build: the plot starts empty, structures cost materials from the Market ---
+  $('#farm-build').innerHTML =
+    '<div class="card"><h3>🏠 Cottage <span class="tag">workers live here</span></h3>' +
+    '<p class="small">'+FARM_BUILD.cottage.desc+'</p>' +
+    '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.cottage.mats)+'</b></div>' +
+    '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.cottage.mats)+'</b></div>' +
+    (b.cottage ? '<p class="small mt">✅ Built — you can hire workers.</p>'
+      : '<button class="btn btn-block mt" onclick="buildFarm(\'cottage\')">🔨 Build Cottage</button>') + '</div>' +
+    '<div class="card"><h3>🏚️ Barn <span class="tag">animals live here</span></h3>' +
+    '<p class="small">'+FARM_BUILD.barn.desc+'</p>' +
+    '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.barn.mats)+'</b></div>' +
+    '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.barn.mats)+'</b></div>' +
+    (b.barn ? '<p class="small mt">✅ Built — you can buy animals.</p>'
+      : '<button class="btn btn-block mt" onclick="buildFarm(\'barn\')">🔨 Build Barn</button>') + '</div>';
+  // --- garden beds: build a bed (5 wood), then plant one crop per bed ---
+  $('#farm-crops').innerHTML = [0,1,2,3,4].map(i=>{
+    const g = S.farm.crops.find(x=>x.bed===i);
+    if (!b.beds[i]){
+      return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+'</h3>' +
+        '<p class="small">Not built yet. One bed grows one crop at a time.</p>' +
+        '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.bed.mats)+'</b></div>' +
+        '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.bed.mats)+'</b></div>' +
+        '<button class="btn btn-block mt" onclick="buildFarm(\'bed\','+i+')">🔨 Build Bed — 5 wood</button></div>';
+    }
+    if (g){
+      const c = CROPS[g.crop];
+      if (g.withered){
+        return '<div class="card" style="opacity:.8;border-color:var(--amber)"><h3>🥀 Withered '+c.name+' <span class="tag">Bed '+(i+1)+'</span></h3>' +
+          '<p class="small">This crop withered — it was ready for 24h without being harvested. The seed is lost.</p>' +
+          '<button class="btn btn-block mt" onclick="clearBed('+i+')">🧹 Clear Bed</button></div>';
+      }
+      const total = c.hours*HOUR;
+      const el = now - g.plantedAt;
+      const pct = Math.max(0, Math.min(100, Math.round(el/total*100)));
+      const ready = el >= total;
+      const witherIn = ready ? (g.readyAt + CROP_WITHER_AFTER - now) : null;
+      const witherWarn = ready && witherIn <= CROP_WITHER_WARN;
+      return '<div class="card"><h3>'+c.emoji+' '+c.name+' <span class="tag">Bed '+(i+1)+' · +'+fmt(c.sell-c.seed)+' RPO profit</span></h3>' +
+        '<div class="progress mb"><i style="width:'+pct+'%"></i></div>' +
+        '<div class="kv"><span>Status</span><b>'+(ready?'✅ Ready to harvest!':'🌱 Growing — '+fmtDur(total-el)+' left')+'</b></div>' +
+        (ready ? '<div class="kv"><span>⏳ Withers in</span><b style="'+(witherWarn?'color:var(--red)':'')+'">'+fmtDur(witherIn)+(witherWarn?' — ⚠️ harvest now or it withers!':'')+'</b></div>' : '') +
+        '<button class="btn btn-green btn-block mt" onclick="harvestCropBed('+i+')" '+(ready?'':'disabled')+'>'+(ready?'🌾 Harvest & Sell — +'+fmt(c.sell)+' RPO':'Growing '+pct+'%')+'</button></div>';
+    }
+    const opts = Object.keys(CROPS).map(k=>'<option value="'+k+'">'+CROPS[k].emoji+' '+CROPS[k].name+' — seed '+fmt(CROPS[k].seed)+' RPO, we buy for '+fmt(CROPS[k].sell)+' RPO</option>').join('');
+    return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+' <span class="tag">empty</span></h3>' +
+      '<p class="small">Pick a crop, buy its seed from us, grow it, sell the harvest back to us.</p>' +
+      '<select id="bed-crop-'+i+'">'+opts+'</select>' +
+      '<button class="btn btn-block mt" onclick="plantCropBed('+i+')">🌱 Buy Seed & Plant</button></div>';
+  }).join('');
+  // --- livestock: buy once, sell the produce to us (barn required) ---
+  $('#farm-animals').innerHTML = (b.barn ? '' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (20 wood + 10 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
+    const a = ANIMALS[k];
+    const st = S.farm.animals[k];
+    const sick = !!st.sick;
+    // a sick animal stops producing — pending is frozen at what it made before getting sick
+    const refTime = sick ? (st.sickSince||now) : now;
+    const days = st.count>0 ? Math.min(ANIMAL_SICK_AFTER/DAY, (refTime-(st.lastCollect||now))/DAY) : 0;
+    const pend = Math.floor(st.count * a.perDay * days);
+    const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
+    const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
+    return '<div class="card"'+(sick?' style="border-color:var(--red)"':'')+'><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span>'+(sick?' <span class="pill red">🤒 Sick</span>':'')+'</h3>' +
+      '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
+      '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
+      (sick
+        ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat soon or it will die in '+fmtDur(dieIn)+'.</p>' +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="treatAnimal(\''+k+'\')" '+(S.rpo>=ANIMAL_TREAT?'':'disabled')+'>💊 Treat — '+fmt(ANIMAL_TREAT)+' RPO</button>' +
+          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'
+        : (uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 7 days.</p>' : '') +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
+          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>');
+  }).join('');
+  // --- workers (cottage required) ---
+  const pendW = pendingWorkerRPO();
+  $('#farm-workers').innerHTML = '<h3>👷 Workers <span class="tag">'+S.farm.workers.length+'/'+WORKER_MAX+'</span></h3>' +
+    '<p class="small">Hired workers auto-harvest and collect for you: each healthy worker earns <b>+'+WORKER_PAY+' RPO/day</b>. Each worker eats 1 meal a day — a hungry worker stops working, a starving worker gets sick.</p>' +
+    '<div class="kv"><span>Pending worker pay</span><b>'+fmt(pendW)+' RPO</b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="hireWorker()" '+((b.cottage&&S.farm.workers.length<WORKER_MAX&&S.rpo>=WORKER_HIRE)?'':'disabled')+'>Hire Worker — '+fmt(WORKER_HIRE)+' RPO</button>' +
+    '<button class="btn btn-green btn-sm" onclick="collectWorkerPay()" '+(pendW>0?'':'disabled')+'>💰 Collect Pay</button></div>' +
+    (b.cottage ? '' : '<p class="small mt">🏠 Build the cottage first (10 wood) — workers need a place to stay. Buy wood in the Market.</p>') +
+    (S.farm.workers.length ? '<div class="mt">'+S.farm.workers.map(w=>{
+      const st = w.sick ? '<span class="pill red">🤒 Sick</span>' : (w.hunger<40 ? '<span class="pill amber">😋 Hungry</span>' : '<span class="pill green">✅ Working</span>');
+      return '<div class="kv"><span>👷 '+esc(w.name)+' '+st+'</span><b>'+Math.round(w.hunger)+'/100</b></div><div class="bar hunger mb"><i style="width:'+Math.max(0,Math.min(100,w.hunger))+'%"></i></div>';
+    }).join('')+'</div>' : '<p class="small mt">No workers yet. Hire one to earn while you are away.</p>');
+  // --- restaurant: feed the workers ---
+  $('#farm-food').innerHTML = '<h3>🍽️ Restaurant — feed your workers</h3>' +
+    '<p class="small">Workers need food every day. A meal feeds the hungriest worker; a feast feeds them all.</p>' +
+    '<div class="kv"><span>🍲 Meal — hungriest worker +40 hunger</span><b>25 RPO</b></div>' +
+    '<div class="kv"><span>🍱 Feast — all workers +100 hunger</span><b>60 RPO</b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="feedMeal()" '+(S.farm.workers.length&&S.rpo>=25?'':'disabled')+'>Buy Meal — 25 RPO</button>' +
+    '<button class="btn btn-sm" onclick="feedFeast()" '+(S.farm.workers.length&&S.rpo>=60?'':'disabled')+'>Buy Feast — 60 RPO</button></div>';
+  // --- hospital: heal sick workers ---
+  const sickList = S.farm.workers.filter(w=>w.sick);
+  $('#farm-hospital').innerHTML = '<h3>🏥 Hospital — heal sick workers <span class="tag">'+fmt(WORKER_HEAL)+' RPO each</span></h3>' +
+    (sickList.length
+      ? '<p class="small">Sick workers cannot work until healed. Healing restores them to duty with 50 hunger.</p>' + sickList.map(w=>'<div class="kv"><span>🤒 '+esc(w.name)+' — sick</span><b><button class="btn btn-sm" onclick="healWorker(\''+w.id+'\')" '+(S.rpo>=WORKER_HEAL?'':'disabled')+'>Heal — '+fmt(WORKER_HEAL)+' RPO</button></b></div>').join('')
+      : '<p class="small">✅ All workers are healthy. Keep them fed and they will keep working.</p>');
+}
+
+/* ---------- farm actions ---------- */
+function buildFarm(kind, idx){
+  ensureFarm();
+  let mats, label;
+  if (kind==='cottage'){ mats = FARM_BUILD.cottage.mats; label = 'Cottage'; }
+  else if (kind==='barn'){ mats = FARM_BUILD.barn.mats; label = 'Barn'; }
+  else { mats = FARM_BUILD.bed.mats; label = 'Garden Bed '+(idx+1); }
+  if (!hasMats(mats)){
+    toast('Missing materials: '+matsText(missingMats(mats))+'. Buy them in the Market first.', true);
+    return;
+  }
+  useMats(mats);
+  if (kind==='cottage') S.farm.built.cottage = true;
+  else if (kind==='barn') S.farm.built.barn = true;
+  else S.farm.built.beds[idx] = true;
+  save(); render();
+  toast('🔨 Built '+label+' ('+matsText(mats)+')!');
+}
+function plantCropBed(i){
+  ensureFarm();
+  if (!S.farm.built.beds[i]){ toast('Build this garden bed first (5 wood). Buy wood in the Market.', true); return; }
+  if (S.farm.crops.find(x=>x.bed===i)){ toast('That bed is already growing.', true); return; }
+  const sel = document.getElementById('bed-crop-'+i);
+  const k = sel ? sel.value : 'corn';
+  const c = CROPS[k];
+  if (S.rpo < c.seed){ toast('Not enough RPO. A '+c.name+' seed costs '+fmt(c.seed)+' RPO.', true); return; }
+  // planting needs fertilizer + water (bought from us in the Market) — the crop takes 7 days to grow
+  if ((S.inventory.fertilizer||0) < 1){ toast('🌱 Buy Fertilizer in the Market first (20 RPO). Every crop needs 1 fertilizer.', true); return; }
+  if ((S.inventory.water||0) < 1){ toast('💧 Buy Water in the Market first (10 RPO). Every crop needs 1 water.', true); return; }
+  S.rpo -= c.seed;
+  S.inventory.fertilizer -= 1; S.inventory.water -= 1;
+  S.farm.crops.push({crop:k, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false});
+  save(); render();
+  toast(c.emoji+' Planted '+c.name+' in Bed '+(i+1)+' (seed '+fmt(c.seed)+' + fertilizer 20 + water 10 RPO)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell)+' RPO.');
+}
+function harvestCropBed(i){
+  const g = S.farm.crops.find(x=>x.bed===i);
+  if (!g) return;
+  if (g.withered){ toast('That crop withered. Clear the bed to replant.', true); return; }
+  const c = CROPS[g.crop];
+  if (Date.now()-g.plantedAt < c.hours*HOUR){ toast('Not ready yet.', true); return; }
+  S.farm.crops.splice(S.farm.crops.indexOf(g),1);
+  S.rpo += c.sell; S.rep += 1;
+  save(); render();
+  toast('🌾 Harvested '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell)+' RPO (profit +'+fmt(c.sell-c.seed-30)+' RPO after seed + fertilizer + water) +1 REP.');
+}
+function clearBed(i){
+  const g = S.farm.crops.find(x=>x.bed===i);
+  if (!g || !g.withered) return;
+  S.farm.crops.splice(S.farm.crops.indexOf(g),1);
+  save(); render();
+  toast('🧹 Cleared the withered crop from Bed '+(i+1)+' — ready to plant again.');
+}
+function buyAnimal(k){
+  ensureFarm();
+  if (!S.farm.built.barn){ toast('Build the barn first (5 wood + 2 stone). Buy materials in the Market.', true); return; }
+  if (S.farm.animals[k].sick){ toast('Your '+ANIMALS[k].name+'(s) are sick — treat them first (50 RPO).', true); return; }
+  const a = ANIMALS[k];
+  // max 5 animals per type — otherwise one whale drains the pool
+  if ((S.farm.animals[k].count||0) >= 5){ toast(a.emoji+' Max 5 '+a.name+'s per player.', true); return; }
+  if (S.rpo < a.price){ toast('Not enough RPO. A '+a.name+' costs '+fmt(a.price)+' RPO.', true); return; }
+  S.rpo -= a.price;
+  const st = S.farm.animals[k];
+  if (st.count===0) st.lastCollect = Date.now();
+  st.count++;
+  save(); render();
+  toast(a.emoji+' Bought a '+a.name+'! It produces '+a.produce+' — we buy it for '+a.perDay+' RPO/day.');
+}
+function collectAnimal(k){
+  const a = ANIMALS[k];
+  const st = S.farm.animals[k];
+  if (!st.count) return;
+  // produce can only be sold once every 7 days (min) — same rule as crops
+  const since = Date.now() - (st.lastCollect||Date.now());
+  if (st.lastCollect && since < 7*DAY){
+    const left = Math.ceil((7*DAY - since)/DAY);
+    toast(a.emoji+' Produce is only ready to sell every 7 days — come back in '+left+' day'+(left>1?'s':'')+'.', true);
+    return;
+  }
+  // a sick animal stops producing — only what it made before getting sick can be sold
+  const refTime = st.sick ? (st.sickSince||Date.now()) : Date.now();
+  const days = Math.min(ANIMAL_SICK_AFTER/DAY, (refTime-(st.lastCollect||refTime))/DAY);
+  const amt = Math.floor(st.count * a.perDay * days);
+  if (amt<=0){ toast('Nothing to collect yet — produce accrues daily.', true); return; }
+  st.lastCollect = Date.now();
+  S.rpo += amt;
+  save(); render();
+  toast(a.emoji+' Sold '+a.produce+' to us for +'+fmt(amt)+' RPO.'+(st.sick ? ' Your '+a.name+'(s) are still sick — treat them for '+fmt(ANIMAL_TREAT)+' RPO to make them produce again.' : ''));
+}
+function treatAnimal(k){
+  ensureFarm();
+  const st = S.farm.animals[k];
+  if (!st || !st.sick || !st.count) return;
+  if (S.rpo < ANIMAL_TREAT){ toast('Need '+fmt(ANIMAL_TREAT)+' RPO to treat.', true); return; }
+  // collect the produce it made before getting sick first, so nothing is lost
+  const days = Math.min(ANIMAL_SICK_AFTER/DAY, ((st.sickSince||Date.now())-(st.lastCollect||Date.now()))/DAY);
+  const pend = Math.floor(st.count * ANIMALS[k].perDay * days);
+  S.rpo -= ANIMAL_TREAT;
+  if (pend > 0) S.rpo += pend;
+  st.sick = false; st.sickSince = 0; st.lastCollect = Date.now();
+  save(); render();
+  toast('💊 Treated your '+ANIMALS[k].name+'(s) — healthy and producing again!'+(pend>0 ? ' Also sold the produce from before they got sick: +'+fmt(pend)+' RPO.' : ''));
+}
+function hireWorker(){
+  ensureFarm();
+  if (!S.farm.built.cottage){ toast('Build the cottage first (10 wood) — workers need a place to stay. Buy wood in the Market.', true); return; }
+  if (S.farm.workers.length>=WORKER_MAX){ toast('You already have the maximum of '+WORKER_MAX+' workers.', true); return; }
+  if (S.rpo < WORKER_HIRE){ toast('Not enough RPO. Hiring costs '+fmt(WORKER_HIRE)+' RPO.', true); return; }
+  S.rpo -= WORKER_HIRE;
+  const name = WORKER_NAMES[S.farm.workers.length % WORKER_NAMES.length];
+  S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name, hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
+  save(); render();
+  toast('👷 Hired '+name+'! They earn +'+WORKER_PAY+' RPO/day while healthy. Remember to feed them.');
+}
+function collectWorkerPay(){
+  const amt = pendingWorkerRPO();
+  if (amt<=0){ toast('No worker pay pending yet.', true); return; }
+  S.farm.workerLast = Date.now();
+  S.rpo += amt;
+  save(); render();
+  toast('💰 Collected '+fmt(amt)+' RPO of worker pay!');
+}
+function feedMeal(){
+  if (!S.farm.workers.length) return;
+  if (S.rpo < 25){ toast('Not enough RPO. A meal costs 25 RPO.', true); return; }
+  let w = S.farm.workers[0];
+  for (const x of S.farm.workers) if (x.hunger < w.hunger) w = x;
+  S.rpo -= 25;
+  w.hunger = Math.min(100, w.hunger+40); w.hungerAt = Date.now();
+  if (w.hunger>0) w.sick = false;
+  save(); render();
+  toast('🍲 Fed '+w.name+' (+40 hunger). Hunger now '+Math.round(w.hunger)+'/100.');
+}
+function feedFeast(){
+  if (!S.farm.workers.length) return;
+  if (S.rpo < 60){ toast('Not enough RPO. A feast costs 60 RPO.', true); return; }
+  S.rpo -= 60;
+  for (const w of S.farm.workers){ w.hunger = Math.min(100, w.hunger+100); w.hungerAt = Date.now(); if (w.hunger>0) w.sick = false; }
+  save(); render();
+  toast('🍱 Feast! All workers fed (+100 hunger each).');
+}
+function healWorker(id){
+  const w = S.farm.workers.find(x=>x.id===id);
+  if (!w || !w.sick) return;
+  if (S.rpo < WORKER_HEAL){ toast('Need '+fmt(WORKER_HEAL)+' RPO to heal.', true); return; }
+  S.rpo -= WORKER_HEAL;
+  w.sick = false; w.hunger = 50; w.hungerAt = Date.now();
+  save(); render();
+  toast('🏥 '+w.name+' is healed and back to work!');
+}
+
+/* ---------- actions ---------- */
+function switchTab(name){
+  $$('#tabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  $$('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  const pm = document.getElementById('panel-map');
+  if (pm) pm.classList.toggle('map-full', name==='map');
+  const sg = document.getElementById('screen-game');
+  if (sg) sg.classList.toggle('map-active', name==='map');
+  render();
+}
+function showGame(){
+  $('#screen-register').style.display = 'none';
+  $('#screen-game').style.display = 'block';
+  tick(); render(); switchTab('map');
+  // First visit: open the Guide so new players know what to do
+  try {
+    if (!localStorage.getItem('rpo_guide_seen')) {
+      localStorage.setItem('rpo_guide_seen', '1');
+      setTimeout(function () { switchTab('guide'); }, 400);
+    }
+  } catch (e) {}
+}
+function render(){
+  if (!S.player) return;
+  renderTop(); renderVitals(); renderCity(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderSocial();
+}
+function collectAll(){
+  const pend = pendingEarnings();
+  if (pend.rpo<=0 && pend.rep<=0){ toast('Nothing to collect yet. Earnings accrue in real time.', true); return; }
+  // bank interest: 0.5% per day on deposit
+  const days = Math.min(7, (Date.now()-(S.bank.lastInterest||Date.now()))/DAY);
+  let interest = 0;
+  if (S.bank.deposited>0 && days>0){ interest = Math.floor(S.bank.deposited*0.005*days); S.bank.deposited += interest; }
+  S.bank.lastInterest = Date.now();
+  for (const p of S.land) p.lastCollect = Date.now();
+  S.rpo += pend.rpo; S.rep += pend.rep;
+  S.missions.collect = true;
+  save(); render();
+  toast('💰 Collected '+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+(interest?' + '+fmt(interest)+' RPO bank interest':'')+'!');
+}
+function buyLand(tier){
+  const L = LAND[tier], lvl = levelFromREP(S.rep);
+  if (lvl < L.level){ toast('🔒 Needs Level '+L.level+'. You are Level '+lvl+'.', true); return; }
+  if (S.rpo < L.price){ toast('Not enough RPO. Need '+fmt(L.price)+' RPO.', true); return; }
+  S.rpo -= L.price;
+  S.land.push({id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier, building:null, houseLevel:0, lastCollect:Date.now()});
+  save(); render();
+  toast('🌱 You bought '+L.name+' for '+fmt(L.price)+' RPO! It earns '+L.yield+' RPO/day. Build a shop on it to earn more.');
+}
+function buildShop(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
+  const L = LAND[p.tier];
+  const miss = missingMats(L.mats);
+  const missCost = matsValue(miss);
+  if (Object.keys(miss).length){
+    if (S.rpo < missCost){ toast('Missing materials worth '+fmt(missCost)+' RPO — not enough RPO to buy them.', true); return; }
+    S.rpo -= missCost;
+    for (const k in miss) S.inventory[k] = (S.inventory[k]||0) + miss[k];
+    toast('🛒 Bought missing materials for '+fmt(missCost)+' RPO.');
+  }
+  useMats(L.mats);
+  p.building = 'shop'; p.lastCollect = Date.now();
+  save(); render();
+  toast(SHOP_EMOJI[p.tier]+' '+L.shopName+' built! Now earns '+fmt(L.shopYield)+' RPO/day (replaces land yield).');
+}
+function buildHouse(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
+  const miss = missingMats(HOUSE.mats);
+  const missCost = matsValue(miss);
+  if (Object.keys(miss).length){
+    if (S.rpo < missCost){ toast('Missing materials worth '+fmt(missCost)+' RPO — not enough RPO to buy them.', true); return; }
+    S.rpo -= missCost;
+    for (const k in miss) S.inventory[k] = (S.inventory[k]||0) + miss[k];
+    toast('🛒 Bought missing materials for '+fmt(missCost)+' RPO.');
+  }
+  useMats(HOUSE.mats);
+  p.building = 'house'; p.houseLevel = 1; p.lastCollect = Date.now();
+  save(); render();
+  toast('🏠 House built! Lv 1 earns '+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day. Upgrade it with RPO to earn more — like staking, but not staking.');
+}
+function upgradeHouse(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p || p.building!=='house') return;
+  const next = (p.houseLevel||1)+1;
+  if (next > HOUSE.maxLevel){ toast('House is already max level.', true); return; }
+  const cost = HOUSE.upgradeCost[next];
+  if (S.rpo < cost){ toast('Need '+fmt(cost)+' RPO to upgrade.', true); return; }
+  S.rpo -= cost; p.houseLevel = next; p.lastCollect = Date.now();
+  save(); render();
+  const hy = HOUSE.baseYield + (next-1)*HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next-1)*HOUSE.repPerLevel;
+  toast('🏠 House upgraded to Lv '+next+'! Now earns '+hy+' RPO/day + '+hr+' REP/day.');
+}
+function buyMat(k, qty){
+  const m = MATS[k], cost = m.price*qty;
+  if (S.rpo < cost){ toast('Not enough RPO.', true); return; }
+  const stored = Object.values(S.inventory).reduce((a,b)=>a+b,0);
+  if (stored + qty > 200){ toast('Warehouse is full (200 items).', true); return; }
+  S.rpo -= cost; S.inventory[k] = (S.inventory[k]||0) + qty;
+  S.missions.buyMat = true;
+  save(); render();
+  toast('🛒 Bought '+qty+'× '+m.name+' for '+fmt(cost)+' RPO.');
+}
+function buyDemoListing(id){
+  const d = DEMO_LISTINGS.find(x=>x.id===id); if (!d) return;
+  if (S.rpo < d.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= d.price;
+  const plot = {id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier:d.tier, building:(d.kind==='shop'?'shop':null), houseLevel:0, lastCollect:Date.now()};
+  S.land.push(plot);
+  S.demoBought.push(id);
+  save(); render();
+  toast('✅ Bought '+d.seller+'’s '+(d.kind==='shop'?LAND[d.tier].shopName:LAND[d.tier].name)+' for '+fmt(d.price)+' RPO!');
+}
+function listForSale(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p) return;
+  const L = LAND[p.tier];
+  const def = (p.building==='shop' ? L.price + L.shopCost : p.building==='house' ? L.price + HOUSE.buildCost : L.price);
+  const price = parseInt(prompt('Set your sale price in RPO (suggested: '+fmt(def)+' RPO). Team fee 2% on sale. Buyer must be another player — no system buyback.', String(def)), 10);
+  if (!price || price <= 0) return;
+  S.listings.push({id:'list-'+Date.now(), plotId, price, at:Date.now()});
+  save(); render();
+  toast('💰 Listed for '+fmt(price)+' RPO. Waiting for a buyer — sales are P2P only.');
+}
+function cancelListing(id){
+  S.listings = S.listings.filter(l=>l.id!==id);
+  save(); render(); toast('Listing cancelled.');
+}
+function listForRent(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p) return;
+  const L = LAND[p.tier];
+  const def = Math.round(plotRate(p)*10);
+  const price = parseInt(prompt('Set rent price per 10 days in RPO (suggested: '+fmt(def)+' RPO = 10 days of yield). Team fee 5%. A renter will take it within about an hour (demo).', String(def)), 10);
+  if (!price || price <= 0) return;
+  S.rentals.push({id:'rent-'+Date.now(), plotId, price, label:L.name+(p.building==='shop'?' + '+L.shopName:p.building==='house'?' + House':''), listedAt:Date.now(), rented:false, rentedUntil:0});
+  save(); render();
+  toast('🔑 Listed for rent at '+fmt(price)+' RPO / 10 days. Waiting for a renter…');
+}
+function buyFood(kind){
+  const m = MEALS[kind];
+  if (S.rpo < m.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= m.price;
+  if (kind==='meal') S.meals++; else S.feasts++;
+  save(); render();
+  toast('🍽️ Bought a '+m.name+' for '+m.price+' RPO. Eat it from your inventory.');
+}
+function eatMeal(kind){
+  if (kind==='meal' && S.meals<=0) return;
+  if (kind==='feast' && S.feasts<=0) return;
+  const m = MEALS[kind];
+  if (kind==='meal') S.meals--; else S.feasts--;
+  S.hunger = Math.min(100, S.hunger + m.hunger);
+  if (m.happy) S.happiness = Math.min(100, S.happiness + m.happy);
+  if (S.hunger > 0 && S.health < 100) S.health = Math.min(100, S.health + 5);
+  if (S.health > 50) S.sick = false;
+  save(); render();
+  toast('😋 You ate a '+m.name+'. Hunger: '+Math.round(S.hunger)+'/100.');
+}
+function heal(){
+  if (S.rpo < 100){ toast('Need 100 RPO to heal.', true); return; }
+  S.rpo -= 100; S.health = 100; S.sick = false; S.hunger = Math.max(S.hunger, 20);
+  save(); render();
+  toast('🏥 Healed! Health back to 100. Remember to eat regularly.');
+}
+function doActivity(k){
+  const a = ACTIVITIES[k];
+  // fishing: bait + rod are RENTED — ONE price, 15 RPO = 3 casts, gacha weight rewards.
+  // 1st cast of the day is free. Mining: pickaxe rented, 10 RPO per dig,
+  // ore gacha pays max 25 RPO (no materials — Market only). Max 3 digs/day.
+  // (free RPO must stay small — otherwise it kills rig rentals)
+  const MINE_PAY = 10;
+  let payCost = a.cost;
+  if (k==='fishing'){
+    const t = todayStr();
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; } // unused rented casts expire at midnight
+    // hard daily cap: 1 free + 9 paid = 10 casts/day max (safety vs bugs/exploits)
+    if ((S.actDaily.fishing||0) >= 10){ toast('🎣 Daily fishing limit reached (10 casts). Come back tomorrow!', true); return; }
+    if ((S.actDaily.fishing||0) < 1){ payCost = 0; } // first cast of the day is free
+    else if ((S.fishCasts||0) > 0){ payCost = 0; } // use a rented cast
+    else { toast('🎣 No fishing casts left. Rent bait + rod: 15 RPO = 3 casts.', true); return; }
+  }
+  if (k==='mining'){
+    const t = todayStr();
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
+    // safety cap: max 3 digs/day — otherwise mined materials flood the Market and we go bankrupt
+    if ((S.actDaily.mining||0) >= 3){ toast('⛏️ Daily mining limit reached (3 digs). Come back tomorrow!', true); return; }
+    payCost = MINE_PAY;
+  }
+  if (k==='farming'){
+    const t = todayStr();
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0}; S.fishCasts = 0; }
+    // safety cap: max 10 farming clicks/day — otherwise the pool drains too fast
+    if ((S.actDaily.farming||0) >= 10){ toast('🌾 Daily farming limit reached (10 clicks). Come back tomorrow!', true); return; }
+  }
+  if (k==='petcare'){
+    const t = todayStr();
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0, petcare:0}; S.fishCasts = 0; }
+    // pet care is a daily system: 1x a day only (food 5 RPO, pays 10 RPO, net +5/day)
+    if ((S.actDaily.petcare||0) >= 1){ toast('🐾 Pet already cared for today. Come back tomorrow!', true); return; }
+  }
+  if (k==='cooking'){
+    const t = todayStr();
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0, cooking:0, cookingSlots:[]}; S.fishCasts = 0; }
+    // time slots: 12 windows of 2 hours per day (00:00, 02:00, ... 22:00) — 1 click per window, miss it and it's gone
+    const slot = Math.floor(new Date().getHours()/2);
+    const used = S.actDaily.cookingSlots || [];
+    if ((S.actDaily.cooking||0) >= 12){ toast('🍳 Daily cooking limit reached (12 clicks). Come back tomorrow!', true); return; }
+    if (used.includes(slot)){ const nextH = ((slot+1)*2)%24; toast('🍳 Already cooked in this 2-hour window. Next window opens at '+String(nextH).padStart(2,'0')+':00.', true); return; }
+    S._cookingSlot = slot;
+  }
+  const last = S.act[k]||0;
+  if (Date.now()-last < a.cd){ toast('⏳ Wait a little before doing this again.', true); return; }
+  if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
+  if (S.rpo < payCost){ toast('Not enough RPO. '+(k==='fishing'?'Rent a fishing pass first (5 / 10 / 15 RPO).':'Mining needs a rented pickaxe: 10 RPO per dig.'), true); return; }
+  let rpo = a.rpo, rep = a.rep;
+  if (k==='farming' && S.skills.includes('agri')) rpo = Math.round(rpo*1.1);
+  if (k==='trading' && S.skills.includes('biz')) rpo = Math.round(rpo*1.1);
+  let extra = '';
+  if (k==='fishing'){
+    // fish by WEIGHT (one gacha for everyone): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast
+    const T = FISH_PASS;
+    const roll = Math.random();
+    let w, rpoW, acc = 0;
+    for (const o of T.odds){ acc += o.p; if (roll < acc){ w = o.w; rpoW = o.rpo; break; } }
+    rpo = rpoW;
+    const fish = ['Bluegill','Minnow','Perch','Catfish','Silver Trout','Rainbow Bass','Striped Pike','Golden Carp','Crystal Koi','Emerald Eel'][Math.floor(Math.random()*10)];
+    extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO, +'+rep+' REP.';
+  }
+  if (k==='mining'){
+    // ore gacha: pay 10 RPO rent, win up to 25 RPO (no materials — materials come from the Market only,
+    // so mining can never flood it). Odds: 50% 5 RPO, 30% 10, 15% 15, 5% 25 — EV 9 RPO.
+    const roll = Math.random();
+    if (roll < 0.5) rpo = 5;
+    else if (roll < 0.8) rpo = 10;
+    else if (roll < 0.95) rpo = 15;
+    else rpo = 25;
+    extra = '⛏️ Mined ore worth '+fmt(rpo)+' RPO! +'+rep+' REP.';
+  }
+  S.rpo = S.rpo - payCost + rpo; S.rep += rep;
+  S.act[k] = Date.now();
+  if (k==='fishing'){
+    S.actDaily.fishing = (S.actDaily.fishing||0) + 1;
+    if (payCost === 0 && (S.actDaily.fishing||0) > 1 && (S.fishCasts||0) > 0) S.fishCasts--; // used a rented cast
+  }
+  if (k==='mining') S.actDaily.mining = (S.actDaily.mining||0) + 1;
+  if (k==='farming') S.actDaily.farming = (S.actDaily.farming||0) + 1;
+  if (k==='cooking'){ S.actDaily.cooking = (S.actDaily.cooking||0) + 1; (S.actDaily.cookingSlots = S.actDaily.cookingSlots||[]).push(S._cookingSlot); }
+  if (k==='petcare') S.actDaily.petcare = (S.actDaily.petcare||0) + 1;
+  S.missions.activities = Math.min(2, (S.missions.activities||0)+1);
+  if (k==='farming') S.eventFarms++;
+  if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
+  save(); render();
+  if (extra) toast(a.emoji+' '+extra+(payCost?' (cost '+fmt(payCost)+' RPO)':''));
+  else toast(a.emoji+' '+a.name+' done! +'+fmt(rpo)+' RPO, +'+rep+' REP'+(payCost?' (cost '+fmt(payCost)+' RPO)':'')+'.');
+}
+function bankOp(op, amt){
+  if (op==='dep'){
+    if (S.rpo < amt){ toast('Not enough RPO.', true); return; }
+    S.rpo -= amt; S.bank.deposited += amt; S.bank.lastInterest = Date.now();
+    toast('🏦 Deposited '+fmt(amt)+' RPO. Earns 0.5% interest per day.');
+  } else if (op==='wd'){
+    if (S.bank.deposited < amt){ toast('Not enough deposited.', true); return; }
+    S.bank.deposited -= amt; S.rpo += amt;
+    toast('🏦 Withdrew '+fmt(amt)+' RPO.');
+  } else if (op==='loan'){
+    if (S.bank.loan>0){ toast('You already have a loan. Repay it first.', true); return; }
+    S.bank.loan = amt; S.rpo += amt;
+    toast('🏦 Borrowed '+fmt(amt)+' RPO. Repay '+fmt(Math.round(amt*1.1))+' RPO.');
+  } else if (op==='repay'){
+    if (!S.bank.loan){ toast('No loan to repay.', true); return; }
+    const due = Math.round(S.bank.loan*1.1);
+    if (S.rpo < due){ toast('Need '+fmt(due)+' RPO to repay.', true); return; }
+    S.rpo -= due; S.bank.loan = 0;
+    toast('🏦 Loan repaid. Thank you!');
+  }
+  save(); render();
+}
+function buyCourse(k){
+  const c = COURSES[k];
+  if (S.skills.includes(k)) return;
+  if (S.rpo < c.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= c.price; S.skills.push(k); S.rep += c.rep;
+  save(); render();
+  toast('🎓 Completed '+c.name+'! +'+c.rep+' REP. Bonus active forever.');
+}
+function visitPark(){
+  if (Date.now()-S.parkAt < HOUR){ toast('⏳ The park needs a rest. Come back in an hour.', true); return; }
+  S.parkAt = Date.now();
+  S.happiness = Math.min(100, S.happiness+10); S.rep += 1;
+  save(); render();
+  toast('🌳 Lovely walk in the park! +10 happiness, +1 REP.');
+}
+function buyPet(k){
+  const p = PETS[k];
+  if (S.pets.includes(k)) return;
+  // max 1 pet per player (cat OR dog, not both)
+  if (S.pets.length >= 1){ toast('🐾 You already have a pet! Max 1 pet per player.', true); return; }
+  if (S.rpo < p.price){ toast('Not enough RPO.', true); return; }
+  S.rpo -= p.price; S.pets.push(k);
+  S.happiness = Math.min(100, S.happiness+5);
+  save(); render();
+  toast(p.emoji+' You adopted a '+p.name+'! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO).');
+}
+function claimMission(id){
+  const m = S.missions;
+  const done = id==='collect' ? m.collect : id==='activities' ? m.activities>=2 : m.buyMat;
+  if (!done || m.claimed[id]) return;
+  const rw = {collect:[50,10], activities:[50,10], buyMat:[25,5]}[id];
+  S.rpo += rw[0]; S.rep += rw[1]; m.claimed[id] = true;
+  save(); render();
+  toast('🎯 Mission complete! +'+rw[0]+' RPO, +'+rw[1]+' REP.');
+}
+function claimEvent(){
+  if (S.eventFarms < 5 || S.eventClaimed) return;
+  S.eventClaimed = true; S.rpo += 200; S.rep += 10;
+  save(); render();
+  toast('🎃 Harvest Festival reward claimed! +200 RPO, +10 REP.');
+}
+function joinGuild(id){
+  const g = GUILDS.find(x=>x.id===id); if (!g) return;
+  S.guild = id; S.rep += 10;
+  save(); render();
+  toast('🛡️ Joined '+g.name+'! +10 REP. Members get +5% yield.');
+}
+function leaveGuild(){ S.guild = null; save(); render(); toast('Left the guild.'); }
+function createGuild(){
+  const name = ($('#guild-name')||{}).value;
+  if (!name || !name.trim()){ toast('Enter a guild name first.', true); return; }
+  S.guild = 'custom:'+name.trim(); S.rep += 10;
+  save(); render();
+  toast('🛡️ Guild "'+name.trim()+'" created! +10 REP. Members get +5% yield.');
+}
+function buyPremiumPass(){
+  if (S.passPremium || S.rpo < 500) return;
+  S.rpo -= 500; S.passPremium = true;
+  save(); render();
+  toast('🎫 Premium Battle Pass unlocked! All premium rewards doubled.');
+}
+function claimPass(i){
+  const t = PASS_TIERS[i];
+  if (S.rep < t.rep || S.passClaimed.includes(i)) return;
+  S.passClaimed.push(i);
+  S.rpo += t.free + (S.passPremium ? t.prem : 0);
+  save(); render();
+  toast('🎫 Battle Pass Tier '+(i+1)+' claimed! +'+fmt(t.free + (S.passPremium?t.prem:0))+' RPO.');
+}
+function visitFriend(id){
+  const t = todayStr();
+  S.visited[t] = S.visited[t] || [];
+  if (S.visited[t].includes(id)) return;
+  S.visited[t].push(id);
+  S.rpo += 5; S.rep += 1;
+  save(); render();
+  const f = FRIENDS.find(x=>x.id===id);
+  toast('🏘️ Visited '+f.name+'’s city! +5 RPO, +1 REP.');
+}
+
+
+/* ---------- Harvest Moon 2D map (canvas, no external assets) ---------- */
+const TILE = 40, MAP_COLS = 40, MAP_ROWS = 30;
+let mapZoom = 1.5; // zoom peta (0.75x-3x): scroll / tombol +- / tombol keyboard
+const ZOOM_MIN = 0.75, ZOOM_MAX = 3;
+function setZoom(z){
+  mapZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+  const lbl = document.getElementById('map-zoom-label');
+  if (lbl) lbl.textContent = Math.round(mapZoom*100)+'%';
+}
+const WORLD_W = MAP_COLS*TILE, WORLD_H = MAP_ROWS*TILE;
+const MAP_SOLIDS = [
+  {x:28*TILE,y:1*TILE,w:12*TILE,h:8*TILE},   // lake
+  {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE},   // market
+  {x:20*TILE,y:3*TILE,w:4*TILE,h:3*TILE},   // materials
+  {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE},   // restaurant
+  {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE},   // bank
+  {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE},  // hospital
+  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE},  // school
+  {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // pet shop
+  {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // offices
+  {x:2.3*TILE,y:2.2*TILE,w:2.4*TILE,h:1.5*TILE}, // farmhouse
+  {x:5.0*TILE,y:2.2*TILE,w:2.2*TILE,h:1.5*TILE}, // barn
+  {x:7.7*TILE,y:6.4*TILE,w:1.2*TILE,h:1.3*TILE}, // farm pond
+  {x:10*TILE,y:3*TILE,w:2.5*TILE,h:2.5*TILE}, // mine / quarry
+];
+const MAP_BUILDINGS = [
+  {x:15*TILE,y:3*TILE,w:4*TILE,h:3*TILE, kind:'market', emoji:'🛒', label:'Market', color:'#8a5a2b', roof:'#6b4423'},
+  {x:20*TILE,y:3*TILE,w:4*TILE,h:3*TILE, kind:'materials', emoji:'🧱', label:'Materials', color:'#7a6a55', roof:'#5d5142'},
+  {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE, kind:'restaurant', emoji:'🍽️', label:'Restaurant', color:'#a34d3d', roof:'#7e3a2d'},
+  {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE, kind:'bank', emoji:'🏦', label:'Bank', color:'#4d6a8a', roof:'#38506b'},
+  {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'hospital', emoji:'🏥', label:'Hospital', color:'#e8e8e8', roof:'#c0392b'},
+  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'school', emoji:'🎓', label:'School', color:'#c9a227', roof:'#9c7f1e'},
+  {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'petshop', emoji:'🐾', label:'Pet Shop', color:'#8a6fb8', roof:'#6b55a0'},
+  {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'offices', emoji:'🏢', label:'Offices', color:'#5a6b7d', roof:'#43525f'},
+];
+const MAP_PLOTS = [];
+for (let r=0;r<2;r++) for (let i=0;i<5;i++)
+  MAP_PLOTS.push({x:(2+i*7)*TILE, y:(19+r*4)*TILE, w:5*TILE, h:3*TILE});
+/* NPC bots you can talk to — they wander their home zone; walk up and press E, or click them. */
+const MAP_NPCS = [
+  {name:'Sophia', emoji:'👩‍🌾', role:'Farmer', zoneLabel:'Farm', x:4*TILE, y:7*TILE, tx:4*TILE, ty:7*TILE, wait:0, zone:{x0:2.5,x1:7.5,y0:6.2,y1:7.6}},
+  {name:'Oliver', emoji:'🧑‍🍳', role:'Chef', zoneLabel:'Main Street', x:16*TILE, y:16*TILE, tx:16*TILE, ty:16*TILE, wait:0, zone:{x0:13,x1:19,y0:15,y1:17}},
+  {name:'Harper', emoji:'🎣', role:'Fisher', zoneLabel:'Lake Shore', x:31*TILE, y:10*TILE, tx:31*TILE, ty:10*TILE, wait:0, zone:{x0:28,x1:36,y0:9.3,y1:10.8}},
+  {name:'Max', emoji:'🧑‍🔧', role:'Builder', zoneLabel:'Main Street', x:22*TILE, y:16*TILE, tx:22*TILE, ty:16*TILE, wait:0, zone:{x0:20,x1:26,y0:15,y1:17}},
+  {name:'Emma', emoji:'🏪', role:'Shopkeeper', zoneLabel:'Main Street', x:19*TILE, y:16.5*TILE, tx:19*TILE, ty:16.5*TILE, wait:0, zone:{x0:14,x1:26,y0:15,y1:17}},
+];
+const NPC_LINES = {
+  Sophia: [
+    'Pumpkins take 2 days to grow, but they pay the best — 200 RPO when you sell the harvest back to us!',
+    'Strawberries are my favorite — 80 RPO a day, every single day.',
+    'Buy seeds from us, grow them, sell the harvest back. That is how the farm pays.',
+    'A ready crop glows gold on the map. Harvest it within a day or it withers — and collect your animals’ produce every day or they get sick!',
+  ],
+  Oliver: [
+    'A meal costs 25 RPO and feeds your hungriest worker. A feast feeds them all for 60.',
+    'Hungry workers stop working. Keep them fed and they earn for you day and night.',
+    'I cook with farm produce — fresh eggs, fresh milk. That is the good stuff!',
+    'Eat regularly yourself, or you will end up at the hospital like the rest of us.',
+  ],
+  Harper: [
+    'The lake is full of fish! Fishing is free and pays 15 RPO a cast.',
+    'Rare fish sell for more. Keep casting — patience pays.',
+    'There is a little pond on the farm too. Same fish, quieter spot.',
+    'I caught a big one yesterday. You should try your luck at the lake!',
+  ],
+  Max: [
+    'The barn costs 20 wood and 10 stone. Buy the materials in the Market first.',
+    'A cottage takes 10 wood. Your workers need a roof over their heads!',
+    'Each garden bed is 5 wood. Five beds, five crops growing at once.',
+    'Wood is 50 RPO, stone is 100. Cheap materials, big farm.',
+  ],
+  Emma: [
+    'The Market sells land and materials — everything in RPO.',
+    'Small Land is only 1,000 RPO. That is the cheapest way into the city.',
+    'You can sell your land to other players. Sales are P2P — no system buyback.',
+    'Shops replace land yield and earn much more. Save up and build one!',
+  ],
+};
+let npcChat = null;
+function talkToNPC(n){
+  const lines = NPC_LINES[n.name] || ['Hello there!'];
+  const line = lines[Math.floor(Math.random()*lines.length)];
+  npcChat = {name:n.name, emoji:n.emoji, role:n.role, line};
+  const d = document.getElementById('npc-dialog');
+  if (d){
+    d.innerHTML = '<b>'+n.emoji+' '+esc(n.name)+' <span class="small">· '+esc(n.role)+'</span></b><p>'+esc(line)+'</p><button class="btn btn-sm" onclick="closeNpcDialog()">Close</button>';
+    d.style.display = 'block';
+  }
+}
+function closeNpcDialog(){
+  npcChat = null;
+  const d = document.getElementById('npc-dialog');
+  if (d) d.style.display = 'none';
+}
+let mapPlayer = {x:16*TILE, y:16.5*TILE, dir:'down', moving:false, bob:0};
+let mapTarget = null;
+let mapKeys = {};
+let mapCam = {x:0, y:0};
+let mapTime = 0; // detik, buat animasi dunia hidup (awan, ombak, burung, asap)
+let mapLast = 0;
+let mapCanvas = null, mapCtx = null;
+
+function mapGameDay(){ return S.player ? 1 + Math.floor((Date.now()-S.player.createdAt)/DAY) : 1; }
+function mapClock(){ return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+function mapInteractables(){
+  const list = [
+    {key:'fish', x:27.5*TILE, y:6*TILE, label:'🎣 Fish at the Lake', zone:'Lake', run:()=>doActivity('fishing')},
+    {key:'farm', x:5.5*TILE, y:5*TILE, label:'🌾 Farm Crops', zone:'Farm', run:()=>doActivity('farming')},
+    {key:'farmpond', x:8.3*TILE, y:7*TILE, label:'🎣 Fish at the Farm Pond', zone:'Farm', run:()=>doActivity('fishing')},
+    {key:'mine', x:11.25*TILE, y:6*TILE, label:'⛏️ Mine Ore', zone:'Quarry', run:()=>doActivity('mining')},
+    {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
+    {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
+    {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
+    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Deposits earn 0.5% interest per day.'); }},
+    {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
+    {key:'school', x:22*TILE, y:14.2*TILE, label:'🎓 School', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🎓 Learn a skill — the bonus lasts forever.'); }},
+    {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
+    {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},
+    {key:'park', x:31.5*TILE, y:14*TILE, label:'🌳 Relax in the Park', zone:'Park', run:()=>visitPark()},
+  ];
+  MAP_NPCS.forEach(n=>{
+    list.push({key:'npc-'+n.name, x:n.x, y:n.y, label:'💬 Talk to '+n.name, zone:n.zoneLabel, run:()=>talkToNPC(n)});
+  });
+  MAP_PLOTS.forEach((pl,i)=>{
+    const owned = S.land[i];
+    list.push({key:'plot'+i, x:pl.x+pl.w/2, y:pl.y+pl.h/2,
+      label: owned ? (LAND[owned.tier].emoji+' My '+LAND[owned.tier].name) : '🌱 Buy Land Here',
+      zone:'Residential',
+      run:()=>{ if (owned) switchTab('city'); else switchTab('market'); }});
+  });
+  return list;
+}
+function mapNearest(){
+  let best=null, bd=1e9;
+  for (const it of mapInteractables()){
+    const d = Math.hypot(it.x-mapPlayer.x, it.y-mapPlayer.y);
+    if (d<bd){ bd=d; best=it; }
+  }
+  return bd<=95 ? {it:best, d:bd} : null;
+}
+function mapInteract(){
+  const n = mapNearest();
+  if (!n){ toast('Walk up to a building, the lake, the farm or your land to interact.', true); return; }
+  n.it.run();
+}
+function mapCollides(nx, ny){
+  const r = 12;
+  if (nx<r || ny<r || nx>WORLD_W-r || ny>WORLD_H-r) return true;
+  for (const s of MAP_SOLIDS){
+    if (nx+r>s.x+4 && nx-r<s.x+s.w-4 && ny+r>s.y+4 && ny-r<s.y+s.h-4) return true;
+  }
+  return false;
+}
+function mapStep(dt){
+  let dx=0, dy=0;
+  if (mapKeys.up) dy-=1;
+  if (mapKeys.down) dy+=1;
+  if (mapKeys.left) dx-=1;
+  if (mapKeys.right) dx+=1;
+  if (mapTarget){
+    const ddx = mapTarget.x-mapPlayer.x, ddy = mapTarget.y-mapPlayer.y;
+    const dist = Math.hypot(ddx,ddy);
+    if (dist<6){ mapTarget=null; }
+    else { dx=ddx/dist; dy=ddy/dist; }
+  }
+  const len = Math.hypot(dx,dy);
+  mapPlayer.moving = len>0;
+  if (len>0){
+    dx/=len; dy/=len;
+    const sp = 180*dt;
+    const nx = mapPlayer.x + dx*sp;
+    if (!mapCollides(nx, mapPlayer.y)) mapPlayer.x = nx;
+    const ny = mapPlayer.y + dy*sp;
+    if (!mapCollides(mapPlayer.x, ny)) mapPlayer.y = ny;
+    mapPlayer.dir = Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up');
+    mapPlayer.bob += dt*10;
+  }
+  for (const n of MAP_NPCS){
+    if (n.wait>0){ n.wait-=dt; n.moving=false; continue; }
+    const ddx=n.tx-n.x, ddy=n.ty-n.y, dist=Math.hypot(ddx,ddy);
+    if (dist<4){
+      n.wait=2+Math.random()*4;
+      const z = n.zone || {x0:13,x1:27,y0:15,y1:17};
+      n.tx=(z.x0+Math.random()*(z.x1-z.x0))*TILE;
+      n.ty=(z.y0+Math.random()*(z.y1-z.y0))*TILE;
+      n.moving=false;
+    }
+    else { n.x+=ddx/dist*38*dt; n.y+=ddy/dist*38*dt; n.moving=true; n.bob=(n.bob||0)+dt*7; n.dir = Math.abs(ddx)>Math.abs(ddy) ? (ddx>0?'right':'left') : (ddy>0?'down':'up'); }
+  }
+}
+
+/* ---------- bangunan mirip aslinya (per jenis) ---------- */
+function drawBuilding(ctx, b, isNight){
+  const x=b.x, y=b.y, w=b.w, h=b.h;
+  ctx.fillStyle=b.color; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2; ctx.strokeRect(x+1, y+1, w-2, h-2);
+  const win=function(wx, wy, ww, wh){
+    if (isNight){ ctx.fillStyle='rgba(255,217,122,.35)'; ctx.fillRect(wx-3, wy-3, ww+6, wh+6); }
+    ctx.fillStyle = isNight ? '#ffd97a' : '#2b3a4a';
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect(wx, wy, ww, wh);
+  };
+  const door=function(dx, dw, dh){
+    ctx.fillStyle = isNight ? '#ffca6a' : '#4a3220';
+    ctx.fillRect(dx, y+h-dh, dw, dh);
+  };
+  switch(b.kind){
+    case 'market': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      for (let i=0;i<8;i++){ ctx.fillStyle = i%2 ? '#f5f0e6' : '#c0392b'; ctx.fillRect(x+i*(w/8), y+16, w/8, 14); }
+      win(x+14, y+44, w-64, 34);
+      ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x+20, y+48, 10, 26);
+      ctx.fillStyle='#8a5a2b'; ctx.fillRect(x+8, y+h-22, 16, 16); ctx.fillRect(x+26, y+h-16, 14, 10);
+      ctx.fillStyle='#a06a35'; ctx.fillRect(x+8, y+h-22, 16, 4); ctx.fillRect(x+26, y+h-16, 14, 3);
+      door(x+w-44, 24, 34);
+      break;
+    }
+    case 'materials': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      ctx.fillStyle='#5d5142'; ctx.fillRect(x+w/2-28, y+40, 56, h-40);
+      ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1;
+      for (let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(x+w/2-28+i*14, y+40); ctx.lineTo(x+w/2-28+i*14, y+h); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(x+w/2-28, y+h-24); ctx.lineTo(x+w/2+28, y+h-24); ctx.stroke();
+      ctx.fillStyle='#a0522d';
+      for (let r=0;r<2;r++) for (let c=0;c<3;c++){ ctx.fillRect(x+10+c*12, y+76+r*10, 11, 9); ctx.fillRect(x+w-46+c*12, y+76+r*10, 11, 9); }
+      ctx.font='18px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🧱', x+w/2, y+28);
+      break;
+    }
+    case 'restaurant': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      for (let i=0;i<8;i++){ ctx.fillStyle = i%2 ? '#f5f0e6' : '#2e7d32'; ctx.fillRect(x+i*(w/8), y+16, w/8, 14); }
+      win(x+16, y+44, 20, 20); win(x+w-36, y+44, 20, 20);
+      door(x+w/2-12, 24, 34);
+      ctx.fillStyle='#f5f0e6';
+      ctx.beginPath(); ctx.arc(x+26, y+h-12, 8, 0, Math.PI*2); ctx.arc(x+w-26, y+h-12, 8, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='#8a5a2b';
+      ctx.fillRect(x+24, y+h-12, 4, 12); ctx.fillRect(x+w-28, y+h-12, 4, 12);
+      break;
+    }
+    case 'bank': {
+      ctx.fillStyle=b.roof;
+      ctx.beginPath(); ctx.moveTo(x-4, y+16); ctx.lineTo(x+w/2, y-14); ctx.lineTo(x+w+4, y+16); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#f5e6c8'; ctx.beginPath(); ctx.arc(x+w/2, y+4, 7, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='#8a6d2b'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('$', x+w/2, y+4);
+      for (let i=0;i<4;i++){
+        const cx = x+22+i*40;
+        ctx.fillStyle='#f0ead8'; ctx.fillRect(cx-6, y+24, 12, h-46);
+        ctx.fillStyle='#d8cfae'; ctx.fillRect(cx-8, y+20, 16, 5); ctx.fillRect(cx-8, y+h-26, 16, 5);
+      }
+      ctx.fillStyle='#cbb98a'; ctx.fillRect(x, y+h-16, w, 5); ctx.fillRect(x+6, y+h-11, w-12, 5); ctx.fillRect(x+12, y+h-6, w-24, 5);
+      door(x+w/2-12, 24, 26);
+      break;
+    }
+    case 'hospital': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      ctx.fillStyle='#fff'; ctx.fillRect(x+w/2-22, y+22, 44, 44);
+      ctx.fillStyle='#c0392b';
+      ctx.fillRect(x+w/2-6, y+26, 12, 36);
+      ctx.fillRect(x+w/2-18, y+38, 36, 12);
+      win(x+16, y+76, 18, 18); win(x+w-34, y+76, 18, 18);
+      door(x+w/2-12, 24, 26);
+      break;
+    }
+    case 'school': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      const now = new Date();
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x+w/2, y+34, 14, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#222'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x+w/2, y+34, 14, 0, Math.PI*2); ctx.stroke();
+      const ha = ((now.getHours()%12) + now.getMinutes()/60) * Math.PI/6 - Math.PI/2;
+      const ma = now.getMinutes() * Math.PI/30 - Math.PI/2;
+      ctx.strokeStyle='#222'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+w/2, y+34); ctx.lineTo(x+w/2+Math.cos(ha)*7, y+34+Math.sin(ha)*7); ctx.stroke();
+      ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(x+w/2, y+34); ctx.lineTo(x+w/2+Math.cos(ma)*10, y+34+Math.sin(ma)*10); ctx.stroke();
+      const wave = Math.sin(mapTime*3 + x*0.05)*3;
+      ctx.strokeStyle='#d8d8d8'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+w-12, y-18); ctx.lineTo(x+w-12, y); ctx.stroke();
+      ctx.fillStyle='#ff5a5a';
+      ctx.beginPath(); ctx.moveTo(x+w-12, y-18); ctx.lineTo(x+w+6, y-15+wave); ctx.lineTo(x+w-12, y-9); ctx.closePath(); ctx.fill();
+      win(x+16, y+58, 16, 16); win(x+w/2-8, y+58, 16, 16); win(x+w-32, y+58, 16, 16);
+      door(x+w/2-12, 24, 28);
+      break;
+    }
+    case 'petshop': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      const paw=function(px, py){
+        ctx.fillStyle='rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.arc(px, py+3, 4, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px-5, py-2, 2.2, 0, Math.PI*2); ctx.arc(px, py-4, 2.2, 0, Math.PI*2); ctx.arc(px+5, py-2, 2.2, 0, Math.PI*2); ctx.fill();
+      };
+      paw(x+30, y+44); paw(x+w-30, y+44);
+      ctx.fillStyle = isNight ? '#ffca6a' : '#4a3220';
+      ctx.fillRect(x+w/2-12, y+h-28, 24, 28);
+      ctx.beginPath(); ctx.arc(x+w/2, y+h-28, 12, Math.PI, 0); ctx.fill();
+      win(x+16, y+66, 18, 18); win(x+w-34, y+66, 18, 18);
+      break;
+    }
+    case 'offices': {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      for (let j=0;j<3;j++) for (let i=0;i<4;i++) win(x+14+i*36, y+24+j*24, 24, 16);
+      ctx.strokeStyle='#8a8a8a'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+w/2, y); ctx.lineTo(x+w/2, y-22); ctx.stroke();
+      ctx.globalAlpha = 0.4 + 0.6*Math.abs(Math.sin(mapTime*3));
+      ctx.fillStyle='#ff3b30';
+      ctx.beginPath(); ctx.arc(x+w/2, y-24, 3.5, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1;
+      door(x+w/2-12, 24, 22);
+      break;
+    }
+    default: {
+      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
+      win(x+18, y+20, 16, 16); win(x+w-34, y+20, 16, 16);
+      door(x+w/2-10, 20, 26);
+    }
+  }
+}
+
+/* ---------- orang: sosok chibi yang jelas (bukan emoji saja) ---------- */
+const ROLE_ACCENT = {Farmer:'#4c8a3f', Chef:'#e07b39', Fisher:'#2b8a8a', Builder:'#f5c518', 'Office Worker':'#334155', Courier:'#b45309', Blacksmith:'#c0392b', Shopkeeper:'#2e7d32', Student:'#3b82f6', 'Pet Lover':'#ec4899'};
+function robotLook(role, id, o){
+  let h = 0; for (const ch of String(id||'')) h += ch.charCodeAt(0);
+  const accents = ['#22d3ee','#e8c85a','#ff5a5a','#a78bfa'];
+  return Object.assign({role:role, accent:ROLE_ACCENT[role]||accents[h%accents.length]}, o||{});
+}
+function drawRobot(ctx, x, y, o){
+  const metal='#b8c0cc', dark='#4a5568', glow='#22d3ee';
+  const swing = o.moving ? Math.sin(o.bob||0)*3 : 0;
+  const bobY = o.moving ? -Math.abs(Math.sin(o.bob||0))*2 : Math.sin(mapTime*2)*0.8;
+  ctx.save();
+  ctx.translate(x, y+bobY);
+  if (o.dir==='left') ctx.scale(-1, 1);
+  ctx.fillStyle=dark;
+  ctx.fillRect(-6, 6+Math.max(0, swing)*0.6, 5, 8-Math.max(0, swing)*0.6);
+  ctx.fillRect(1, 6+Math.max(0, -swing)*0.6, 5, 8-Math.max(0, -swing)*0.6);
+  ctx.fillStyle=metal;
+  ctx.fillRect(-8, -6, 16, 13);
+  ctx.fillStyle=o.accent;
+  ctx.fillRect(-8, -6, 16, 4);
+  ctx.fillStyle=glow;
+  ctx.beginPath(); ctx.arc(0, 2, 3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle=metal;
+  ctx.fillRect(-11, -4-Math.max(0, -swing)*0.5, 4, 9);
+  ctx.fillRect(7, -4-Math.max(0, swing)*0.5, 4, 9);
+  ctx.fillStyle=metal;
+  ctx.fillRect(-7, -20, 14, 11);
+  ctx.fillStyle=dark;
+  ctx.fillRect(-7, -20, 14, 3);
+  ctx.fillStyle=glow;
+  if (o.blink){ ctx.fillRect(-4, -16, 3, 1); ctx.fillRect(2, -16, 3, 1); }
+  else { ctx.fillRect(-5, -17, 4, 3); ctx.fillRect(2, -17, 4, 3); }
+  ctx.strokeStyle=dark; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -26); ctx.stroke();
+  ctx.globalAlpha = 0.4 + 0.6*Math.abs(Math.sin(mapTime*3 + x*0.1));
+  ctx.fillStyle='#ff3b30';
+  ctx.beginPath(); ctx.arc(0, -27, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (o.role==='Fisher'){
+    ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(9, -2); ctx.lineTo(20, -18); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(20, -18); ctx.lineTo(22, -6); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+
+/* ---------- Stardew Valley-style farm: ONE farm spot on the map ----------
+   Farmhouse + barn at the top, 5 tilled garden beds in a row (each shows its
+   real crop: sprout → growing → ready with a golden glow), a small fishable
+   pond in the corner, trees / bushes / rocks / grass around the edges. */
+function drawFarm(ctx){
+  if (!S || !S.farm) return;
+  ensureFarm();
+  const now = Date.now();
+  // --- farmhouse (top-left of the farm) ---
+  const hx=2.3*TILE, hy=2.2*TILE, hw=2.4*TILE, hh=1.5*TILE;
+  ctx.fillStyle='#8a6a42'; ctx.fillRect(hx, hy+18, hw, hh-18);
+  ctx.fillStyle='#a34d3d';
+  ctx.beginPath(); ctx.moveTo(hx-6, hy+22); ctx.lineTo(hx+hw/2, hy-8); ctx.lineTo(hx+hw+6, hy+22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#6b4423'; ctx.fillRect(hx+hw-22, hy-14, 10, 26);
+  for (let k=0;k<3;k++){
+    const ph=(mapTime*0.35+k/3)%1;
+    ctx.globalAlpha=(1-ph)*0.4; ctx.fillStyle='#d8d8d8';
+    ctx.beginPath(); ctx.arc(hx+hw-17+Math.sin(ph*5+k)*4, hy-16-ph*34, 2.5+ph*5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#ffd97a'; ctx.fillRect(hx+12, hy+28, 16, 14);
+  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect(hx+12, hy+28, 16, 14);
+  ctx.fillStyle='#4a3220'; ctx.fillRect(hx+hw/2-9, hy+hh-24, 18, 24);
+  // --- barn (top-right of the farm) ---
+  const bx=5.0*TILE, by=2.2*TILE, bw=2.2*TILE, bh=1.5*TILE;
+  ctx.fillStyle='#a33327'; ctx.fillRect(bx, by+16, bw, bh-16);
+  ctx.fillStyle='#7e2a20';
+  ctx.beginPath(); ctx.moveTo(bx-4, by+20); ctx.lineTo(bx+bw/2, by-6); ctx.lineTo(bx+bw+4, by+20); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#f5f0e6'; ctx.lineWidth=3;
+  ctx.strokeRect(bx+bw/2-14, by+bh-26, 28, 26);
+  ctx.beginPath(); ctx.moveTo(bx+bw/2-14, by+bh-26); ctx.lineTo(bx+bw/2+14, by+bh); ctx.moveTo(bx+bw/2+14, by+bh-26); ctx.lineTo(bx+bw/2-14, by+bh); ctx.stroke();
+  // --- 5 garden beds: tilled dirt, one crop per bed, live growth stage ---
+  for (let i=0;i<FARM_BEDS;i++){
+    const bx2=2.3*TILE+i*(1.15*TILE+8), by2=4.3*TILE, bw2=1.1*TILE, bh2=1.1*TILE;
+    const g=S.farm.crops.find(x=>x.bed===i);
+    const built=!!(S.farm.built && S.farm.built.beds[i]);
+    ctx.fillStyle = built ? '#7a5230' : '#8a7a5a';
+    ctx.fillRect(bx2, by2, bw2, bh2);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=1; ctx.strokeRect(bx2+0.5, by2+0.5, bw2-1, bh2-1);
+    ctx.font='20px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    if (!built){
+      ctx.font='14px sans-serif';
+      ctx.fillText('🔨', bx2+bw2/2, by2+bh2/2);
+    } else {
+      ctx.strokeStyle='rgba(0,0,0,.25)';
+      for (let f=1;f<4;f++){ ctx.beginPath(); ctx.moveTo(bx2+3, by2+f*bh2/4); ctx.lineTo(bx2+bw2-3, by2+f*bh2/4); ctx.stroke(); }
+      if (g){
+        const c=CROPS[g.crop];
+        const pct=Math.min(1,(now-g.plantedAt)/(c.hours*HOUR));
+        if (g.withered){
+          ctx.fillText('🥀', bx2+bw2/2, by2+bh2/2+1);
+        } else if (pct>=1){
+          ctx.globalAlpha=0.35+0.25*Math.abs(Math.sin(mapTime*3+i));
+          ctx.fillStyle='#ffd97a';
+          ctx.beginPath(); ctx.arc(bx2+bw2/2, by2+bh2/2, 20, 0, Math.PI*2); ctx.fill();
+          ctx.globalAlpha=1;
+          ctx.fillText(c.emoji, bx2+bw2/2, by2+bh2/2+1);
+        } else if (pct<0.33){
+          ctx.fillText('🌱', bx2+bw2/2, by2+bh2/2+1);
+        } else {
+          ctx.fillText('🌿', bx2+bw2/2, by2+bh2/2+1);
+        }
+      }
+    }
+    ctx.font='bold 10px sans-serif'; ctx.fillStyle='rgba(255,255,255,.75)';
+    ctx.fillText(String(i+1), bx2+7, by2+bh2-7);
+  }
+  // --- farm pond (bottom-right corner, fish here) ---
+  const px=7.7*TILE, py=6.4*TILE, pw=1.2*TILE, ph=1.3*TILE;
+  ctx.fillStyle='#2b6cb0';
+  ctx.beginPath(); ctx.ellipse(px+pw/2, py+ph/2, pw/2, ph/2, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#e8d9a0'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(px+pw/2, py+ph/2, pw/2, ph/2, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.5;
+  for (let i=0;i<2;i++){
+    ctx.beginPath(); ctx.ellipse(px+pw/2, py+ph/2-6+i*14, 10+Math.sin(mapTime*2+i*1.7)*3, 3, 0, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.fillStyle='#3a7d33';
+  ctx.beginPath(); ctx.arc(px+12, py+12, 6, 0, Math.PI*2); ctx.fill();
+  // --- trees, bushes, rocks and grass around the farm edges ---
+  ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  [[2.1,6.8],[8.7,3.2],[8.7,5.2]].forEach(function(p){
+    ctx.fillText('🌳', p[0]*TILE+20+Math.sin(mapTime*1.2+p[0])*2, p[1]*TILE+20);
+  });
+  ctx.font='18px sans-serif';
+  [[4.2,7.4],[6.8,7.4]].forEach(function(p){ ctx.fillText('🌿', p[0]*TILE+20, p[1]*TILE+20); });
+  [[3.4,7.2],[7.2,3.6]].forEach(function(p){ ctx.fillText('🪨', p[0]*TILE+20, p[1]*TILE+20); });
+  ctx.strokeStyle='#5da24a'; ctx.lineWidth=2;
+  [[3.0,3.0],[6.0,7.0],[8.2,7.8],[2.6,5.6]].forEach(function(p){
+    const gx=p[0]*TILE, gy=p[1]*TILE;
+    ctx.beginPath(); ctx.moveTo(gx, gy+8); ctx.lineTo(gx-3, gy); ctx.moveTo(gx+3, gy+8); ctx.lineTo(gx+3, gy+1); ctx.moveTo(gx+6, gy+8); ctx.lineTo(gx+9, gy+2); ctx.stroke();
+  });
+}
+
+/* ---------- mine / quarry: rocky mound with ore, next to the farm ---------- */
+function drawMine(ctx){
+  const mx=10*TILE, my=3*TILE, mw=2.5*TILE, mh=2.5*TILE;
+  // rocky mound
+  ctx.fillStyle='#8d8d8d';
+  ctx.beginPath();
+  ctx.moveTo(mx+4, my+mh); ctx.lineTo(mx+mw*0.2, my+mh*0.35); ctx.lineTo(mx+mw*0.5, my+6);
+  ctx.lineTo(mx+mw*0.8, my+mh*0.35); ctx.lineTo(mx+mw-4, my+mh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#a9a9a9';
+  ctx.beginPath();
+  ctx.moveTo(mx+mw*0.2, my+mh*0.35); ctx.lineTo(mx+mw*0.5, my+6); ctx.lineTo(mx+mw*0.5, my+mh);
+  ctx.lineTo(mx+mw*0.28, my+mh); ctx.closePath(); ctx.fill();
+  // cave entrance
+  ctx.fillStyle='#2e2a26';
+  ctx.beginPath(); ctx.ellipse(mx+mw/2, my+mh-12, 16, 12, 0, 0, Math.PI*2); ctx.fill();
+  // ore sparkles (twinkle)
+  const tw = 0.5+0.5*Math.abs(Math.sin(mapTime*2.5));
+  ctx.globalAlpha=0.4+0.6*tw;
+  ctx.fillStyle='#e07b39'; ctx.fillRect(mx+18, my+34, 5, 5); // copper
+  ctx.fillStyle='#d8d8d8'; ctx.fillRect(mx+mw-26, my+44, 5, 5); // iron
+  ctx.fillStyle='#ffd97a'; ctx.fillRect(mx+mw/2-3, my+22, 5, 5); // gold glint
+  ctx.globalAlpha=1;
+  // pickaxe + sign
+  ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('⛏️', mx+mw-14, my+mh-8);
+  ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
+  ctx.strokeText('Mine', mx+mw/2, my+mh+12);
+  ctx.fillStyle='#fff'; ctx.fillText('Mine', mx+mw/2, my+mh+12);
+}
+
+function mapDraw(){
+  if (!mapCtx || !mapCanvas) return;
+  const cw = mapCanvas.width, ch = mapCanvas.height;
+  const vw = cw/mapZoom, vh = ch/mapZoom;
+  mapCam.x = Math.max(0, Math.min(WORLD_W-vw, mapPlayer.x - vw/2));
+  mapCam.y = Math.max(0, Math.min(WORLD_H-vh, mapPlayer.y - vh/2));
+  if (WORLD_W<vw) mapCam.x = (WORLD_W-vw)/2;
+  if (WORLD_H<vh) mapCam.y = (WORLD_H-vh)/2;
+  const ctx = mapCtx;
+  ctx.save();
+  ctx.clearRect(0,0,cw,ch);
+  ctx.scale(mapZoom, mapZoom);
+  ctx.translate(-mapCam.x, -mapCam.y);
+  for (let r=0;r<MAP_ROWS;r++) for (let c=0;c<MAP_COLS;c++){
+    ctx.fillStyle = ((r+c)%2===0)?'#4c8a3f':'#47853c';
+    ctx.fillRect(c*TILE, r*TILE, TILE, TILE);
+  }
+  ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for (let r=0;r<MAP_ROWS;r++) for (let c=0;c<MAP_COLS;c++){
+    const h=(c*7+r*13)%29;
+    const sway = Math.sin(mapTime*1.5+c*1.3+r)*3;
+    if (h===0){ ctx.fillText('🌸', c*TILE+20+sway, r*TILE+20); }
+    else if (h===1){ ctx.fillText('🌼', c*TILE+20+sway, r*TILE+20); }
+  }
+  ctx.fillStyle='#b59a68';
+  ctx.fillRect(0, 15*TILE, WORLD_W, 2*TILE);
+  ctx.fillRect(13*TILE, 0, 2*TILE, WORLD_H);
+  ctx.fillStyle='#8f7a4e';
+  for (let x=0;x<WORLD_W;x+=40) ctx.fillRect(x, 15*TILE+38, 20, 3);
+  ctx.fillStyle='#2b6cb0';
+  ctx.fillRect(28*TILE, 1*TILE, 12*TILE, 8*TILE);
+  ctx.fillStyle='#5b9bd5';
+  for (let i=0;i<5;i++){ ctx.fillRect(28*TILE+20+i*90+Math.sin(mapTime*2+i*1.7)*12, 1*TILE+30+i*44, 60, 5); }
+  ctx.fillStyle='#e8d9a0';
+  ctx.fillRect(28*TILE-6, 1*TILE, 6, 8*TILE);
+  ctx.fillRect(28*TILE, 9*TILE, 12*TILE, 6);
+  drawFarm(ctx);
+  drawMine(ctx);
+  ctx.fillStyle='#3a7d33';
+  ctx.fillRect(27*TILE, 11*TILE, 10*TILE, 6*TILE);
+  ctx.font='26px sans-serif';
+  [[28,12],[31,13],[34,12],[29,15],[33,15],[36,14]].forEach(function(pair){ ctx.fillText('🌳', pair[0]*TILE+20+Math.sin(mapTime*1.2+pair[0])*2, pair[1]*TILE+20); });
+  const isNight = (function(){ const h=new Date().getHours(); return h>=20||h<6; })();
+  for (const b of MAP_BUILDINGS){
+    drawBuilding(ctx, b, isNight);
+    ctx.font='bold 12px sans-serif';
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.6)';
+    ctx.strokeText(b.label, b.x+b.w/2, b.y+b.h+12);
+    ctx.fillStyle='#fff'; ctx.fillText(b.label, b.x+b.w/2, b.y+b.h+12);
+  }
+  MAP_PLOTS.forEach(function(pl,i){
+    const p = S.land[i];
+    ctx.strokeStyle = p ? '#f5a623' : 'rgba(255,255,255,.55)';
+    ctx.lineWidth = p?3:2;
+    ctx.setLineDash(p?[]:[8,6]);
+    ctx.strokeRect(pl.x+3, pl.y+3, pl.w-6, pl.h-6);
+    ctx.setLineDash([]);
+    if (p){
+      const L=LAND[p.tier];
+      ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(pl.x+3, pl.y+3, pl.w-6, pl.h-6);
+      const em = p.building==='shop'?SHOP_EMOJI[p.tier]:(p.building==='house'?'🏠':L.emoji);
+      ctx.font='34px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(em, pl.x+pl.w/2, pl.y+pl.h/2-6);
+      ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
+      const lbl = p.building==='shop'?L.shopName:(p.building==='house'?'House Lv '+(p.houseLevel||1):L.name);
+      ctx.strokeText(lbl, pl.x+pl.w/2, pl.y+pl.h-12);
+      ctx.fillStyle='#ffd97a'; ctx.fillText(lbl, pl.x+pl.w/2, pl.y+pl.h-12);
+    } else {
+      ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.6)';
+      ctx.strokeText('🌱 Land for sale', pl.x+pl.w/2, pl.y+pl.h/2);
+      ctx.fillStyle='#fff'; ctx.fillText('🌱 Land for sale', pl.x+pl.w/2, pl.y+pl.h/2);
+    }
+  });
+  const near = mapNearest();
+  if (near){
+    ctx.strokeStyle='#f5a623'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(near.it.x, near.it.y, 26+Math.sin(Date.now()/200)*4, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const NPC_LOOK = [
+    {role:'Farmer', accent:'#4c8a3f'},
+    {role:'Chef', accent:'#e07b39'},
+    {role:'Fisher', accent:'#2b8a8a'},
+    {role:'Builder', accent:'#f5c518'},
+    {role:'Shopkeeper', accent:'#2e7d32'},
+  ];
+  MAP_NPCS.forEach(function(n, i){
+    const nb = Math.sin(mapTime*2.2 + i*2)*1.5;
+    ctx.fillStyle='rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.ellipse(n.x, n.y+13, 11, 4, 0, 0, Math.PI*2); ctx.fill();
+    drawRobot(ctx, n.x, n.y, Object.assign({}, NPC_LOOK[i], {moving:!!n.moving, bob:n.bob||0, dir:n.dir||'down', blink:((mapTime+i*1.3)%4)<0.15}));
+    ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
+    ctx.strokeText(n.name, n.x, n.y-32+nb);
+    ctx.fillStyle='#fff'; ctx.fillText(n.name, n.x, n.y-32+nb);
+    if (Math.hypot(n.x-mapPlayer.x, n.y-mapPlayer.y) <= 95){ ctx.font='16px sans-serif'; ctx.fillText('💬', n.x+16, n.y-40+nb); }
+    ctx.font='26px sans-serif';
+  });
+  const bob = mapPlayer.moving ? Math.sin(mapPlayer.bob)*3 : Math.sin(mapTime*2)*1.5;
+  ctx.fillStyle='rgba(0,0,0,.28)';
+  ctx.beginPath(); ctx.ellipse(mapPlayer.x, mapPlayer.y+15, 13-Math.abs(bob)*0.8, 5, 0, 0, Math.PI*2); ctx.fill();
+  if (mapPlayer.moving){
+    for (let d=0;d<2;d++){
+      const ph = (((mapPlayer.bob/2 + d*0.5) % 1) + 1) % 1;
+      ctx.globalAlpha = (1-ph)*0.35;
+      ctx.fillStyle='#d8c9a8';
+      ctx.beginPath(); ctx.arc(mapPlayer.x + Math.sin(ph*5+d)*4, mapPlayer.y+13-ph*8, 2+ph*3, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  drawRobot(ctx, mapPlayer.x, mapPlayer.y, robotLook(S.player.role, S.player.charId, {moving:mapPlayer.moving, bob:mapPlayer.bob, dir:mapPlayer.dir, blink:(mapTime%4)<0.15}));
+  ctx.font='bold 12px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.7)';
+  ctx.strokeText(S.player.name, mapPlayer.x, mapPlayer.y-32+bob);
+  ctx.fillStyle='#ffc53d'; ctx.fillText(S.player.name, mapPlayer.x, mapPlayer.y-32+bob);
+  ctx.font='14px sans-serif'; ctx.fillStyle='#fff';
+  const arrow = {up:'▲',down:'▼',left:'◀',right:'▶'}[mapPlayer.dir];
+  ctx.fillText(arrow, mapPlayer.x, mapPlayer.y+24+bob);
+  // ---- dunia hidup: awan hanyut, burung, asap cerobong ----
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = '#ffffff';
+  const clouds = [[0,2.5,14],[1,6,22],[2,11,8],[3,17,26]];
+  for (const cl of clouds){
+    const cx = ((cl[0]*500 + mapTime*12) % (WORLD_W+400)) - 200;
+    const cy = cl[1]*TILE + Math.sin(mapTime*0.5+cl[0])*6;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 70, 20, 0, 0, Math.PI*2);
+    ctx.ellipse(cx+40, cy-10, 50, 16, 0, 0, Math.PI*2);
+    ctx.ellipse(cx-45, cy-6, 45, 14, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = '16px sans-serif';
+  for (let b=0;b<2;b++){
+    const bx = ((b*900 + mapTime*(30+b*12)) % (WORLD_W+300)) - 150;
+    const by = (4+b*7)*TILE + Math.sin(mapTime*2+b*2)*10;
+    ctx.fillText('🐦', bx, by);
+  }
+  for (const sm of [[17*TILE, 3*TILE],[17*TILE, 7*TILE],[17*TILE, 11*TILE],[4*TILE, 11*TILE]]){
+    for (let k=0;k<3;k++){
+      const ph = (mapTime*0.4 + k/3) % 1;
+      ctx.globalAlpha = (1-ph)*0.45;
+      ctx.fillStyle = '#c8c8c8';
+      ctx.beginPath();
+      ctx.arc(sm[0]+Math.sin(ph*6+k)*6, sm[1]-ph*55, 3+ph*6, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.restore();
+  if (isNight){
+    ctx.fillStyle='rgba(8,10,40,0.28)'; ctx.fillRect(0,0,cw,ch);
+  }
+  const hud = document.getElementById('map-hud');
+  if (hud) hud.textContent = '📅 Day '+mapGameDay()+' · 🕐 '+mapClock()+' · '+(near?('📍 '+near.it.zone+' — press E: '+near.it.label):'📍 '+mapZoneName());
+  const prompt = document.getElementById('map-prompt');
+  let lastWheelZoom = 0;
+  mapCanvas.addEventListener('wheel', e=>{
+    e.preventDefault();
+    const now = Date.now();
+    if (now - lastWheelZoom < 80) return; // throttle: one step per wheel notch, no jump
+    lastWheelZoom = now;
+    setZoom(mapZoom + (e.deltaY<0 ? 0.25 : -0.25));
+  }, {passive:false});
+  const zi = document.getElementById('zoom-in');
+  if (zi) zi.onclick = ()=>setZoom(mapZoom*1.25);
+  const zo = document.getElementById('zoom-out');
+  if (zo) zo.onclick = ()=>setZoom(mapZoom/1.25);
+  const btn = document.getElementById('btn-interact');
+  if (near){
+    if (prompt){ prompt.style.display='block'; prompt.textContent = 'Press E — '+near.it.label; }
+    if (btn){ btn.disabled=false; btn.textContent = near.it.label; }
+  } else {
+    if (prompt) prompt.style.display='none';
+    if (btn){ btn.disabled=true; btn.textContent='Walk up to a place to interact'; }
+  }
+  const zone = document.getElementById('map-zone');
+  if (zone) zone.textContent = '📍 '+(near?near.it.zone:mapZoneName())+' · Use WASD / arrows or the D-pad';
+}
+function mapZoneName(){
+  const x=mapPlayer.x/TILE, y=mapPlayer.y/TILE;
+  if (x>=28&&y>=1&&y<9) return 'Lake Shore';
+  if (x>=2&&x<9&&y>=2&&y<8) return 'Farm';
+  if (x>=27&&x<37&&y>=11&&y<17) return 'Park';
+  if (x>=15&&x<24&&y>=3&&y<14) return 'Market Square';
+  if (y>=19) return 'Residential';
+  if (y>=15&&y<17) return 'Main Street';
+  return 'City Center';
+}
+function mapResize(){
+  if (!mapCanvas) return;
+  const w = mapCanvas.clientWidth || 900, h = mapCanvas.clientHeight || 520;
+  if (mapCanvas.width!==w || mapCanvas.height!==h){ mapCanvas.width=w; mapCanvas.height=h; }
+}
+function mapLoop(ts){
+  requestAnimationFrame(mapLoop);
+  if (!S.player) return;
+  const panel = document.getElementById('panel-map');
+  if (panel && !panel.classList.contains('active')) return;
+  const dt = Math.min(0.05, (ts-mapLast)/1000 || 0.016);
+  mapLast = ts;
+  mapTime = ts/1000;
+  mapResize();
+  mapStep(dt);
+  mapDraw();
+}
+function mapInit(){
+  mapCanvas = document.getElementById('map-canvas');
+  if (!mapCanvas) return;
+  mapCtx = mapCanvas.getContext('2d');
+  const saved = S.mapPos;
+  if (saved && typeof saved.x==='number'){ mapPlayer.x=saved.x; mapPlayer.y=saved.y; }
+  window.addEventListener('keydown', e=>{
+    if (!S.player) return;
+    const t = e.target;
+    if (t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT')) return;
+    const panel = document.getElementById('panel-map');
+    if (!panel || !panel.classList.contains('active')) return;
+    const k = e.key.toLowerCase();
+    if (k==='arrowup'||k==='w'){ mapKeys.up=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='arrowdown'||k==='s'){ mapKeys.down=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='arrowleft'||k==='a'){ mapKeys.left=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='arrowright'||k==='d'){ mapKeys.right=true; mapTarget=null; e.preventDefault(); }
+    else if (k==='e'||k==='enter'){ mapInteract(); e.preventDefault(); }
+    else if (k==='+'||k==='='){ setZoom(mapZoom*1.25); e.preventDefault(); }
+    else if (k==='-'||k==='_'){ setZoom(mapZoom/1.25); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e=>{
+    const k = e.key.toLowerCase();
+    if (k==='arrowup'||k==='w') mapKeys.up=false;
+    else if (k==='arrowdown'||k==='s') mapKeys.down=false;
+    else if (k==='arrowleft'||k==='a') mapKeys.left=false;
+    else if (k==='arrowright'||k==='d') mapKeys.right=false;
+  });
+  mapCanvas.addEventListener('click', e=>{
+    const r = mapCanvas.getBoundingClientRect();
+    const wx = mapCam.x + (e.clientX-r.left)/mapZoom;
+    const wy = mapCam.y + (e.clientY-r.top)/mapZoom;
+    const npc = MAP_NPCS.find(n=>Math.hypot(n.x-wx, n.y-wy)<=34);
+    if (npc){ talkToNPC(npc); return; }
+    closeNpcDialog();
+    mapTarget = {x:wx, y:wy};
+  });
+  const btn = document.getElementById('btn-interact');
+  if (btn) btn.onclick = mapInteract;
+  const cb = document.getElementById('btn-collect-map');
+  if (cb) cb.onclick = collectAll;
+  document.querySelectorAll('#map-dpad button').forEach(function(b){
+    const dir = b.dataset.dir;
+    const on = function(e){ e.preventDefault(); mapKeys[dir]=true; mapTarget=null; };
+    const off = function(e){ e.preventDefault(); mapKeys[dir]=false; };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('pointercancel', off);
+  });
+  setInterval(function(){ if (S.player){ S.mapPos={x:Math.round(mapPlayer.x), y:Math.round(mapPlayer.y)}; save(); } }, 5000);
+  requestAnimationFrame(mapLoop);
+}
+
+/* ---------- init ---------- */
+function init(){
+  load();
+  renderChars();
+  $('#btn-register').onclick = register;
+  $('#reg-name').addEventListener('keydown', e=>{ if (e.key==='Enter') register(); });
+  $$('#tabs .tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  $('#btn-collect').onclick = collectAll;
+  mapInit();
+  $('#btn-reset').onclick = ()=>{ if (confirm('Reset the whole demo? Your city, RPO and REP will be erased.')){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } };
+  if (S.player){ showGame(); }
+  else { $('#screen-register').style.display = 'block'; }
+  // refresh cooldown timers + pending earnings every 30s
+  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFarm(); renderFacilities(); } }, 30000);
+}
+init();
+</script>
+</body>
+</html>
