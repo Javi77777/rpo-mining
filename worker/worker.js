@@ -23548,7 +23548,7 @@ var CRAFT_TIERS = [
   { amount: 25e3, days: 7 }
 ];
 var PETS = { cat: 200, dog: 300 };
-var MEALS = { meal: { price: 25, hunger: 40, name: "Meal" }, feast: { price: 60, hunger: 100, happy: 5, name: "Feast" } };
+var MEALS = { meal: { price: 25, hunger: 40, name: "Meal" }, feast: { price: 60, hunger: 100, name: "Feast" } };
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
@@ -23664,9 +23664,7 @@ function growingCropValue(acct) {
   return (acct.farm.crops || []).reduce((s, g) => s + (g.qty || 1) * cropCost(g.crop), 0);
 }
 function yieldMult(acct) {
-  let m = 1 + acct.happiness / 1e3;
-  if (acct.guild) m *= 1.05;
-  return m;
+  return 1;
 }
 function plotRate(p) {
   if (p.building === "house") {
@@ -24269,7 +24267,7 @@ var EVENTS = {
     acct.farm.workers = acct.farm.workers.filter((x) => x.id !== p.id);
     return { message: "\u{1F3E0} " + w.name + " was sent home (dirumahkan)." + (share > 0 ? " Final pay " + fmtRpo(M(share)) + " RPO settled." : " No pay was owed.") + " No more wages or meals." };
   },
-  // ---- in-game bank (deposit / withdraw between balance and deposit — NO interest, pending user decision) ----
+  // ---- in-game bank (deposit / withdraw between balance and deposit — NO interest, deleted by user order 1 Des) ----
   bankDeposit(acct, p, now) {
     const amt = Math.floor(Number(p.amount) || 0);
     need(Number.isInteger(amt) && amt > 0, "Deposit amount must be a positive whole number of RPO.");
@@ -24353,8 +24351,7 @@ Object.assign(EVENTS, {
     need(acct.pets.length < 1, "\u{1F43E} You already have a pet! Max 1 pet per player.");
     pay(acct, M(price), "Not enough RPO.");
     acct.pets.push(p.k);
-    acct.happiness = Math.min(100, acct.happiness + 5);
-    return { message: "You adopted a pet! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO)." };
+    return { message: "You adopted a pet! Pet Care pays 10 RPO a day (food costs 5 RPO)." };
   },
   buyFood(acct, p, now) {
     const m0 = MEALS[p.kind];
@@ -24374,7 +24371,6 @@ Object.assign(EVENTS, {
     } else {
       need(acct.feasts > 0, "No feasts in inventory.");
       acct.feasts--;
-      acct.happiness = Math.min(100, acct.happiness + 5);
     }
     acct.hunger = Math.min(100, (acct.hunger ?? 100) + m.hunger);
     if (acct.hunger > 0 && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
@@ -24391,39 +24387,22 @@ Object.assign(EVENTS, {
   visitPark(acct, p, now) {
     need(now - (acct.parkAt || 0) >= HOUR, "\u23F3 The park needs a rest. Come back in an hour.");
     acct.parkAt = now;
-    acct.happiness = Math.min(100, acct.happiness + 10);
-    acct.rep += 1;
-    return { message: "\u{1F333} Lovely walk in the park! +10 happiness, +1 REP." };
+    return { message: "\u{1F333} Lovely walk in the park!" };
   },
   visitFriend(acct, p, now) {
     need(FRIENDS.includes(p.id), "Unknown friend.");
-    const t = gameDate(now);
-    acct.visited[t] = acct.visited[t] || [];
-    need(!acct.visited[t].includes(p.id), "Already visited today.");
-    acct.visited[t].push(p.id);
-    acct.rep += 1;
-    return { message: "\u{1F3D8}\uFE0F Visited a friend\u2019s city! +1 REP." };
+    return { message: "\u{1F3D8}\uFE0F Visited a friend\u2019s city!" };
   },
   joinGuild(acct, p, now) {
     need(GUILDS.includes(p.id), "Unknown guild.");
-    const first = !acct.guildRepClaimed;
     acct.guild = p.id;
-    if (first) {
-      acct.rep += 10;
-      acct.guildRepClaimed = true;
-    }
-    return { message: "\u{1F6E1}\uFE0F Joined the guild!" + (first ? " +10 REP." : "") + " Members get +5% yield." };
+    return { message: "\u{1F6E1}\uFE0F Joined the guild!" };
   },
   createGuild(acct, p, now) {
     const name = String(p.name || "").trim();
     need(name.length > 0 && name.length <= 20, "Enter a guild name (max 20 characters).");
-    const first = !acct.guildRepClaimed;
     acct.guild = "custom:" + name;
-    if (first) {
-      acct.rep += 10;
-      acct.guildRepClaimed = true;
-    }
-    return { message: '\u{1F6E1}\uFE0F Guild "' + name + '" created!' + (first ? " +10 REP." : "") };
+    return { message: '\u{1F6E1}\uFE0F Guild "' + name + '" created!' };
   },
   leaveGuild(acct, p, now) {
     acct.guild = null;

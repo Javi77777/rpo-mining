@@ -409,8 +409,8 @@ const ACTIVITIES = {
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pet (1x a day). Food costs 5 RPO, pet pays 10 RPO. Max 1 pet per player.', cost:5, rpo:10, rep:1, cd:2*MIN, needsPet:true},
 };
 const PETS = {
-  cat:{name:'Cat', emoji:'🐱', price:200, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
-  dog:{name:'Dog', emoji:'🐶', price:300, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
+  cat:{name:'Cat', emoji:'🐱', price:200, desc:'Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
+  dog:{name:'Dog', emoji:'🐶', price:300, desc:'Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
 };
 const BOTS = [
   {name:'Sophia', rep:1200, rpo:45000, emoji:'👩‍🌾'},
@@ -434,7 +434,7 @@ const GUILDS = [
 ];
 const MEALS = {
   meal:{name:'Meal', emoji:'🍲', price:25, hunger:40, desc:'A warm meal. +40 hunger.'},
-  feast:{name:'Feast', emoji:'🍱', price:60, hunger:100, happy:5, desc:'A full feast. +100 hunger, +5 happiness.'},
+  feast:{name:'Feast', emoji:'🍱', price:60, hunger:100, desc:'A full feast. +100 hunger.'},
 };
 
 /* ---------- farm (single starter plot: cottage + barn + garden beds) ----------
@@ -962,9 +962,9 @@ function bankCardHtml(){
 
 /* ---------- economy helpers ---------- */
 function yieldMult(){
-  let m = 1 + (S.happiness/1000);           // happiness: up to +10%
-  if (S.guild) m *= 1.05;                    // guild: +5%
-  return m;
+  // Point 1 deleted by user order 1 Des: happiness (+10%) and guild (+5%)
+  // yield boosts are gone — every yield is paid at its designed rate.
+  return 1;
 }
 function plotRate(p){
   // House fix (user 1 Des): a house is built ON the plot next to the shop,
@@ -1079,10 +1079,9 @@ function renderVitals(){
   $('#vitals').innerHTML =
     '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/100</b></div>'+bar(S.hunger,'hunger')+'<div class="small mt">Eat or you get sick. Buy meals at the Restaurant.</div></div>' +
     '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/100'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health,'health')+'<div class="small mt">Health drops while starving. Hospital heals you.</div></div>' +
-    '<div class="vital"><div class="row"><span>😊 Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>'+bar(S.happiness,'happy')+'<div class="small mt">Happiness boosts all yields up to +10%. Visit the Park!</div></div>' +
-    '<div class="vital"><div class="row"><span>🎖️ Level '+lvl+'/20</span><b>'+fmt(S.rep)+' REP</b></div>'+bar(levelProgress(S.rep),'')+'<div class="small mt">Next level at '+fmt(repForLevel(Math.min(20,lvl+1)))+' REP. Levels unlock bigger land. Max Lv 20 = 950 REP.</div></div>';
+    '<div class="vital"><div class="row"><span>🎖️ Level '+lvl+'/20</span><b>'+fmt(S.rep)+' REP</b></div>'+bar(levelProgress(S.rep),'')+'<div class="small mt">Next level at '+fmt(repForLevel(Math.min(20,lvl+1)))+' REP. REP comes from land, farming, missions and rigs. Max Lv 20 = 950 REP.</div></div>';
   $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · Level '+lvl+' · '+
-    'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Yield boost: <b>×'+yieldMult().toFixed(2)+'</b> (happiness'+(S.guild?' + guild':'')+') · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
+    'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
 }
 
 /* ---------- render: city ---------- */
@@ -1129,7 +1128,7 @@ function renderCity(){
   $('#inventory').innerHTML =
     (inv.length ? inv.map(k=>'<span class="chip">'+MATS[k].emoji+' '+MATS[k].name+' <b>×'+S.inventory[k]+'</b></span> ').join('') : '<span class="small">No materials yet. Buy them in the Market.</span>') +
     '<div class="kv mt"><span>🍲 Meals</span><b>'+S.meals+' × Meal (+40 hunger)</b></div>' +
-    '<div class="kv"><span>🍱 Feasts</span><b>'+S.feasts+' × Feast (+100 hunger, +5 happiness)</b></div>' +
+    '<div class="kv"><span>🍱 Feasts</span><b>'+S.feasts+' × Feast (+100 hunger)</b></div>' +
     '<div class="kv"><span>🐾 Pets</span><b>'+(S.pets.length? S.pets.filter(p=>PETS[p]).map(p=>PETS[p].emoji+' '+PETS[p].name).join(', ') : 'None yet — visit the Pet Shop')+'</b></div>' +
     '<div class="kv"><span>🏦 Bank deposit</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
     '<div class="row-flex mt"><button class="btn btn-sm" onclick="eatMeal(\'meal\')" '+(S.meals<=0?'disabled':'')+'>🍲 Eat Meal</button><button class="btn btn-sm" onclick="eatMeal(\'feast\')" '+(S.feasts<=0?'disabled':'')+'>🍱 Eat Feast</button></div>';
@@ -1217,19 +1216,18 @@ function renderFacilities(){
   $('#facilities-grid').innerHTML = bankCardHtml() +
   // Restaurant
   '<div class="card"><h3>🍽️ Restaurant <span class="tag">Food</span></h3><p class="small">You must eat. If hunger hits 0 you get sick and need the hospital.</p>' +
-    '<div class="kv"><span>🍲 Meal — +40 hunger</span><b>25 RPO</b></div><div class="kv"><span>🍱 Feast — +100 hunger, +5 happiness</span><b>60 RPO</b></div>' +
+    '<div class="kv"><span>🍲 Meal — +40 hunger</span><b>25 RPO</b></div><div class="kv"><span>🍱 Feast — +100 hunger</span><b>60 RPO</b></div>' +
     '<div class="row-flex"><button class="btn btn-sm" onclick="buyFood(\'meal\')">Buy Meal</button><button class="btn btn-sm" onclick="buyFood(\'feast\')">Buy Feast</button></div></div>' +
   // Hospital
   '<div class="card"><h3>🏥 Hospital <span class="tag">Heal</span></h3><p class="small">Treat sickness. Healing costs 100 RPO and restores health to 100.</p>' +
     '<div class="kv"><span>Status</span><b>'+(S.sick?'🤒 SICK — heal now!':'✅ Healthy ('+Math.round(S.health)+'/100)')+'</b></div>' +
     '<button class="btn mt" onclick="heal()" '+(S.sick||S.health<100?'':'disabled')+'>Heal — 100 RPO</button></div>' +
   // Bank
-  '<div class="card"><h3>🏦 Bank <span class="tag">Save</span></h3><p class="small">Deposits earn 0.5% interest per day (collected with your earnings, max 7 days at a time).</p>' +
+  '<div class="card"><h3>🏦 Bank <span class="tag">Save</span></h3><p class="small">Deposits are safe storage — no interest, withdraw anytime.</p>' +
     '<div class="kv"><span>Deposited</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
     '<div class="row-flex"><button class="btn btn-sm" onclick="bankOp(\'dep\',500)">Deposit 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'wd\',500)">Withdraw 500</button></div></div>' +
   // Park
-  '<div class="card"><h3>🌳 Park <span class="tag">Recreation</span></h3><p class="small">Relax and recharge. +10 happiness, +1 REP. Happiness boosts all yields up to +10%.</p>' +
-    '<div class="kv"><span>Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>' +
+  '<div class="card"><h3>🌳 Park <span class="tag">Recreation</span></h3><p class="small">Relax and recharge. A quiet walk in the park — just a break, no reward.</p>' +
     '<button class="btn mt" onclick="visitPark()" '+(parkLeft<=0?'':'disabled')+'>'+(parkLeft<=0?'Visit the Park':'Come back in '+Math.ceil(parkLeft/60000)+' min')+'</button></div>' +
   // Pet shop
   '<div class="card"><h3>🐾 Pet Shop <span class="tag">Pets</span></h3><p class="small">Pets pay 10 RPO a day from Pet Care (food costs 5 RPO). Max 1 pet per player..</p>' +
@@ -1825,16 +1823,11 @@ function collectAll(){
   if (BANK.enabled) return bankEvent('collect', {});
   const pend = pendingEarnings();
   if (pend.rpo<=0 && pend.rep<=0){ toast('Nothing to collect yet. Earnings accrue in real time.', true); return; }
-  // bank interest: 0.5% per day on deposit
-  const days = Math.min(7, (Date.now()-(S.bank.lastInterest||Date.now()))/DAY);
-  let interest = 0;
-  if (S.bank.deposited>0 && days>0){ interest = Math.floor(S.bank.deposited*0.005*days); S.bank.deposited += interest; }
-  S.bank.lastInterest = Date.now();
   for (const p of S.land) p.lastCollect = Date.now();
   S.rpo += pend.rpo; S.rep += pend.rep;
   S.missions.collect = true;
   save(); render();
-  toast('💰 Collected '+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+(interest?' + '+fmt(interest)+' RPO bank interest':'')+'!');
+  toast('💰 Collected '+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+'!');
 }
 function buyLand(tier){
   if (BANK.enabled) return bankEvent('buyLand', {tier});
@@ -1907,7 +1900,6 @@ function eatMeal(kind){
   const m = MEALS[kind];
   if (kind==='meal') S.meals--; else S.feasts--;
   S.hunger = Math.min(100, S.hunger + m.hunger);
-  if (m.happy) S.happiness = Math.min(100, S.happiness + m.happy);
   if (S.hunger > 0 && S.health < 100) S.health = Math.min(100, S.health + 5);
   if (S.health > 50) S.sick = false;
   save(); render();
@@ -2032,8 +2024,8 @@ function bankOp(op, amt){
   if (BANK.enabled) return bankEvent(op === 'dep' ? 'bankDeposit' : 'bankWithdraw', {amount: amt});
   if (op==='dep'){
     if (S.rpo < amt){ toast('Not enough RPO.', true); return; }
-    S.rpo -= amt; S.bank.deposited += amt; S.bank.lastInterest = Date.now();
-    toast('🏦 Deposited '+fmt(amt)+' RPO. Earns 0.5% interest per day.');
+    S.rpo -= amt; S.bank.deposited += amt;
+    toast('🏦 Deposited '+fmt(amt)+' RPO.');
   } else if (op==='wd'){
     if (S.bank.deposited < amt){ toast('Not enough deposited.', true); return; }
     S.bank.deposited -= amt; S.rpo += amt;
@@ -2045,9 +2037,8 @@ function visitPark(){
   if (BANK.enabled) return bankEvent('visitPark', {});
   if (Date.now()-S.parkAt < HOUR){ toast('⏳ The park needs a rest. Come back in an hour.', true); return; }
   S.parkAt = Date.now();
-  S.happiness = Math.min(100, S.happiness+10); S.rep += 1;
   save(); render();
-  toast('🌳 Lovely walk in the park! +10 happiness, +1 REP.');
+  toast('🌳 Lovely walk in the park!');
 }
 function buyPet(k){
   if (BANK.enabled) return bankEvent('buyPet', {k});
@@ -2058,9 +2049,8 @@ function buyPet(k){
   if (S.pets.length >= 1){ toast('🐾 You already have a pet! Max 1 pet per player.', true); return; }
   if (S.rpo < p.price){ toast('Not enough RPO.', true); return; }
   S.rpo -= p.price; S.pets.push(k);
-  S.happiness = Math.min(100, S.happiness+5);
   save(); render();
-  toast(p.emoji+' You adopted a '+p.name+'! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO).');
+  toast(p.emoji+' You adopted a '+p.name+'! Pet Care pays 10 RPO a day (food costs 5 RPO).');
 }
 function claimMission(id){
   if (BANK.enabled) return bankEvent('claimMission', {id});
@@ -2075,34 +2065,24 @@ function claimMission(id){
 function joinGuild(id){
   if (BANK.enabled) return bankEvent('joinGuild', {id});
   const g = GUILDS.find(x=>x.id===id); if (!g) return;
-  // guild REP is a one-time welcome bonus — never repeatable (join/leave spam fix)
-  const first = !S.guildRepClaimed;
   S.guild = id;
-  if (first){ S.rep += 10; S.guildRepClaimed = true; }
   save(); render();
-  toast('🛡️ Joined '+g.name+'!'+(first?' +10 REP.':'')+' Members get +5% yield.');
+  toast('🛡️ Joined '+g.name+'!');
 }
 function leaveGuild(){ if (BANK.enabled) return bankEvent('leaveGuild', {}); S.guild = null; save(); render(); toast('Left the guild.'); }
 function createGuild(){
   const name = ($('#guild-name')||{}).value;
   if (!name || !name.trim()){ toast('Enter a guild name first.', true); return; }
   if (BANK.enabled) return bankEvent('createGuild', {name: name.trim()});
-  const first = !S.guildRepClaimed;
   S.guild = 'custom:'+name.trim();
-  if (first){ S.rep += 10; S.guildRepClaimed = true; }
   save(); render();
-  toast('🛡️ Guild "'+name.trim()+'" created!'+(first?' +10 REP.':'')+' Members get +5% yield.');
+  toast('🛡️ Guild "'+name.trim()+'" created!');
 }
 function visitFriend(id){
   if (BANK.enabled) return bankEvent('visitFriend', {id});
-  const t = todayStr();
-  S.visited[t] = S.visited[t] || [];
-  if (S.visited[t].includes(id)) return;
-  S.visited[t].push(id);
-  S.rep += 1;
+  const f = FRIENDS.find(x=>x.id===id); if (!f) return;
   save(); render();
-  const f = FRIENDS.find(x=>x.id===id);
-  toast('🏘️ Visited '+f.name+'’s city! +1 REP.');
+  toast('🏘️ Visited '+f.name+'’s city!');
 }
 
 
@@ -2216,7 +2196,7 @@ function mapInteractables(){
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
-    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Deposits earn 0.5% interest per day.'); }},
+    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Your deposits are safe here.'); }},
     {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
     {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},

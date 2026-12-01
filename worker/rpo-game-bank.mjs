@@ -30,9 +30,9 @@
 // GAME DAY: Asia/Jakarta (WIB) — caps and missions reset at midnight
 // WIB, matching the player base and the site's other daily schedules.
 //
-// BANK INTEREST: NOT implemented here. The in-game bank's 0.5%/day
-// interest is still an open user decision (1 Des); the server moves
-// deposits/withdrawals with no interest until the user decides.
+// BANK INTEREST: DELETED by user order 1 Des (leak-list point 3). The
+// in-game bank pays NO interest — deposits are safe storage only. The
+// local (offline) game's 0.5%/day interest was removed the same day.
 //
 // SCOPE (phase 1): game.html only. Earn on index.html (check-in / quiz /
 // quests) is NOT wired yet — but the event table is generic (type +
@@ -115,7 +115,7 @@ const CRAFT_TIERS = [
   { amount: 5000, days: 5 }, { amount: 25000, days: 7 },
 ];
 const PETS = { cat: 200, dog: 300 };
-const MEALS = { meal: { price: 25, hunger: 40, name: 'Meal' }, feast: { price: 60, hunger: 100, happy: 5, name: 'Feast' } };
+const MEALS = { meal: { price: 25, hunger: 40, name: 'Meal' }, feast: { price: 60, hunger: 100, name: 'Feast' } };
 const FRIENDS = ['fr1', 'fr2', 'fr3'];
 const GUILDS = ['g1', 'g2', 'g3'];
 const ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
@@ -206,9 +206,9 @@ function growingCropValue(acct) {
   return (acct.farm.crops || []).reduce((s, g) => s + (g.qty || 1) * cropCost(g.crop), 0);
 }
 function yieldMult(acct) {
-  let m = 1 + (acct.happiness / 1000);
-  if (acct.guild) m *= 1.05;
-  return m;
+  // Point 1 deleted by user order 1 Des: happiness (+10%) and guild (+5%)
+  // yield boosts are gone — every yield is paid at its designed rate.
+  return 1;
 }
 function plotRate(p) {
   // House fix (user 1 Des): a house is built ON the plot next to the shop,
@@ -760,7 +760,7 @@ const EVENTS = {
     return { message: '🏠 ' + w.name + ' was sent home (dirumahkan).' + (share > 0 ? ' Final pay ' + fmtRpo(M(share)) + ' RPO settled.' : ' No pay was owed.') + ' No more wages or meals.' };
   },
 
-  // ---- in-game bank (deposit / withdraw between balance and deposit — NO interest, pending user decision) ----
+  // ---- in-game bank (deposit / withdraw between balance and deposit — NO interest, deleted by user order 1 Des) ----
   bankDeposit(acct, p, now) {
     const amt = Math.floor(Number(p.amount) || 0);
     need(Number.isInteger(amt) && amt > 0, 'Deposit amount must be a positive whole number of RPO.');
@@ -848,8 +848,7 @@ Object.assign(EVENTS, {
     need(acct.pets.length < 1, '🐾 You already have a pet! Max 1 pet per player.');
     pay(acct, M(price), 'Not enough RPO.');
     acct.pets.push(p.k);
-    acct.happiness = Math.min(100, acct.happiness + 5);
-    return { message: 'You adopted a pet! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO).' };
+    return { message: 'You adopted a pet! Pet Care pays 10 RPO a day (food costs 5 RPO).' };
   },
   buyFood(acct, p, now) {
     const m0 = MEALS[p.kind];
@@ -869,7 +868,6 @@ Object.assign(EVENTS, {
     } else {
       need(acct.feasts > 0, 'No feasts in inventory.');
       acct.feasts--;
-      acct.happiness = Math.min(100, acct.happiness + 5);
     }
     // Mirror game.html eatMeal: hunger +40 (meal) / +100 (feast), eating while
     // hurt restores +5 health, and health above 50 clears sickness.
@@ -885,35 +883,30 @@ Object.assign(EVENTS, {
     return { message: '🏥 Healed! Health back to 100. Remember to eat regularly.' };
   },
   visitPark(acct, p, now) {
+    // Point 1 deleted by user order 1 Des: the park no longer pays REP or
+    // happiness — it is a free cosmetic visit only.
     need(now - (acct.parkAt || 0) >= HOUR, '⏳ The park needs a rest. Come back in an hour.');
     acct.parkAt = now;
-    acct.happiness = Math.min(100, acct.happiness + 10);
-    acct.rep += 1;
-    return { message: '🌳 Lovely walk in the park! +10 happiness, +1 REP.' };
+    return { message: '🌳 Lovely walk in the park!' };
   },
   visitFriend(acct, p, now) {
+    // Point 1 deleted by user order 1 Des: visiting a friend no longer pays
+    // REP and no longer writes the visited map (it never got cleaned).
     need(FRIENDS.includes(p.id), 'Unknown friend.');
-    const t = gameDate(now);
-    acct.visited[t] = acct.visited[t] || [];
-    need(!acct.visited[t].includes(p.id), 'Already visited today.');
-    acct.visited[t].push(p.id);
-    acct.rep += 1;
-    return { message: '🏘️ Visited a friend’s city! +1 REP.' };
+    return { message: '🏘️ Visited a friend’s city!' };
   },
   joinGuild(acct, p, now) {
+    // Point 1 deleted by user order 1 Des: joining a guild no longer pays
+    // REP and gives no yield boost — the guild is social only.
     need(GUILDS.includes(p.id), 'Unknown guild.');
-    const first = !acct.guildRepClaimed;
     acct.guild = p.id;
-    if (first) { acct.rep += 10; acct.guildRepClaimed = true; }
-    return { message: '🛡️ Joined the guild!' + (first ? ' +10 REP.' : '') + ' Members get +5% yield.' };
+    return { message: '🛡️ Joined the guild!' };
   },
   createGuild(acct, p, now) {
     const name = String(p.name || '').trim();
     need(name.length > 0 && name.length <= 20, 'Enter a guild name (max 20 characters).');
-    const first = !acct.guildRepClaimed;
     acct.guild = 'custom:' + name;
-    if (first) { acct.rep += 10; acct.guildRepClaimed = true; }
-    return { message: '🛡️ Guild "' + name + '" created!' + (first ? ' +10 REP.' : '') };
+    return { message: '🛡️ Guild "' + name + '" created!' };
   },
   leaveGuild(acct, p, now) {
     acct.guild = null;
