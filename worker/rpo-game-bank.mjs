@@ -150,6 +150,7 @@ async function loadStock(kv) {
 }
 async function saveStock(kv, stock) { await kv.put('stock', JSON.stringify(stock)); }
 const FARM_BEDS_PER_PLOT = 5;
+const FARM_PLOT_PRICE = 1000, FARM_PLOT_SELLBACK = 950; // sell-back 95% (user 1 Des 23:01)
 const LIVESTOCK_VALUE_CAP_PER_PLOT = 33000, CROP_VALUE_CAP_PER_PLOT = 33000;
 const ANIMAL_TREAT = 50, ANIMAL_SICK_AFTER = 7 * DAY, ANIMAL_DIE_AFTER = 7 * DAY;
 const ANIMAL_FEED_SICK_AFTER = 3 * DAY, ANIMAL_FEED_DIE_AFTER = 7 * DAY;
@@ -633,7 +634,7 @@ const EVENTS = {
     acct.farm.robots = (acct.farm.robots || []).filter((r) => r.plot !== idx);
     acct.balance += M(FARM_PLOT_SELLBACK);
     ensureFarmShape(acct);
-    return { message: '🌾 Plot sold back to the house for ' + fmtRpo(M(FARM_PLOT_SELLBACK)) + ' RPO (90%).' };
+    return { message: '🌾 Plot sold back to the house for ' + fmtRpo(M(FARM_PLOT_SELLBACK)) + ' RPO (95%).' };
   },
   buildFarm(acct, p, now) {
     const b = FARM_BUILD[p.kind];
@@ -855,7 +856,7 @@ const EVENTS = {
     const paid = Math.floor(total * (1 - BANK_WITHDRAW_CUT));
     acct.bank.deposited = 0; acct.bank.depositedAt = 0;
     acct.balance += paid;
-    return { message: '🏦 Unlocked! Principal ' + fmtRpo(principal) + ' + interest ' + fmtRpo(M(interest)) + ' = ' + fmtRpo(total) + ' RPO, minus 5% cut → +' + fmtRpo(paid) + ' RPO back to your balance.' };
+    return { message: '🏦 Unlocked! Principal ' + fmtRpo(principal) + ' + interest ' + fmtRpo(interest) + ' = ' + fmtRpo(total) + ' RPO, minus 5% cut → +' + fmtRpo(paid) + ' RPO back to your balance.' };
   },
 
 };

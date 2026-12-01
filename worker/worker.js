@@ -23544,6 +23544,8 @@ async function saveStock(kv, stock) {
   await kv.put("stock", JSON.stringify(stock));
 }
 var FARM_BEDS_PER_PLOT = 5;
+var FARM_PLOT_PRICE = 1e3;
+var FARM_PLOT_SELLBACK = 950;
 var LIVESTOCK_VALUE_CAP_PER_PLOT = 33e3;
 var CROP_VALUE_CAP_PER_PLOT = 33e3;
 var ANIMAL_TREAT = 50;
@@ -24078,7 +24080,7 @@ var EVENTS = {
     acct.farm.robots = (acct.farm.robots || []).filter((r) => r.plot !== idx);
     acct.balance += M(FARM_PLOT_SELLBACK);
     ensureFarmShape(acct);
-    return { message: "\u{1F33E} Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (90%)." };
+    return { message: "\u{1F33E} Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (95%)." };
   },
   buildFarm(acct, p, now) {
     const b2 = FARM_BUILD[p.kind];
@@ -24303,7 +24305,7 @@ var EVENTS = {
     acct.bank.deposited = 0;
     acct.bank.depositedAt = 0;
     acct.balance += paid;
-    return { message: "\u{1F3E6} Unlocked! Principal " + fmtRpo(principal) + " + interest " + fmtRpo(M(interest)) + " = " + fmtRpo(total) + " RPO, minus 5% cut \u2192 +" + fmtRpo(paid) + " RPO back to your balance." };
+    return { message: "\u{1F3E6} Unlocked! Principal " + fmtRpo(principal) + " + interest " + fmtRpo(interest) + " = " + fmtRpo(total) + " RPO, minus 5% cut \u2192 +" + fmtRpo(paid) + " RPO back to your balance." };
   }
 };
 Object.assign(EVENTS, {
