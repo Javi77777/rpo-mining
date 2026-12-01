@@ -407,7 +407,7 @@ const ACTIVITIES = {
   farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market.', cost:10, rpo:25, rep:2, cd:2*MIN},
   cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant.', cost:15, rpo:35, rep:2, cd:2*MIN},
   fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 5 RPO = 3 casts, 10 RPO = 3 casts (better odds), 15 RPO = 3 casts (best odds). First cast of the day free. Weight: 500g 2 RPO, 1kg 5 RPO, 3kg 15 RPO, 7kg 25 RPO.', cost:0, rpo:2, rep:1, cd:1*MIN},
-  mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for stone, iron and copper at the quarry. Materials feed your farm builds. Pickaxe is rented: 5 RPO per dig. Max 5 digs a day.', cost:0, rpo:5, rep:1, cd:5*MIN},
+  mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for stone, iron and copper at the quarry. Materials feed your farm builds. Pickaxe is rented: 5 RPO per dig. Max 2 digs a day.', cost:0, rpo:0, rep:1, cd:5*MIN},
   trading: {name:'Trading', emoji:'🤝', desc:'Buy goods low, sell high at the market.', cost:100, rpo:130, rep:2, cd:5*MIN},
   delivery:{name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city.', cost:0, rpo:40, rep:2, cd:3*MIN},
   crafting:{name:'Crafting', emoji:'🔨', desc:'Craft furniture and tools from materials.', cost:50, rpo:80, rep:3, cd:5*MIN},
@@ -890,7 +890,7 @@ function renderActivities(){
     if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO +1 REP (weight gacha — odds by bait tier)';
     if (k==='mining'){
       const minedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.mining||0) : 0;
-      reward = '+5 RPO +1 REP · + 1-2 stone, 0-1 iron (rare: copper, marble) · '+minedToday+'/5 digs today';
+      reward = '+1 REP · + 1 stone, 25% iron, 10% copper, 1% marble · '+minedToday+'/2 digs today';
     }
     if (k==='petcare' && S.pets.length) reward = '+'+(a.rpo+5)+' RPO +'+a.rep+' REP (pet bonus)';
     if (k==='farming') reward += ' · counts toward Harvest Festival';
@@ -1448,8 +1448,8 @@ function doActivity(k){
   if (k==='mining'){
     const t = todayStr();
     if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
-    // safety cap: max 5 digs/day — otherwise mined materials flood the Market and we go bankrupt
-    if ((S.actDaily.mining||0) >= 5){ toast('⛏️ Daily mining limit reached (5 digs). Come back tomorrow!', true); return; }
+    // safety cap: max 2 digs/day — otherwise mined materials flood the Market and we go bankrupt
+    if ((S.actDaily.mining||0) >= 2){ toast('⛏️ Daily mining limit reached (2 digs). Come back tomorrow!', true); return; }
     payCost = MINE_PAY;
   }
   const last = S.act[k]||0;
@@ -1475,15 +1475,16 @@ function doActivity(k){
     extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO, +'+rep+' REP.';
   }
   if (k==='mining'){
-    // yield materials: 1-2 stone, 0-1 iron, 25% chance of 1 copper, 2% chance of 1 marble
-    // tuned so mining supplements the Market (a barn's materials take ~5 runs), not replaces it
-    const haul = {stone: 1+Math.floor(Math.random()*2)};
-    haul.iron = Math.floor(Math.random()*2);
-    haul.copper = Math.random() < 0.25 ? 1 : 0;
-    if (Math.random() < 0.02) haul.marble = 1;
+    // yield materials (REDUCED — mining must not flood the Market):
+    // 1 stone, 25% chance of 1 iron, 10% chance of 1 copper, 1% chance of 1 marble
+    // EV ~232 RPO worth per dig; capped at 2 digs/day = ~465 RPO/day max
+    const haul = {stone: 1};
+    haul.iron = Math.random() < 0.25 ? 1 : 0;
+    haul.copper = Math.random() < 0.10 ? 1 : 0;
+    if (Math.random() < 0.01) haul.marble = 1;
     for (const m in haul) if (haul[m]>0) S.inventory[m] = (S.inventory[m]||0)+haul[m];
     const parts = Object.keys(haul).filter(m=>haul[m]>0).map(m=>haul[m]+' '+MATS[m].name);
-    extra = 'Mined: '+parts.join(', ')+'! +'+fmt(rpo)+' RPO, +'+rep+' REP.';
+    extra = 'Mined: '+parts.join(', ')+'! +'+rep+' REP.';
   }
   S.rpo = S.rpo - payCost + rpo; S.rep += rep;
   S.act[k] = Date.now();
