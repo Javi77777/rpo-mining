@@ -110,10 +110,6 @@ const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
 const FISH_PASS = { price: 15, casts: 3, odds: [{ w: '500g', p: 0.50, rpo: 2 }, { w: '1kg', p: 0.40, rpo: 5 }, { w: '3kg', p: 0.07, rpo: 15 }, { w: '7kg', p: 0.03, rpo: 25 }] };
 const MINE_PAY = 10;
-const CRAFT_TIERS = [
-  { amount: 100, days: 3 }, { amount: 500, days: 3 }, { amount: 1000, days: 4 },
-  { amount: 5000, days: 5 }, { amount: 25000, days: 7 },
-];
 const PETS = { cat: 200, dog: 300 };
 const MEALS = { meal: { price: 25, hunger: 40, name: 'Meal' }, feast: { price: 60, hunger: 100, name: 'Feast' } };
 const FRIENDS = ['fr1', 'fr2', 'fr3'];
@@ -167,7 +163,7 @@ function freshAccount(wallet) {
     guild: null, guildRepClaimed: false, visited: {}, parkAt: 0,
     day: freshDay(today),
     missions: { date: today, collect: false, buyMat: false, claimed: {} },
-    act: {}, tradeOrder: null, deliveryJob: null, craftOrder: null,
+    act: {}, tradeOrder: null, deliveryJob: null,
     farm: freshFarm(), streak: 0, lastLogin: null,
   };
 }
@@ -411,7 +407,7 @@ function snapshot(acct) {
     pets: acct.pets, skills: acct.skills, guild: acct.guild, guildRepClaimed: acct.guildRepClaimed,
     visited: acct.visited || {}, parkAt: acct.parkAt || 0,
     day: acct.day, missions: acct.missions, act: acct.act,
-    tradeOrder: acct.tradeOrder, deliveryJob: acct.deliveryJob, craftOrder: acct.craftOrder,
+    tradeOrder: acct.tradeOrder, deliveryJob: acct.deliveryJob,
     farm: acct.farm, streak: acct.streak, lastLogin: acct.lastLogin,
     migrated: acct.migrated || null,
   };
@@ -807,23 +803,6 @@ Object.assign(EVENTS, {
       return { message: '🐾 Pet Care done! +10 RPO, +1 REP (cost 5 RPO).' };
     }
     throw new Error('Unknown activity.');
-  },
-  craftStart(acct, p, now) {
-    need(!acct.craftOrder, '🔨 A craft is already in progress. Collect it when it is done.');
-    const tier = CRAFT_TIERS.find((x) => x.amount === Number(p.amount));
-    need(tier, '🔨 Pick a craft size first.');
-    pay(acct, M(tier.amount), 'Not enough RPO. This craft needs ' + fmtRpo(M(tier.amount)) + ' RPO of materials.');
-    acct.craftOrder = { amount: tier.amount, payout: Math.round(tier.amount * 1.1), readyAt: now + tier.days * DAY };
-    return { message: '🔨 Crafting started — ' + fmtRpo(M(tier.amount)) + ' RPO of materials, done in ' + tier.days + ' days, sells back for ' + fmtRpo(M(Math.round(tier.amount * 1.1))) + ' RPO (+10%).' };
-  },
-  craftCollect(acct, p, now) {
-    const o = acct.craftOrder;
-    need(o, 'No craft in progress.');
-    need(now >= o.readyAt, '🔨 Still crafting.');
-    acct.balance += M(o.payout);
-    acct.rep += 3;
-    acct.craftOrder = null;
-    return { message: '🔨 Craft sold! +' + fmtRpo(M(o.payout)) + ' RPO, +3 REP.' };
   },
 
   // ---- daily missions (2 only, FINAL user 1 Des): collect 3+1, buyMat 2+1 flat ----

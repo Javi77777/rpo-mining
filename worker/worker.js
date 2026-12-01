@@ -23540,13 +23540,6 @@ var WORKER_PAY = 10;
 var WORKER_HEAL = 100;
 var FISH_PASS = { price: 15, casts: 3, odds: [{ w: "500g", p: 0.5, rpo: 2 }, { w: "1kg", p: 0.4, rpo: 5 }, { w: "3kg", p: 0.07, rpo: 15 }, { w: "7kg", p: 0.03, rpo: 25 }] };
 var MINE_PAY = 10;
-var CRAFT_TIERS = [
-  { amount: 100, days: 3 },
-  { amount: 500, days: 3 },
-  { amount: 1e3, days: 4 },
-  { amount: 5e3, days: 5 },
-  { amount: 25e3, days: 7 }
-];
 var PETS = { cat: 200, dog: 300 };
 var MEALS = { meal: { price: 25, hunger: 40, name: "Meal" }, feast: { price: 60, hunger: 100, name: "Feast" } };
 var FRIENDS = ["fr1", "fr2", "fr3"];
@@ -23617,7 +23610,6 @@ function freshAccount(wallet) {
     act: {},
     tradeOrder: null,
     deliveryJob: null,
-    craftOrder: null,
     farm: freshFarm(),
     streak: 0,
     lastLogin: null
@@ -23912,7 +23904,6 @@ function snapshot(acct) {
     act: acct.act,
     tradeOrder: acct.tradeOrder,
     deliveryJob: acct.deliveryJob,
-    craftOrder: acct.craftOrder,
     farm: acct.farm,
     streak: acct.streak,
     lastLogin: acct.lastLogin,
@@ -24312,23 +24303,6 @@ Object.assign(EVENTS, {
       return { message: "\u{1F43E} Pet Care done! +10 RPO, +1 REP (cost 5 RPO)." };
     }
     throw new Error("Unknown activity.");
-  },
-  craftStart(acct, p, now) {
-    need(!acct.craftOrder, "\u{1F528} A craft is already in progress. Collect it when it is done.");
-    const tier = CRAFT_TIERS.find((x) => x.amount === Number(p.amount));
-    need(tier, "\u{1F528} Pick a craft size first.");
-    pay(acct, M(tier.amount), "Not enough RPO. This craft needs " + fmtRpo(M(tier.amount)) + " RPO of materials.");
-    acct.craftOrder = { amount: tier.amount, payout: Math.round(tier.amount * 1.1), readyAt: now + tier.days * DAY };
-    return { message: "\u{1F528} Crafting started \u2014 " + fmtRpo(M(tier.amount)) + " RPO of materials, done in " + tier.days + " days, sells back for " + fmtRpo(M(Math.round(tier.amount * 1.1))) + " RPO (+10%)." };
-  },
-  craftCollect(acct, p, now) {
-    const o = acct.craftOrder;
-    need(o, "No craft in progress.");
-    need(now >= o.readyAt, "\u{1F528} Still crafting.");
-    acct.balance += M(o.payout);
-    acct.rep += 3;
-    acct.craftOrder = null;
-    return { message: "\u{1F528} Craft sold! +" + fmtRpo(M(o.payout)) + " RPO, +3 REP." };
   },
   // ---- daily missions (2 only, FINAL user 1 Des): collect 3+1, buyMat 2+1 flat ----
   claimMission(acct, p, now) {
