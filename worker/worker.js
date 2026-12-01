@@ -23540,13 +23540,6 @@ var WORKER_PAY = 10;
 var WORKER_HEAL = 100;
 var FISH_PASS = { price: 15, casts: 3, odds: [{ w: "500g", p: 0.5, rpo: 2 }, { w: "1kg", p: 0.4, rpo: 5 }, { w: "3kg", p: 0.07, rpo: 15 }, { w: "7kg", p: 0.03, rpo: 25 }] };
 var MINE_PAY = 10;
-var TRADE_WAIT = 4 * HOUR;
-var TRADE_COST = 100;
-var TRADE_PAY = 120;
-var TRADE_MAX_DAY = 2;
-var DELIVERY_WAIT = 30 * MIN;
-var DELIVERY_PAY = 20;
-var DELIVERY_MAX_DAY = 10;
 var CRAFT_TIERS = [
   { amount: 100, days: 3 },
   { amount: 500, days: 3 },
@@ -23563,7 +23556,7 @@ var DEMO_LISTINGS = {
 };
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
-var ACT_CD = { cooking: 2 * MIN, fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
+var ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, x-admin-key" } });
 }
@@ -23588,9 +23581,6 @@ function verifySig(message, signature, expected) {
 }
 function gameDate(ts = Date.now()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ts));
-}
-function gameHour(ts = Date.now()) {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", hour12: false }).format(new Date(ts)));
 }
 function freshDay(date) {
   return { date, fishing: 0, mining: 0, farming: 0, cooking: 0, cookingSlots: [], petcare: 0, fishPasses: 0, trading: 0, delivery: 0, fishCasts: 0 };
@@ -24250,19 +24240,6 @@ Object.assign(EVENTS, {
     need(now - last >= cd, "\u23F3 Wait a little before doing this again.");
     if (k === "fishing") return activityFishing(acct, now);
     if (k === "mining") return activityMining(acct, now);
-    if (k === "cooking") {
-      need((acct.day.cooking || 0) < 12, "\u{1F373} Daily cooking limit reached (12 clicks). Come back tomorrow!");
-      const slot = Math.floor(gameHour(now) / 2);
-      const used = acct.day.cookingSlots || [];
-      need(!used.includes(slot), "\u{1F373} Already cooked in this 2-hour window. Next window opens at " + String((slot + 1) * 2 % 24).padStart(2, "0") + ":00.");
-      pay(acct, M(15), "Not enough RPO.");
-      acct.balance += M(35);
-      acct.rep += 2;
-      acct.act[k] = now;
-      acct.day.cooking = (acct.day.cooking || 0) + 1;
-      (acct.day.cookingSlots = acct.day.cookingSlots || []).push(slot);
-      return { message: "\u{1F373} Cooking done! +35 RPO, +2 REP (cost 15 RPO)." };
-    }
     if (k === "petcare") {
       need((acct.day.petcare || 0) < 1, "\u{1F43E} Pet already cared for today. Come back tomorrow!");
       need(acct.pets.length > 0, "\u{1F43E} Buy a pet at the Pet Shop first.");
@@ -24274,39 +24251,6 @@ Object.assign(EVENTS, {
       return { message: "\u{1F43E} Pet Care done! +10 RPO, +1 REP (cost 5 RPO)." };
     }
     throw new Error("Unknown activity.");
-  },
-  tradeStart(acct, p, now) {
-    need(!acct.tradeOrder, "\u{1F91D} A trade is already in transit. Collect it when it arrives.");
-    need((acct.day.trading || 0) < TRADE_MAX_DAY, "\u{1F91D} Max " + TRADE_MAX_DAY + " trades a day. Come back tomorrow!");
-    pay(acct, M(TRADE_COST), "Not enough RPO. A trade costs " + TRADE_COST + " RPO.");
-    acct.tradeOrder = { amount: TRADE_COST, payout: TRADE_PAY, readyAt: now + TRADE_WAIT };
-    acct.day.trading = (acct.day.trading || 0) + 1;
-    return { message: "\u{1F91D} Bought goods from the Market for " + TRADE_COST + " RPO. Shipment arrives in 4 hours \u2014 sell back for " + TRADE_PAY + " RPO." };
-  },
-  tradeCollect(acct, p, now) {
-    const o = acct.tradeOrder;
-    need(o, "No trade in transit.");
-    need(now >= o.readyAt, "\u{1F91D} Shipment still in transit.");
-    acct.balance += M(o.payout);
-    acct.rep += 2;
-    acct.tradeOrder = null;
-    return { message: "\u{1F91D} Shipment sold! +" + fmtRpo(M(o.payout)) + " RPO, +2 REP." };
-  },
-  deliveryStart(acct, p, now) {
-    need(!acct.deliveryJob, "\u{1F69A} You are already on a delivery. Finish it first.");
-    need((acct.day.delivery || 0) < DELIVERY_MAX_DAY, "\u{1F69A} Max " + DELIVERY_MAX_DAY + " deliveries a day. Come back tomorrow!");
-    acct.deliveryJob = { readyAt: now + DELIVERY_WAIT };
-    acct.day.delivery = (acct.day.delivery || 0) + 1;
-    return { message: "\u{1F69A} Delivery started \u2014 back in 30 minutes for " + DELIVERY_PAY + " RPO." };
-  },
-  deliveryCollect(acct, p, now) {
-    const o = acct.deliveryJob;
-    need(o, "No delivery in progress.");
-    need(now >= o.readyAt, "\u{1F69A} Still delivering.");
-    acct.balance += M(DELIVERY_PAY);
-    acct.rep += 2;
-    acct.deliveryJob = null;
-    return { message: "\u{1F69A} Delivery done! +" + DELIVERY_PAY + " RPO, +2 REP." };
   },
   craftStart(acct, p, now) {
     need(!acct.craftOrder, "\u{1F528} A craft is already in progress. Collect it when it is done.");

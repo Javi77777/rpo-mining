@@ -407,11 +407,8 @@ const CHARS = [
   {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
-  cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant. Max 12 clicks a day — one every 2 hours, miss a window and it is gone.', cost:15, rpo:35, rep:2, cd:2*MIN},
   fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%).', cost:0, rpo:2, rep:1, cd:1*MIN},
   mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for ore at the quarry. Pickaxe is rented: 10 RPO per dig. Ore gacha pays 5 / 10 / 15 / 25 RPO (max 25). Max 3 digs a day.', cost:0, rpo:9, rep:1, cd:5*MIN},
-  trading: {name:'Trading', emoji:'🤝', desc:'Buy goods from the Market, sell them back when the shipment arrives (4 hours). Profit capped at 20% — 100 RPO in, 120 RPO back. Max 2 trades a day.', cost:100, rpo:120, rep:2, cd:5*MIN, wait:true},
-  delivery:{name:'Delivery', emoji:'🚚', desc:'Courier for the city: deliver our orders, get paid 20 RPO per trip. One trip takes 30 minutes. Max 10 deliveries a day.', cost:0, rpo:20, rep:2, cd:1*MIN, wait:true},
   crafting:{name:'Crafting', emoji:'🔨', desc:'Buy materials from us, craft furniture and tools, sell back at +10% profit. Bigger orders take longer: 100–500 RPO = 3 days, 1,000 = 4 days, 5,000 = 5 days, 25,000 = 7 days.', cost:100, rpo:110, rep:3, cd:5*MIN, wait:true},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pet (1x a day). Food costs 5 RPO, pet pays 10 RPO. Max 1 pet per player.', cost:5, rpo:10, rep:1, cd:2*MIN, needsPet:true},
 };
@@ -1184,28 +1181,6 @@ function waitActivityCard(k, a){
   const t = todayStr();
   const doneToday = (S.actDaily && S.actDaily.date===t) ? (S.actDaily[k]||0) : 0;
   let status = '', btn = '';
-  if (k==='trading'){
-    const o = S.tradeOrder || null;
-    if (o){
-      const ready = Date.now() >= o.readyAt;
-      status = ready ? '✅ Shipment arrived — collect '+fmt(o.payout)+' RPO!' : '🚚 In transit — ready in '+fmtDur(o.readyAt-Date.now());
-      btn = '<button class="btn btn-green btn-block mt" onclick="tradeCollect()" '+(ready?'':'disabled')+'>'+(ready?'Collect '+fmt(o.payout)+' RPO':'In transit…')+'</button>';
-    } else {
-      status = 'Trades today: '+doneToday+'/'+TRADE_MAX_DAY+' · Buy '+TRADE_COST+' RPO → sell '+TRADE_PAY+' RPO after 4h';
-      btn = '<button class="btn btn-block mt" onclick="doActivity(\'trading\')" '+((doneToday<TRADE_MAX_DAY && S.rpo>=TRADE_COST)?'':'disabled')+'>'+(S.rpo<TRADE_COST?'Not enough RPO':'Start trade — '+TRADE_COST+' RPO')+'</button>';
-    }
-  }
-  if (k==='delivery'){
-    const o = S.deliveryJob || null;
-    if (o){
-      const ready = Date.now() >= o.readyAt;
-      status = ready ? '✅ Back from delivery — collect '+DELIVERY_PAY+' RPO!' : '🚚 Delivering — back in '+fmtDur(o.readyAt-Date.now());
-      btn = '<button class="btn btn-green btn-block mt" onclick="deliveryCollect()" '+(ready?'':'disabled')+'>'+(ready?'Collect '+DELIVERY_PAY+' RPO':'Delivering…')+'</button>';
-    } else {
-      status = 'Deliveries today: '+doneToday+'/'+DELIVERY_MAX_DAY+' · 20 RPO per trip (30 min each)';
-      btn = '<button class="btn btn-block mt" onclick="doActivity(\'delivery\')" '+(doneToday<DELIVERY_MAX_DAY?'':'disabled')+'>'+(doneToday<DELIVERY_MAX_DAY?'Start delivery':'Max deliveries today')+'</button>';
-    }
-  }
   if (k==='crafting'){
     const o = S.craftOrder || null;
     if (o){
@@ -1237,12 +1212,6 @@ function renderActivities(){
     if (k==='petcare'){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       reward = '+10 RPO +1 REP · food 5 RPO · net +5/day · '+caredToday+'/1 today';
-    }
-    if (k==='cooking'){
-      const cookedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.cooking||0) : 0;
-      const slot = Math.floor(new Date().getHours()/2);
-      const nextH = ((slot+1)*2)%24;
-      reward += ' · '+cookedToday+'/12 clicks today · next window '+String(nextH).padStart(2,'0')+':00';
     }
     let extra = '';
     if (k==='fishing'){
@@ -1298,7 +1267,7 @@ function renderFacilities(){
     '<div class="kv"><span>Stored</span><b>'+Object.values(S.inventory).reduce((a,b)=>a+b,0)+' / 200 items</b></div>' +
     '<div class="kv"><span>Meals / Feasts</span><b>'+S.meals+' / '+S.feasts+'</b></div></div>' +
   // Offices
-  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: cooking, trading, delivery and crafting all earn RPO. No fixed job — pick what fits your day.</p>' +
+  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: crafting earns RPO — buy materials from us, sell the finished goods back at +10%.</p>' +
     '<button class="btn mt" onclick="switchTab(\'activities\')">Open Activities →</button></div>';
 }
 
@@ -1995,16 +1964,6 @@ function doActivity(k){
     // pet care is a daily system: 1x a day only (food 5 RPO, pays 10 RPO, net +5/day)
     if ((S.actDaily.petcare||0) >= 1){ toast('🐾 Pet already cared for today. Come back tomorrow!', true); return; }
   }
-  if (k==='cooking'){
-    const t = todayStr();
-    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0, cooking:0, cookingSlots:[]}; S.fishCasts = 0; }
-    // time slots: 12 windows of 2 hours per day (00:00, 02:00, ... 22:00) — 1 click per window, miss it and it's gone
-    const slot = Math.floor(new Date().getHours()/2);
-    const used = S.actDaily.cookingSlots || [];
-    if ((S.actDaily.cooking||0) >= 12){ toast('🍳 Daily cooking limit reached (12 clicks). Come back tomorrow!', true); return; }
-    if (used.includes(slot)){ const nextH = ((slot+1)*2)%24; toast('🍳 Already cooked in this 2-hour window. Next window opens at '+String(nextH).padStart(2,'0')+':00.', true); return; }
-    S._cookingSlot = slot;
-  }
   const last = S.act[k]||0;
   if (Date.now()-last < a.cd){ toast('⏳ Wait a little before doing this again.', true); return; }
   if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
@@ -2050,60 +2009,12 @@ function doActivity(k){
    survives reloads) and pays only when the job finishes. Daily caps + the
    one-job-at-a-time rule keep the earn pool safe. Caps are defaults the
    project owner can change: trading 2/day, delivery 10/day. */
-const TRADE_WAIT = 4*HOUR, TRADE_COST = 100, TRADE_PAY = 120, TRADE_MAX_DAY = 2;
-const DELIVERY_WAIT = 30*MIN, DELIVERY_PAY = 20, DELIVERY_MAX_DAY = 10;
 const CRAFT_TIERS = [
   {amount:100, days:3}, {amount:500, days:3}, {amount:1000, days:4},
   {amount:5000, days:5}, {amount:25000, days:7},
 ];
 function doWaitActivity(k){
-  if (k==='trading') return tradeStart();
-  if (k==='delivery') return deliveryStart();
   if (k==='crafting') return craftStart();
-}
-function tradeStart(){
-  if (BANK.enabled) return bankEvent('tradeStart', {});
-  const t = todayStr();
-  if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
-  if (S.tradeOrder){ toast('🤝 A trade is already in transit. Collect it when it arrives.', true); return; }
-  if ((S.actDaily.trading||0) >= TRADE_MAX_DAY){ toast('🤝 Max '+TRADE_MAX_DAY+' trades a day. Come back tomorrow!', true); return; }
-  if (S.rpo < TRADE_COST){ toast('Not enough RPO. A trade costs '+TRADE_COST+' RPO.', true); return; }
-  S.rpo -= TRADE_COST;
-  S.tradeOrder = {amount:TRADE_COST, payout:TRADE_PAY, readyAt:Date.now()+TRADE_WAIT};
-  S.actDaily.trading = (S.actDaily.trading||0) + 1;
-  if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2);
-  save(); render();
-  toast('🤝 Bought goods from the Market for '+TRADE_COST+' RPO. Shipment arrives in 4 hours — sell back for '+TRADE_PAY+' RPO.');
-}
-function tradeCollect(){
-  if (BANK.enabled) return bankEvent('tradeCollect', {});
-  const o = S.tradeOrder;
-  if (!o) return;
-  if (Date.now() < o.readyAt){ toast('🤝 Shipment still in transit — ready in '+fmtDur(o.readyAt-Date.now())+'.', true); return; }
-  S.rpo += o.payout; S.rep += 2; S.tradeOrder = null;
-  save(); render();
-  toast('🤝 Shipment sold! +'+fmt(o.payout)+' RPO, +2 REP.');
-}
-function deliveryStart(){
-  if (BANK.enabled) return bankEvent('deliveryStart', {});
-  const t = todayStr();
-  if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
-  if (S.deliveryJob){ toast('🚚 You are already on a delivery. Finish it first.', true); return; }
-  if ((S.actDaily.delivery||0) >= DELIVERY_MAX_DAY){ toast('🚚 Max '+DELIVERY_MAX_DAY+' deliveries a day. Come back tomorrow!', true); return; }
-  S.deliveryJob = {readyAt:Date.now()+DELIVERY_WAIT};
-  S.actDaily.delivery = (S.actDaily.delivery||0) + 1;
-  if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2);
-  save(); render();
-  toast('🚚 Delivery started — back in 30 minutes for '+DELIVERY_PAY+' RPO.');
-}
-function deliveryCollect(){
-  if (BANK.enabled) return bankEvent('deliveryCollect', {});
-  const o = S.deliveryJob;
-  if (!o) return;
-  if (Date.now() < o.readyAt){ toast('🚚 Still delivering — ready in '+fmtDur(o.readyAt-Date.now())+'.', true); return; }
-  S.rpo += DELIVERY_PAY; S.rep += 2; S.deliveryJob = null;
-  save(); render();
-  toast('🚚 Delivery done! +'+fmt(DELIVERY_PAY)+' RPO, +2 REP.');
 }
 function craftStart(amount){
   if (BANK.enabled) return bankEvent('craftStart', {amount});

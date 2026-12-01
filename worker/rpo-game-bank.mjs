@@ -99,8 +99,6 @@ const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
 const FISH_PASS = { price: 15, casts: 3, odds: [{ w: '500g', p: 0.50, rpo: 2 }, { w: '1kg', p: 0.40, rpo: 5 }, { w: '3kg', p: 0.07, rpo: 15 }, { w: '7kg', p: 0.03, rpo: 25 }] };
 const MINE_PAY = 10;
-const TRADE_WAIT = 4 * HOUR, TRADE_COST = 100, TRADE_PAY = 120, TRADE_MAX_DAY = 2;
-const DELIVERY_WAIT = 30 * MIN, DELIVERY_PAY = 20, DELIVERY_MAX_DAY = 10;
 const CRAFT_TIERS = [
   { amount: 100, days: 3 }, { amount: 500, days: 3 }, { amount: 1000, days: 4 },
   { amount: 5000, days: 5 }, { amount: 25000, days: 7 },
@@ -114,7 +112,7 @@ const DEMO_LISTINGS = {
 };
 const FRIENDS = ['fr1', 'fr2', 'fr3'];
 const GUILDS = ['g1', 'g2', 'g3'];
-const ACT_CD = { cooking: 2 * MIN, fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
+const ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-admin-key' } });
@@ -714,19 +712,6 @@ Object.assign(EVENTS, {
     need(now - last >= cd, '⏳ Wait a little before doing this again.');
     if (k === 'fishing') return activityFishing(acct, now);
     if (k === 'mining') return activityMining(acct, now);
-    if (k === 'cooking') {
-      need((acct.day.cooking || 0) < 12, '🍳 Daily cooking limit reached (12 clicks). Come back tomorrow!');
-      const slot = Math.floor(gameHour(now) / 2);
-      const used = acct.day.cookingSlots || [];
-      need(!used.includes(slot), '🍳 Already cooked in this 2-hour window. Next window opens at ' + String(((slot + 1) * 2) % 24).padStart(2, '0') + ':00.');
-      pay(acct, M(15), 'Not enough RPO.');
-      acct.balance += M(35);
-      acct.rep += 2;
-      acct.act[k] = now;
-      acct.day.cooking = (acct.day.cooking || 0) + 1;
-      (acct.day.cookingSlots = acct.day.cookingSlots || []).push(slot);
-      return { message: '🍳 Cooking done! +35 RPO, +2 REP (cost 15 RPO).' };
-    }
     if (k === 'petcare') {
       need((acct.day.petcare || 0) < 1, '🐾 Pet already cared for today. Come back tomorrow!');
       need(acct.pets.length > 0, '🐾 Buy a pet at the Pet Shop first.');
@@ -738,39 +723,6 @@ Object.assign(EVENTS, {
       return { message: '🐾 Pet Care done! +10 RPO, +1 REP (cost 5 RPO).' };
     }
     throw new Error('Unknown activity.');
-  },
-  tradeStart(acct, p, now) {
-    need(!acct.tradeOrder, '🤝 A trade is already in transit. Collect it when it arrives.');
-    need((acct.day.trading || 0) < TRADE_MAX_DAY, '🤝 Max ' + TRADE_MAX_DAY + ' trades a day. Come back tomorrow!');
-    pay(acct, M(TRADE_COST), 'Not enough RPO. A trade costs ' + TRADE_COST + ' RPO.');
-    acct.tradeOrder = { amount: TRADE_COST, payout: TRADE_PAY, readyAt: now + TRADE_WAIT };
-    acct.day.trading = (acct.day.trading || 0) + 1;
-    return { message: '🤝 Bought goods from the Market for ' + TRADE_COST + ' RPO. Shipment arrives in 4 hours — sell back for ' + TRADE_PAY + ' RPO.' };
-  },
-  tradeCollect(acct, p, now) {
-    const o = acct.tradeOrder;
-    need(o, 'No trade in transit.');
-    need(now >= o.readyAt, '🤝 Shipment still in transit.');
-    acct.balance += M(o.payout);
-    acct.rep += 2;
-    acct.tradeOrder = null;
-    return { message: '🤝 Shipment sold! +' + fmtRpo(M(o.payout)) + ' RPO, +2 REP.' };
-  },
-  deliveryStart(acct, p, now) {
-    need(!acct.deliveryJob, '🚚 You are already on a delivery. Finish it first.');
-    need((acct.day.delivery || 0) < DELIVERY_MAX_DAY, '🚚 Max ' + DELIVERY_MAX_DAY + ' deliveries a day. Come back tomorrow!');
-    acct.deliveryJob = { readyAt: now + DELIVERY_WAIT };
-    acct.day.delivery = (acct.day.delivery || 0) + 1;
-    return { message: '🚚 Delivery started — back in 30 minutes for ' + DELIVERY_PAY + ' RPO.' };
-  },
-  deliveryCollect(acct, p, now) {
-    const o = acct.deliveryJob;
-    need(o, 'No delivery in progress.');
-    need(now >= o.readyAt, '🚚 Still delivering.');
-    acct.balance += M(DELIVERY_PAY);
-    acct.rep += 2;
-    acct.deliveryJob = null;
-    return { message: '🚚 Delivery done! +' + DELIVERY_PAY + ' RPO, +2 REP.' };
   },
   craftStart(acct, p, now) {
     need(!acct.craftOrder, '🔨 A craft is already in progress. Collect it when it is done.');
