@@ -404,7 +404,7 @@ const CHARS = [
   {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
-  farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market.', cost:10, rpo:25, rep:2, cd:2*MIN},
+  farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market. Max 10 clicks a day.', cost:10, rpo:25, rep:2, cd:2*MIN},
   cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant.', cost:15, rpo:35, rep:2, cd:2*MIN},
   fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%).', cost:0, rpo:2, rep:1, cd:1*MIN},
   mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for ore at the quarry. Pickaxe is rented: 10 RPO per dig. Ore gacha pays 5 / 10 / 15 / 25 RPO (max 25). Max 3 digs a day.', cost:0, rpo:9, rep:1, cd:5*MIN},
@@ -888,7 +888,10 @@ function renderActivities(){
       reward = 'Ore gacha: 5 / 10 / 15 / 25 RPO (max 25) +1 REP · '+minedToday+'/3 digs today';
     }
     if (k==='petcare' && S.pets.length) reward = '+'+(a.rpo+5)+' RPO +'+a.rep+' REP (pet bonus)';
-    if (k==='farming') reward += ' · counts toward Harvest Festival';
+    if (k==='farming'){
+      const farmedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.farming||0) : 0;
+      reward += ' · '+farmedToday+'/10 clicks today · counts toward Harvest Festival';
+    }
     if (k==='trading' && S.skills.includes('biz')) reward += ' · +10% school';
     if (k==='farming' && S.skills.includes('agri')) reward += ' · +10% school';
     let extra = '';
@@ -1446,6 +1449,12 @@ function doActivity(k){
     if ((S.actDaily.mining||0) >= 3){ toast('⛏️ Daily mining limit reached (3 digs). Come back tomorrow!', true); return; }
     payCost = MINE_PAY;
   }
+  if (k==='farming'){
+    const t = todayStr();
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0}; S.fishCasts = 0; }
+    // safety cap: max 10 farming clicks/day — otherwise the pool drains too fast
+    if ((S.actDaily.farming||0) >= 10){ toast('🌾 Daily farming limit reached (10 clicks). Come back tomorrow!', true); return; }
+  }
   const last = S.act[k]||0;
   if (Date.now()-last < a.cd){ toast('⏳ Wait a little before doing this again.', true); return; }
   if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
@@ -1482,6 +1491,7 @@ function doActivity(k){
     if (payCost === 0 && (S.actDaily.fishing||0) > 1 && (S.fishCasts||0) > 0) S.fishCasts--; // used a rented cast
   }
   if (k==='mining') S.actDaily.mining = (S.actDaily.mining||0) + 1;
+  if (k==='farming') S.actDaily.farming = (S.actDaily.farming||0) + 1;
   S.missions.activities = Math.min(2, (S.missions.activities||0)+1);
   if (k==='farming') S.eventFarms++;
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
