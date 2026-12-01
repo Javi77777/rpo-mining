@@ -201,7 +201,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
           <button class="btn btn-ghost" id="btn-collect-map">💰 Collect Earnings</button>
           <span class="small" id="map-zone">📍 City Center</span>
         </div>
-        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · ⛏️ mine · 🍽️ restaurant · 🏥 hospital · 🏦 bank · 🎓 school · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
+        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · ⛏️ mine · 🍽️ restaurant · 🏥 hospital · 🏦 bank · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
       </div>
     </div>
 
@@ -415,11 +415,6 @@ const ACTIVITIES = {
   delivery:{name:'Delivery', emoji:'🚚', desc:'Courier for the city: deliver our orders, get paid 20 RPO per trip. One trip takes 30 minutes. Max 10 deliveries a day.', cost:0, rpo:20, rep:2, cd:1*MIN, wait:true},
   crafting:{name:'Crafting', emoji:'🔨', desc:'Buy materials from us, craft furniture and tools, sell back at +10% profit. Bigger orders take longer: 100–500 RPO = 3 days, 1,000 = 4 days, 5,000 = 5 days, 25,000 = 7 days.', cost:100, rpo:110, rep:3, cd:5*MIN, wait:true},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pet (1x a day). Food costs 5 RPO, pet pays 10 RPO. Max 1 pet per player.', cost:5, rpo:10, rep:1, cd:2*MIN, needsPet:true},
-};
-const COURSES = {
-  agri:  {name:'Agriculture 101', price:500,  desc:'+10% farming reward.', rep:10},
-  biz:   {name:'Business 101', price:800,  desc:'+5% shop yield. Trading profit stays capped at 20% — no bonus can break the cap.', rep:10},
-  build: {name:'Construction 101', price:1200, desc:'+5% shop yield.', rep:10},
 };
 const PETS = {
   cat:{name:'Cat', emoji:'🐱', price:200, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
@@ -986,7 +981,6 @@ function bankCardHtml(){
 function yieldMult(){
   let m = 1 + (S.happiness/1000);           // happiness: up to +10%
   if (S.guild) m *= 1.05;                    // guild: +5%
-  if (S.skills.includes('biz') || S.skills.includes('build')) m *= 1.05; // school: +5%
   return m;
 }
 function plotRate(p){
@@ -1101,7 +1095,7 @@ function renderVitals(){
     '<div class="vital"><div class="row"><span>😊 Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>'+bar(S.happiness,'happy')+'<div class="small mt">Happiness boosts all yields up to +10%. Visit the Park!</div></div>' +
     '<div class="vital"><div class="row"><span>🎖️ Level '+lvl+'/20</span><b>'+fmt(S.rep)+' REP</b></div>'+bar(levelProgress(S.rep),'')+'<div class="small mt">Next level at '+fmt(repForLevel(Math.min(20,lvl+1)))+' REP. Levels unlock bigger land. Max Lv 20 = 950 REP.</div></div>';
   $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · Level '+lvl+' · '+
-    'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Yield boost: <b>×'+yieldMult().toFixed(2)+'</b> (happiness'+(S.guild?' + guild':'')+(S.skills.length?' + school':'')+') · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
+    'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Yield boost: <b>×'+yieldMult().toFixed(2)+'</b> (happiness'+(S.guild?' + guild':'')+') · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
 }
 
 /* ---------- render: city ---------- */
@@ -1255,8 +1249,6 @@ function renderActivities(){
       const nextH = ((slot+1)*2)%24;
       reward += ' · '+cookedToday+'/12 clicks today · next window '+String(nextH).padStart(2,'0')+':00';
     }
-    if (k==='trading' && S.skills.includes('biz')) reward += ' · +10% school';
-    if (k==='farming' && S.skills.includes('agri')) reward += ' · +10% school';
     let extra = '';
     if (k==='fishing'){
       const fishedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishing||0) : 0;
@@ -1294,11 +1286,6 @@ function renderFacilities(){
   '<div class="card"><h3>🏦 Bank <span class="tag">Save</span></h3><p class="small">Deposits earn 0.5% interest per day (collected with your earnings, max 7 days at a time).</p>' +
     '<div class="kv"><span>Deposited</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
     '<div class="row-flex"><button class="btn btn-sm" onclick="bankOp(\'dep\',500)">Deposit 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'wd\',500)">Withdraw 500</button></div></div>' +
-  // School
-  '<div class="card"><h3>🎓 School <span class="tag">Skills</span></h3><p class="small">Learn once, keep the bonus forever. Each course also gives +10 REP.</p>' +
-    Object.keys(COURSES).map(k=>{ const c=COURSES[k], done=S.skills.includes(k);
-      return '<div class="kv"><span>'+c.name+' — '+c.desc+'</span><b>'+(done?'✅ Done':'<button class="btn btn-sm" onclick="buyCourse(\''+k+'\')" '+(S.rpo>=c.price?'':'disabled')+'>'+fmt(c.price)+' RPO</button>')+'</b></div>';
-    }).join('') + '</div>' +
   // Park
   '<div class="card"><h3>🌳 Park <span class="tag">Recreation</span></h3><p class="small">Relax and recharge. +10 happiness, +1 REP. Happiness boosts all yields up to +10%.</p>' +
     '<div class="kv"><span>Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>' +
@@ -2033,8 +2020,6 @@ function doActivity(k){
   if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
   if (S.rpo < payCost){ toast('Not enough RPO. '+(k==='fishing'?'Rent a fishing pass first (5 / 10 / 15 RPO).':'Mining needs a rented pickaxe: 10 RPO per dig.'), true); return; }
   let rpo = a.rpo, rep = a.rep;
-  if (k==='farming' && S.skills.includes('agri')) rpo = Math.round(rpo*1.1);
-  if (k==='trading' && S.skills.includes('biz')) rpo = Math.round(rpo*1.1);
   let extra = '';
   if (k==='fishing'){
     // fish by WEIGHT (one gacha for everyone): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast
@@ -2165,15 +2150,6 @@ function bankOp(op, amt){
   }
   save(); render();
 }
-function buyCourse(k){
-  if (BANK.enabled) return bankEvent('buyCourse', {k});
-  const c = COURSES[k];
-  if (S.skills.includes(k)) return;
-  if (S.rpo < c.price){ toast('Not enough RPO.', true); return; }
-  S.rpo -= c.price; S.skills.push(k); S.rep += c.rep;
-  save(); render();
-  toast('🎓 Completed '+c.name+'! +'+c.rep+' REP. Bonus active forever.');
-}
 function visitPark(){
   if (BANK.enabled) return bankEvent('visitPark', {});
   if (Date.now()-S.parkAt < HOUR){ toast('⏳ The park needs a rest. Come back in an hour.', true); return; }
@@ -2256,7 +2232,6 @@ const MAP_SOLIDS = [
   {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE},   // restaurant
   {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE},   // bank
   {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE},  // hospital
-  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE},  // school
   {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // pet shop
   {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE},   // offices
   {x:2.3*TILE,y:2.2*TILE,w:2.4*TILE,h:1.5*TILE}, // farmhouse
@@ -2270,7 +2245,6 @@ const MAP_BUILDINGS = [
   {x:15*TILE,y:7*TILE,w:4*TILE,h:3*TILE, kind:'restaurant', emoji:'🍽️', label:'Restaurant', color:'#a34d3d', roof:'#7e3a2d'},
   {x:20*TILE,y:7*TILE,w:4*TILE,h:3*TILE, kind:'bank', emoji:'🏦', label:'Bank', color:'#4d6a8a', roof:'#38506b'},
   {x:15*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'hospital', emoji:'🏥', label:'Hospital', color:'#e8e8e8', roof:'#c0392b'},
-  {x:20*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'school', emoji:'🎓', label:'School', color:'#c9a227', roof:'#9c7f1e'},
   {x:2*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'petshop', emoji:'🐾', label:'Pet Shop', color:'#8a6fb8', roof:'#6b55a0'},
   {x:7*TILE,y:11*TILE,w:4*TILE,h:3*TILE, kind:'offices', emoji:'🏢', label:'Offices', color:'#5a6b7d', roof:'#43525f'},
 ];
@@ -2354,7 +2328,6 @@ function mapInteractables(){
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
     {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Deposits earn 0.5% interest per day.'); }},
     {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
-    {key:'school', x:22*TILE, y:14.2*TILE, label:'🎓 School', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🎓 Learn a skill — the bonus lasts forever.'); }},
     {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},
     {key:'park', x:31.5*TILE, y:14*TILE, label:'🌳 Relax in the Park', zone:'Park', run:()=>visitPark()},
@@ -2501,26 +2474,6 @@ function drawBuilding(ctx, b, isNight){
       ctx.fillRect(x+w/2-18, y+38, 36, 12);
       win(x+16, y+76, 18, 18); win(x+w-34, y+76, 18, 18);
       door(x+w/2-12, 24, 26);
-      break;
-    }
-    case 'school': {
-      ctx.fillStyle=b.roof; ctx.fillRect(x, y, w, 14);
-      const now = new Date();
-      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x+w/2, y+34, 14, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle='#222'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x+w/2, y+34, 14, 0, Math.PI*2); ctx.stroke();
-      const ha = ((now.getHours()%12) + now.getMinutes()/60) * Math.PI/6 - Math.PI/2;
-      const ma = now.getMinutes() * Math.PI/30 - Math.PI/2;
-      ctx.strokeStyle='#222'; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.moveTo(x+w/2, y+34); ctx.lineTo(x+w/2+Math.cos(ha)*7, y+34+Math.sin(ha)*7); ctx.stroke();
-      ctx.lineWidth=1;
-      ctx.beginPath(); ctx.moveTo(x+w/2, y+34); ctx.lineTo(x+w/2+Math.cos(ma)*10, y+34+Math.sin(ma)*10); ctx.stroke();
-      const wave = Math.sin(mapTime*3 + x*0.05)*3;
-      ctx.strokeStyle='#d8d8d8'; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.moveTo(x+w-12, y-18); ctx.lineTo(x+w-12, y); ctx.stroke();
-      ctx.fillStyle='#ff5a5a';
-      ctx.beginPath(); ctx.moveTo(x+w-12, y-18); ctx.lineTo(x+w+6, y-15+wave); ctx.lineTo(x+w-12, y-9); ctx.closePath(); ctx.fill();
-      win(x+16, y+58, 16, 16); win(x+w/2-8, y+58, 16, 16); win(x+w-32, y+58, 16, 16);
-      door(x+w/2-12, 24, 28);
       break;
     }
     case 'petshop': {

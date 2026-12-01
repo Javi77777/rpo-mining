@@ -23555,7 +23555,6 @@ var CRAFT_TIERS = [
   { amount: 25e3, days: 7 }
 ];
 var PETS = { cat: 200, dog: 300 };
-var COURSES = { agri: 500, biz: 800, build: 1200 };
 var MEALS = { meal: 25, feast: 60 };
 var DEMO_LISTINGS = {
   dl1: { tier: "kecil", price: 60750 },
@@ -23676,7 +23675,6 @@ function growingCropValue(acct) {
 function yieldMult(acct) {
   let m = 1 + acct.happiness / 1e3;
   if (acct.guild) m *= 1.05;
-  if (acct.skills.includes("biz") || acct.skills.includes("build")) m *= 1.05;
   return m;
 }
 function plotRate(p) {
@@ -24254,7 +24252,6 @@ Object.assign(EVENTS, {
       need((acct.day.farming || 0) < 10, "\u{1F33E} Daily farming limit reached (10 clicks). Come back tomorrow!");
       pay(acct, M(10), "Not enough RPO.");
       let rpo = 25;
-      if (acct.skills.includes("agri")) rpo = Math.round(rpo * 1.1);
       acct.balance += M(rpo);
       acct.rep += 2;
       acct.act[k] = now;
@@ -24359,15 +24356,6 @@ Object.assign(EVENTS, {
     acct.pets.push(p.k);
     acct.happiness = Math.min(100, acct.happiness + 5);
     return { message: "You adopted a pet! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO)." };
-  },
-  buyCourse(acct, p, now) {
-    const price = COURSES[p.k];
-    need(price !== void 0, "Unknown course.");
-    need(!acct.skills.includes(p.k), "Course already completed.");
-    pay(acct, M(price), "Not enough RPO.");
-    acct.skills.push(p.k);
-    acct.rep += 10;
-    return { message: "\u{1F393} Course completed! +10 REP. Bonus active forever." };
   },
   buyFood(acct, p, now) {
     const price = MEALS[p.kind];
