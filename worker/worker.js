@@ -24397,6 +24397,103 @@ function activityMining(acct, now) {
   acct.day.mining = (acct.day.mining || 0) + 1;
   return { message: "\u26CF\uFE0F Mined ore worth " + fmtRpo(M(rpo)) + " RPO! +1 REP.", extra: { rpo } };
 }
+var WalletLock = class {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    this.locked = false;
+    this.token = null;
+    this.waiters = [];
+  }
+  async fetch(request) {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch {
+    }
+    if (body.action === "acquire") {
+      if (!this.locked) {
+        this.locked = true;
+        this.token = uid();
+        await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
+        await this.state.storage.setAlarm(Date.now() + 3e4);
+        return json({ ok: true, token: this.token });
+      }
+      return await new Promise((resolve) => {
+        const entry = { resolve, timer: null };
+        entry.timer = setTimeout(() => {
+          this.waiters = this.waiters.filter((w) => w !== entry);
+          resolve(json({ ok: false, error: "lock timeout" }, 503));
+        }, 1e4);
+        this.waiters.push(entry);
+      });
+    }
+    if (body.action === "release") {
+      if (!body.token || body.token !== this.token) return json({ ok: false, error: "bad token" }, 409);
+      await this.state.storage.delete("lock");
+      try {
+        await this.state.storage.deleteAlarm();
+      } catch {
+      }
+      const next = this.waiters.shift();
+      if (next) {
+        clearTimeout(next.timer);
+        this.locked = true;
+        this.token = uid();
+        await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
+        await this.state.storage.setAlarm(Date.now() + 3e4);
+        next.resolve(json({ ok: true, token: this.token }));
+      } else {
+        this.locked = false;
+        this.token = null;
+      }
+      return json({ ok: true });
+    }
+    return json({ error: "unknown action" }, 400);
+  }
+  async alarm() {
+    const stored = await this.state.storage.get("lock").catch(() => null);
+    if (!stored || !stored.locked) return;
+    if (Date.now() - (stored.at || 0) < 3e4) {
+      await this.state.storage.setAlarm(Date.now() + 5e3);
+      return;
+    }
+    await this.state.storage.delete("lock");
+    const next = this.waiters.shift();
+    if (next) {
+      clearTimeout(next.timer);
+      this.locked = true;
+      this.token = uid();
+      await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
+      await this.state.storage.setAlarm(Date.now() + 3e4);
+      next.resolve(json({ ok: true, token: this.token }));
+    } else {
+      this.locked = false;
+      this.token = null;
+    }
+  }
+};
+async function withWalletLock(env, wallet, fn) {
+  const ns = env.GAME_BANK_DO;
+  if (!ns) throw new Error("Durable Object binding missing \u2014 refusing to mutate without the wallet lock");
+  const stub = ns.get(ns.idFromName(wallet));
+  const call = (action, token) => stub.fetch(new Request("https://do/lock", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action, token })
+  }));
+  const acq = await call("acquire");
+  const acqJ = await acq.json().catch(() => ({}));
+  if (!acq.ok || !acqJ.ok) throw new Error("wallet lock unavailable");
+  try {
+    return await fn();
+  } finally {
+    try {
+      await call("release", acqJ.token);
+    } catch {
+    }
+  }
+}
 function isAdmin(request, env, body) {
   const key = request.headers.get("x-admin-key") || new URL(request.url).searchParams.get("key") || body && body.key;
   return !!env.RPO_GAME_BANK_SECRET && key === env.RPO_GAME_BANK_SECRET;
@@ -24471,11 +24568,17 @@ var rpo_game_bank_default = {
     if (path === "/api/state" && method === "GET") {
       const wallet = (url.searchParams.get("wallet") || "").toLowerCase();
       if (!/^0x[0-9a-f]{40}$/.test(wallet)) return json({ error: "bad wallet" }, 400);
-      const acct = await loadAccount(kv, wallet);
-      tickState(acct, Date.now());
-      await saveAccount(kv, acct);
-      const payouts = await payoutsFor(kv, wallet);
-      return json({ ...snapshot(acct), payouts });
+      try {
+        return await withWalletLock(env, wallet, async () => {
+          const acct = await loadAccount(kv, wallet);
+          tickState(acct, Date.now());
+          await saveAccount(kv, acct);
+          const payouts = await payoutsFor(kv, wallet);
+          return json({ ...snapshot(acct), payouts });
+        });
+      } catch {
+        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+      }
     }
     if (path === "/api/me" && method === "GET") {
       const wallet = await getSessionWallet(kv, url.searchParams.get("session") || "");
@@ -24529,20 +24632,26 @@ var rpo_game_bank_default = {
       if (!eventId || typeof eventId !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(eventId)) return json({ error: "bad eventId" }, 400);
       const fn = EVENTS[type];
       if (!fn) return json({ error: "unknown event type" }, 400);
-      const evtKey = "evt:" + wallet + ":" + eventId;
-      if (await kv.get(evtKey)) return json({ error: "event already processed (replay rejected)" }, 409);
-      await kv.put(evtKey, "1", { expirationTtl: 604800 });
-      const acct = await loadAccount(kv, wallet);
-      tickState(acct, Date.now());
-      let out;
       try {
-        out = fn(acct, params || {}, Date.now());
-      } catch (e) {
-        await kv.delete(evtKey);
-        return json({ error: e.message || "event rejected" }, 400);
+        return await withWalletLock(env, wallet, async () => {
+          const evtKey = "evt:" + wallet + ":" + eventId;
+          if (await kv.get(evtKey)) return json({ error: "event already processed (replay rejected)" }, 409);
+          await kv.put(evtKey, "1", { expirationTtl: 604800 });
+          const acct = await loadAccount(kv, wallet);
+          tickState(acct, Date.now());
+          let out;
+          try {
+            out = fn(acct, params || {}, Date.now());
+          } catch (e) {
+            await kv.delete(evtKey);
+            return json({ error: e.message || "event rejected" }, 400);
+          }
+          await saveAccount(kv, acct);
+          return json({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct) });
+        });
+      } catch {
+        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
-      await saveAccount(kv, acct);
-      return json({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct) });
     }
     if (path === "/api/withdraw" && method === "POST") {
       const { wallet, amount, message, signature, eventId } = body;
@@ -24554,26 +24663,32 @@ var rpo_game_bank_default = {
       if (!m || Number(m[1]) !== amt || m[2].toLowerCase() !== wallet.toLowerCase() || m[3] !== eventId) return json({ error: "bad message" }, 400);
       if (!verifySig(message, signature, wallet)) return json({ error: "bad signature" }, 401);
       const w = wallet.toLowerCase();
-      const acct = await loadAccount(kv, w);
-      tickState(acct, Date.now());
-      if (acct.balance < M(amt)) return json({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
-      const evtKey = "evt:" + w + ":" + eventId;
-      if (await kv.get(evtKey)) return json({ error: "withdrawal already processed (replay rejected)" }, 409);
-      const wdEvtKey = "wdEvt:" + w + ":" + eventId;
-      if (await kv.get(wdEvtKey)) return json({ error: "withdrawal already processed (replay rejected)" }, 409);
-      if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < 6e5) return json({ error: "Withdrawals are limited to 1 per 10 minutes. Try again in " + Math.ceil((6e5 - (Date.now() - acct.lastWithdrawAt)) / 6e4) + " minute(s)." }, 400);
-      await kv.put(evtKey, "1", { expirationTtl: 604800 });
-      acct.balance -= M(amt);
-      acct.lastWithdrawAt = Date.now();
-      const id2 = uid();
-      const payout = { id: id2, wallet: w, amount: amt, status: "queued", createdAt: Date.now(), txHash: null, eventId };
-      await kv.put("payout:" + id2, JSON.stringify(payout));
-      await kv.put(wdEvtKey, id2);
-      const idx = await kv.get("payouts:index", "json").catch(() => null) || [];
-      idx.unshift(id2);
-      await kv.put("payouts:index", JSON.stringify(idx.slice(0, 500)));
-      await saveAccount(kv, acct);
-      return json({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO. Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card." });
+      try {
+        return await withWalletLock(env, w, async () => {
+          const acct = await loadAccount(kv, w);
+          tickState(acct, Date.now());
+          if (acct.balance < M(amt)) return json({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
+          const evtKey = "evt:" + w + ":" + eventId;
+          if (await kv.get(evtKey)) return json({ error: "withdrawal already processed (replay rejected)" }, 409);
+          const wdEvtKey = "wdEvt:" + w + ":" + eventId;
+          if (await kv.get(wdEvtKey)) return json({ error: "withdrawal already processed (replay rejected)" }, 409);
+          if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < 6e5) return json({ error: "Withdrawals are limited to 1 per 10 minutes. Try again in " + Math.ceil((6e5 - (Date.now() - acct.lastWithdrawAt)) / 6e4) + " minute(s)." }, 400);
+          await kv.put(evtKey, "1", { expirationTtl: 604800 });
+          acct.balance -= M(amt);
+          acct.lastWithdrawAt = Date.now();
+          const id2 = uid();
+          const payout = { id: id2, wallet: w, amount: amt, status: "queued", createdAt: Date.now(), txHash: null, eventId };
+          await kv.put("payout:" + id2, JSON.stringify(payout));
+          await kv.put(wdEvtKey, id2);
+          const idx = await kv.get("payouts:index", "json").catch(() => null) || [];
+          idx.unshift(id2);
+          await kv.put("payouts:index", JSON.stringify(idx.slice(0, 500)));
+          await saveAccount(kv, acct);
+          return json({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO. Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card." });
+        });
+      } catch {
+        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+      }
     }
     if (path === "/api/admin/payout" && method === "POST") {
       if (!isAdmin(request, env, body)) return json({ error: "unauthorized" }, 401);
@@ -24582,25 +24697,34 @@ var rpo_game_bank_default = {
       const p = await kv.get("payout:" + payoutId, "json").catch(() => null);
       if (!p) return json({ error: "payout not found" }, 404);
       if (p.status !== "queued") return json({ error: "payout already " + p.status }, 409);
-      if (decision === "paid") {
-        const rows = await allPayouts(kv);
-        const burst = rows.some((r) => r.id !== p.id && r.status === "queued" && r.wallet === p.wallet && r.amount === p.amount && Math.abs((r.createdAt || 0) - (p.createdAt || 0)) <= 6e4);
-        if (burst) return json({ error: "Burst detected: another queued payout for this wallet+amount was created within 60s \u2014 review duplicates first (cancel the extras, do not pay the cluster)." }, 409);
+      try {
+        return await withWalletLock(env, p.wallet, async () => {
+          const fresh = await kv.get("payout:" + payoutId, "json").catch(() => null);
+          if (!fresh || fresh.status !== "queued") return json({ error: "payout already " + (fresh ? fresh.status : "gone") }, 409);
+          if (decision === "paid") {
+            const rows = await allPayouts(kv);
+            const burst = rows.some((r) => r.id !== fresh.id && r.status === "queued" && r.wallet === fresh.wallet && r.amount === fresh.amount && Math.abs((r.createdAt || 0) - (fresh.createdAt || 0)) <= 6e4);
+            if (burst) return json({ error: "Burst detected: another queued payout for this wallet+amount was created within 60s \u2014 review duplicates first (cancel the extras, do not pay the cluster)." }, 409);
+          }
+          fresh.status = decision;
+          if (decision === "paid" && txHash) fresh.txHash = String(txHash).slice(0, 100);
+          if (decision === "cancelled") {
+            const acct = await loadAccount(kv, fresh.wallet);
+            acct.balance += M(fresh.amount);
+            await saveAccount(kv, acct);
+          }
+          await kv.put("payout:" + payoutId, JSON.stringify(fresh));
+          return json({ ok: true, payout: fresh });
+        });
+      } catch {
+        return json({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
-      p.status = decision;
-      if (decision === "paid" && txHash) p.txHash = String(txHash).slice(0, 100);
-      if (decision === "cancelled") {
-        const acct = await loadAccount(kv, p.wallet);
-        acct.balance += M(p.amount);
-        await saveAccount(kv, acct);
-      }
-      await kv.put("payout:" + payoutId, JSON.stringify(p));
-      return json({ ok: true, payout: p });
     }
     return json({ error: "not found" }, 404);
   }
 };
 export {
+  WalletLock,
   rpo_game_bank_default as default
 };
 /*! Bundled license information:

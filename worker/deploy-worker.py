@@ -119,8 +119,13 @@ def upload_script(account_id, script_name, script_bytes, kv_id):
         # Root cause of the 2026-11-08 404 — fixed 2026-11-08.
         "workers_dev": True,
         "bindings": [
-            {"type": "kv_namespace", "name": "RPO_GAME_BANK_KV", "namespace_id": kv_id}
+            {"type": "kv_namespace", "name": "RPO_GAME_BANK_KV", "namespace_id": kv_id},
+            {"type": "durable_object_namespace", "name": "GAME_BANK_DO", "class_name": "WalletLock"},
         ],
+        # Durable Object migration (first deploy with WalletLock, 1 Des 2026).
+        # Re-sending an already-applied migration tag is a no-op for the API
+        # (same as wrangler re-sending migrations on every deploy).
+        "migrations": {"new_sqlite_classes": ["WalletLock"], "tag": "v1"},
     }
     body, ctype = build_multipart_script(json.dumps(metadata), script_bytes)
     data = api("PUT", "/accounts/%s/workers/scripts/%s" % (account_id, script_name),
