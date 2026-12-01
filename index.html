@@ -16,6 +16,7 @@
     --amber: #ffb03a;
     --amber-2: #f59e0b;
     --green: #34d399;
+    --community: #e879f9;
     --radius: 14px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -168,6 +169,8 @@
   .dash-box span { color: var(--muted); font-size: .85rem; display: block; }
   .dash-box b { font-size: 1.45rem; font-family: 'Space Grotesk', sans-serif; }
   .dash-box b small { font-size: .95rem; color: var(--muted); font-weight: 400; }
+  .dash-box.gold span { color: var(--amber); }
+  .dash-box.community span { color: var(--community); }
   #rigList { list-style: none; margin-bottom: 20px; }
   #rigList li {
     display: flex; justify-content: space-between; align-items: center;
@@ -197,6 +200,12 @@
   .rig-wheel .wheel-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; }
   .rig-wheel .wheel-label { color: var(--muted); font-size: .85rem; font-weight: 600; }
   .rig.slim .rig-wheel { flex: none; margin: 0; }
+  /* Rental rigs: big centerpiece wheel (was 56px) — Pro starts a new row, paired with Max */
+  .rig:not(.slim) .rig-wheel { flex-direction: column; gap: 8px; margin: 14px 0 12px; }
+  .rig:not(.slim) .rig-wheel .wheel-wrap { width: 200px; height: 200px; }
+  .rig:not(.slim) .rig-wheel .wheel-center { font-size: 1.7rem; }
+  .rig:not(.slim) .rig-wheel .wheel-label { font-size: .95rem; }
+  .rig.row-start { grid-column-start: 1; }
   .empty-note { color: var(--muted); font-size: .94rem; }
   .dash-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .dash-note { color: var(--muted); font-size: .85rem; }
@@ -436,7 +445,7 @@
       <div class="step">
         <div class="num">3</div>
         <h3>Withdraw RPO</h3>
-        <p>Withdraw your mined RPO once you reach 1,000 RPO. No lock-up — just a 1,000 RPO minimum to keep things fair.</p>
+        <p>Withdraw your mined RPO once you reach 1,000 RPO. No lock-up — just a 1,000 RPO minimum and a 3% fee, so you receive 97%.</p>
       </div>
     </div>
   </div>
@@ -459,10 +468,10 @@
     <p class="sub">Your rigs, your hashrate, your RPO — live.</p>
     <div class="dash">
       <div class="dash-grid">
-        <div class="dash-box"><span>My rigs</span><b id="dashRigs">0</b></div>
-        <div class="dash-box"><span>Total hashrate</span><b id="dashHash">0 <small>MH/s</small></b></div>
-        <div class="dash-box"><span>RPO balance</span><b id="dashBalance">0.0000 <small>RPO</small></b></div>
-        <div class="dash-box"><span>REP</span><b id="dashRep">0 <small>REP</small></b></div>
+        <div class="dash-box gold"><span>My rigs</span><b id="dashRigs">0</b></div>
+        <div class="dash-box gold"><span>Total hashrate</span><b id="dashHash">0 <small>MH/s</small></b></div>
+        <div class="dash-box gold"><span>RPO balance</span><b id="dashBalance">0.0000 <small>RPO</small></b></div>
+        <div class="dash-box community"><span>REP</span><b id="dashRep">0 <small>REP</small></b></div>
       </div>
       <p class="dash-note" id="dashBalanceBreakdown">Connect your wallet to merge your Game Bank balance here.</p>
       <ul id="rigList"></ul>
@@ -470,8 +479,9 @@
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
         <button class="btn btn-ghost" id="connectBankBtn">Connect Game Bank</button>
-        <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — queued as a payout, paid manually by the team. Mining demo balance is simulated and not withdrawable yet.</span>
+        <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet.</span>
       </div>
+      <div id="pendingPayouts"></div>
     </div>
   </div>
 </section>
@@ -571,7 +581,8 @@
   <div class="wrap">
     <h2>REPO Tokenomics</h2>
     <p class="sub">Total supply: <b style="color: var(--amber);">1,000,000,000 RPO</b></p>
-    <p class="sub"><a href="trade.html" style="color: var(--amber); font-weight: 700;">Trade RPO</a> on the order book, or <a href="dex.html" style="color: var(--amber); font-weight: 700;">Swap</a> instantly via the AMM.</p>
+    <p class="sub" style="font-size: 1.35rem; font-weight: 800; color: var(--amber);"><a href="trade.html" style="color: var(--amber);">Trade</a> and <a href="dex.html" style="color: var(--amber);">Swap</a> — coming soon</p>
+    <p class="sub" style="font-size: 0.8rem; color: #ef4444;">"Trade RPO on the order book, or swap instantly via the AMM. The team does not trade — players trade with each other, and any liquidity comes from players."</p>
     <p class="sub" style="color: #38bdf8; font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
     <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining and game, 1 percent machine insurance, 10 percent holders, 8 percent team, 6 percent marketing, 3 percent partnerships, 2 percent community">
       <div class="alloc-mining" style="flex: 70;">Mining &amp; Game 70%</div>
@@ -694,7 +705,7 @@
       </details>
       <details>
         <summary>Can I withdraw anytime?</summary>
-        <p>Yes, once your Game Bank balance reaches 1,000 RPO. There is no lock-up — just a 1,000 RPO minimum withdrawal to keep things fair. Withdraw from the dashboard whenever you want (your game balance merges here automatically).</p>
+        <p>Yes, once your Game Bank balance reaches 1,000 RPO. There is no lock-up — just a 1,000 RPO minimum and a 3% fee (you receive 97%). Withdraw from the dashboard whenever you want (your game balance merges here automatically).</p>
       </details>
       <details>
         <summary>Is this live yet?</summary>
@@ -1529,7 +1540,7 @@
     var card = document.createElement('div');
     var isFree = r.id === 'free';
     var isSlim = isFree || r.holderOnly;
-    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '') + (isSlim ? ' slim' : '');
+    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '') + (isSlim ? ' slim' : '') + (r.id === 'pro' ? ' row-start' : '');
     var weekly = r.dailyRPO * PERIOD_DAYS;
     card.innerHTML =
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
@@ -1548,7 +1559,7 @@
       '</ul>' +
       (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent at launch') + '</button>') +
       (r.holderFree ? '<button class="btn btn-ghost" data-buy-free="' + r.id + '">' + (freeRigActive(r.id) ? 'Free ' + r.name.replace('RPO ', '') + ' running' : 'Free for holders') + '</button>' : '') +
-      (r.id !== 'free' ? '<div class="rig-wheel" id="bar-' + r.id + '"><div class="wheel-wrap"><svg viewBox="0 0 56 56" width="56" height="56"><circle class="wheel-track" cx="28" cy="28" r="24"></circle><circle class="wheel-fill ' + (r.holderOnly ? 'fill-holder' : 'fill-rent') + '" cx="28" cy="28" r="24"></circle></svg><span class="wheel-center">10d</span></div><span class="wheel-label">10-day contract</span></div>' : '') +
+      (r.id !== 'free' ? '<div class="rig-wheel" id="bar-' + r.id + '"><div class="wheel-wrap"><svg viewBox="0 0 56 56" width="100%" height="100%"><circle class="wheel-track" cx="28" cy="28" r="24"></circle><circle class="wheel-fill ' + (r.holderOnly ? 'fill-holder' : 'fill-rent') + '" cx="28" cy="28" r="24"></circle></svg><span class="wheel-center">10d</span></div><span class="wheel-label">10-day contract</span></div>' : '') +
       '<div class="owned" id="owned-' + r.id + '"></div>';
     grid.appendChild(card);
   });
@@ -1808,6 +1819,7 @@
         ? 'Game Bank ' + fmt(gameBalance, 2) + ' RPO (withdrawable) · Mining demo ' + fmt(demo, 2) + ' RPO (simulated)'
         : 'Game Bank balance hidden — sign once with Connect Game Bank below to merge it here.')
       : 'Connect your wallet to merge your Game Bank balance here.';
+    renderPendingPayouts();
   }
 
   // Free-miner countdown + button state, refreshed every second
@@ -1843,6 +1855,91 @@
   if (freeRigActive('h1') || freeRigActive('h5')) holderRecheck();
   window.addEventListener('beforeunload', function () { saveBalance(balState.balance); });
 
+  // ---- Vault claim (auto-WD, user 2 Des): submit a Worker-signed payout to the
+  // vault contract. No ethers dependency (site rule: single file, no CDN) — the
+  // payout(address,uint256,bytes32,bytes) call is ABI-encoded by hand.
+  // Selector 0x72fab6c0 = first 4 bytes of keccak256('payout(address,uint256,bytes32,bytes)').
+  var VAULT_PAYOUT_SELECTOR = '0x72fab6c0';
+  function hexPad32(h) { return String(h).replace(/^0x/, '').padStart(64, '0'); }
+  function encodeVaultPayout(wallet, amountWeiStr, payoutIdHash, signature) {
+    var w = String(wallet).toLowerCase().replace(/^0x/, '');
+    var amt = BigInt(amountWeiStr).toString(16);
+    var pid = String(payoutIdHash).toLowerCase().replace(/^0x/, '');
+    var sig = String(signature).toLowerCase().replace(/^0x/, '');
+    var sigPadded = sig + '0'.repeat((64 - (sig.length % 64)) % 64);
+    return VAULT_PAYOUT_SELECTOR + hexPad32(w) + hexPad32(amt) + pid + hexPad32('80') + hexPad32('41') + sigPadded;
+  }
+  async function ensureVaultChain(chainId) {
+    var want = '0x' + Number(chainId).toString(16);
+    var cur = await window.ethereum.request({ method: 'eth_chainId' });
+    if (cur && cur.toLowerCase() === want.toLowerCase()) return true;
+    try {
+      await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: want }] });
+      return true;
+    } catch (e) {
+      showToast('Switch your wallet to chain ' + chainId + ' (BSC testnet) to claim this payout.');
+      return false;
+    }
+  }
+  async function claimVaultPayout(vaultClaim, payoutId) {
+    if (!window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return false; }
+    if (!vaultClaim || !vaultClaim.vault) return false;
+    // L1 (audit 2 Des): the vault pays the wallet the Worker signed for — if the
+    // player switched accounts, refuse here instead of paying the wrong wallet
+    // and then failing claim-confirm (which would leave the payout queued).
+    if (connectedWallet && connectedWallet.toLowerCase() !== String(vaultClaim.wallet).toLowerCase()) {
+      showToast('Switch back to ' + vaultClaim.wallet.slice(0, 10) + '… to claim this payout.');
+      return false;
+    }
+    if (!(await ensureVaultChain(vaultClaim.chainId))) return false;
+    var data = encodeVaultPayout(vaultClaim.wallet, vaultClaim.amountWei, vaultClaim.payoutIdHash, vaultClaim.signature);
+    var txHash;
+    try {
+      txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: vaultClaim.vault, data: data }] });
+    } catch (e) {
+      showToast('Vault claim cancelled — your payout stays queued. Tap Claim again when ready.');
+      return false;
+    }
+    showToast('💸 Vault claim submitted: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
+    // Poll for the receipt (up to ~60s), then mark the payout paid on the server.
+    for (var i = 0; i < 20; i++) {
+      await new Promise(function (r) { setTimeout(r, 3000); });
+      try {
+        var rc = await window.ethereum.request({ method: 'eth_getTransactionReceipt', params: [txHash] });
+        if (rc && rc.blockNumber) {
+          if (rc.status === '0x1' || rc.status === '1') {
+            var msg = 'RPO Game Bank payout claimed: ' + payoutId + ', tx ' + txHash;
+            var sig = await window.ethereum.request({ method: 'personal_sign', params: [msg, connectedWallet] });
+            var res = await fetch(GAME_BANK_URL + '/api/payout/claim-confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payoutId: payoutId, txHash: txHash, message: msg, signature: sig }) });
+            var j = await res.json();
+            if (res.ok) { showToast('✅ Payout received on-chain: ' + txHash.slice(0, 18) + '…'); syncGameBalance(); return true; }
+            showToast('Payout sent on-chain (' + txHash.slice(0, 18) + '…), but the server could not mark it paid: ' + (j.error || res.status));
+            return true;
+          }
+          showToast('Vault claim failed on-chain (tx ' + txHash.slice(0, 18) + '…). Your payout stays queued — tap Claim to retry.');
+          return false;
+        }
+      } catch (e) { /* keep polling */ }
+    }
+    showToast('Claim submitted (' + txHash.slice(0, 18) + '…), still confirming — check your payout status in a moment.');
+    return true;
+  }
+  function renderPendingPayouts() {
+    var el = document.getElementById('pendingPayouts');
+    if (!el) return;
+    var queued = (gamePayouts || []).filter(function (p) { return p.status === 'queued' && p.vaultClaim; });
+    if (!queued.length) { el.innerHTML = ''; return; }
+    el.innerHTML = queued.map(function (p) {
+      return '<div class="dash-note">⏳ Payout ' + fmt(p.amount, 2) + ' RPO ready to claim (fee ' + fmt(p.fee || 0, 2) + ' RPO already deducted). <button class="btn btn-sm" data-claim="' + p.id + '">Claim on-chain</button></div>';
+    }).join('');
+    el.querySelectorAll('[data-claim]').forEach(function (b) {
+      b.onclick = function () {
+        var p = (gamePayouts || []).find(function (x) { return x.id === b.getAttribute('data-claim'); });
+        if (p) claimVaultPayout(p.vaultClaim, p.id);
+      };
+    });
+  }
+
   // Withdraw (REAL — via the Game Bank; user 1 Des: the web dashboard is the
   // single cash-out place, the game has no WD. The Worker verifies the
   // signature, deducts from the server balance under the wallet's Durable
@@ -1859,6 +1956,8 @@
     var amount = Math.floor(Number(raw));
     if (!amount || amount < 1000) { showToast('Minimum withdrawal is 1,000 RPO.'); return; }
     if (amount > gameBalance) { showToast('Not enough Game Bank balance (' + fmt(gameBalance, 2) + ' RPO).'); return; }
+    var wdFee = Math.floor(amount * 0.03), wdNet = amount - wdFee;
+    if (!confirm('Withdraw ' + fmt(amount, 2) + ' RPO? 3% fee (' + fmt(wdFee, 2) + ' RPO) — you receive ' + fmt(wdNet, 2) + ' RPO.')) return;
     try {
       var eventId = 'wd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       var message = 'RPO Game Bank withdraw: ' + amount + ' RPO to ' + connectedWallet + ', ' + eventId;
@@ -1868,6 +1967,10 @@
       if (!res.ok) { showToast('Withdraw failed: ' + (j.error || res.status)); return; }
       showToast('💸 ' + (j.message || 'Withdrawal queued.'));
       syncGameBalance();
+      // Auto-WD: if the Worker signed a vault claim, submit it on-chain now
+      // (player pays gas). No team review. If the player declines the tx,
+      // the payout stays queued with its claim — retry from the pending list.
+      if (j.payout && j.payout.vaultClaim) claimVaultPayout(j.payout.vaultClaim, j.payout.id);
     } catch (e) { showToast('Withdraw failed: ' + (e.message || e)); }
   });
 

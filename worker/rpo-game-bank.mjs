@@ -8,9 +8,12 @@
 // cooldowns. The browser's localStorage becomes a DISPLAY CACHE only:
 // every RPO move is validated and applied here, the Worker computes the
 // amount itself from its own state, and withdrawals pay ONLY the server
-// balance (min 1,000 RPO) — and even then only create a PAYOUT RECORD.
-// There is NO automatic on-chain payment and NO payout private key
-// anywhere in this Worker. A human funds payouts (see /admin/payouts).
+// balance (min 1,000 RPO, max 50,000 RPO net) — and even then only create a
+// PAYOUT RECORD plus a Worker-signed vault claim. The vault contract pays
+// on-chain automatically (no team review); the Worker holds NO payout
+// private key, only a SIGNING key (RPO_PAYOUT_SIGNER_KEY) that authorizes
+// payouts. A human funds payouts only when the vault is not configured
+// (see /admin/payouts).
 //
 // AUTH: a player connects a wallet and personal_signs a challenge; the
 // Worker recovers the signer with ethers and issues a 7-day session
@@ -30,9 +33,10 @@
 // GAME DAY: Asia/Jakarta (WIB) — caps and missions reset at midnight
 // WIB, matching the player base and the site's other daily schedules.
 //
-// BANK INTEREST: DELETED by user order 1 Des (leak-list point 3). The
-// in-game bank pays NO interest — deposits are safe storage only. The
-// local (offline) game's 0.5%/day interest was removed the same day.
+// BANK DEPOSIT (re-activated by user order 1 Des, rate raised to 0.67%/day):
+// the in-game bank pays simple interest 0.67%/day, min deposit 5,000 RPO,
+// max total 100,000 RPO/player, unlock any time paying (principal+interest)
+// x 95%. The local (offline) game's 0.5%/day interest was removed the same day.
 //
 // SCOPE (phase 1): game.html only. Earn on index.html (check-in / quiz /
 // quests) is NOT wired yet — but the event table is generic (type +
@@ -64,6 +68,8 @@ const DAY = 86400000, HOUR = 3600000, MIN = 60000;
 const M = (rpo) => Math.round(rpo * 1000);          // RPO float -> milli-RPO int
 const R = (milli) => milli / 1000;                   // milli-RPO int -> RPO float
 const MIN_WITHDRAW_RPO = 1000;
+const MAX_WITHDRAW_NET_RPO = 50000; // M1 (audit 2 Des): net WD may not exceed the vault's per-payout cap — a bigger net would sign fine but the vault always reverts, stranding the player's funds. Max gross ≈ 51,546 RPO.
+const WD_FEE_PCT = 0.03; // 3% WD fee, borne by the player (user 2 Des) — keeps RPO circulating to the house
 
 /* ---------- static economy (mirrors game.html — FINAL, user 1 Des) ---------- */
 const LAND = {
@@ -165,8 +171,9 @@ const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 const WORKER_PAY = 10;
 const FISH_PASS = { price: 15, casts: 3, odds: [{ w: '500g', p: 0.50, rpo: 2 }, { w: '1kg', p: 0.40, rpo: 5 }, { w: '3kg', p: 0.07, rpo: 15 }, { w: '7kg', p: 0.03, rpo: 25 }] };
 const MINE_PAY = 10;
-const PETS = { cat: 200, dog: 300 };
-const MEALS = { meal: { price: 25, hunger: 40, name: 'Meal' }, feast: { price: 60, hunger: 100, name: 'Feast' } };
+const PETS = { cat: 300, dog: 300 };
+// User 2 Des: eat 1x a day — Meal +40 lasts 24h, Feast +80 lasts 48h (drain -40/day).
+const MEALS = { meal: { price: 5, hunger: 40, name: 'Meal' }, feast: { price: 10, hunger: 80, name: 'Feast' } };
 const FRIENDS = ['fr1', 'fr2', 'fr3'];
 const GUILDS = ['g1', 'g2', 'g3'];
 const ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
@@ -204,6 +211,78 @@ function verifySig(message, signature, expected) {
     const recovered = ethers.verifyMessage(message, signature);
     return recovered.toLowerCase() === expected.toLowerCase();
   } catch { return false; }
+}
+// ---- Payout vault (auto-WD, user 2 Des): the Worker SIGNS payout authorizations;
+// the vault contract verifies the signature + hard caps and pays. The Worker never
+// holds funds and never submits transactions — the player submits the signed claim
+// and pays gas. If the vault is not configured (no signer/vault env), /api/withdraw
+// falls back to the manual queued payout (team pays). The signer key is a Worker
+// secret (RPO_PAYOUT_SIGNER_KEY), never in code — rotate via vault setSigner().
+function vaultConfig(env) {
+  const vault = (env.RPO_VAULT_ADDRESS || '').trim();
+  const chainId = Number(env.RPO_VAULT_CHAIN_ID || 97);
+  const key = (env.RPO_PAYOUT_SIGNER_KEY || '').trim();
+  if (!vault || !/^0x[0-9a-fA-F]{40}$/.test(vault) || !key) return null;
+  return { vault, chainId };
+}
+async function signVaultClaim(env, wallet, netRpo, payoutId) {
+  const cfg = vaultConfig(env);
+  if (!cfg) return null;
+  const signer = new ethers.Wallet(env.RPO_PAYOUT_SIGNER_KEY.trim());
+  const amountWei = BigInt(netRpo) * 10n ** 18n; // RPO has 18 decimals
+  const payoutIdHash = ethers.keccak256(ethers.toUtf8Bytes(payoutId));
+  const messageHash = ethers.solidityPackedKeccak256(
+    ['address', 'uint256', 'bytes32', 'uint256', 'address'],
+    [wallet, amountWei, payoutIdHash, cfg.chainId, cfg.vault]
+  );
+  const signature = await signer.signMessage(ethers.getBytes(messageHash));
+  return { vault: cfg.vault, chainId: cfg.chainId, wallet, amountWei: amountWei.toString(), payoutIdHash, signature };
+}
+// ---- On-chain vault verification (M2 + M3, audit 2 Des) ----
+// The Worker verifies vault payouts against BSC itself instead of trusting a
+// player-supplied txHash or an admin's say-so. Fail-closed: if the RPC cannot
+// be reached or the receipt does not prove the payout, the action is refused
+// (the player/admin can retry when the RPC is back). RPC URL via env
+// RPO_BSC_RPC_URL; default is the BSC testnet dataseed (vault is on testnet
+// chain 97 until the mainnet vault is deployed).
+function bscProvider(env) {
+  const cfg = vaultConfig(env);
+  if (!cfg) return null;
+  const rpc = (env.RPO_BSC_RPC_URL || 'https://bsc-testnet-dataseed.bnbchain.org').trim();
+  return { provider: new ethers.JsonRpcProvider(rpc, cfg.chainId), vault: cfg.vault, chainId: cfg.chainId };
+}
+function payoutIdHashOf(payoutId) {
+  return ethers.keccak256(ethers.toUtf8Bytes(payoutId));
+}
+async function verifyVaultReceipt(env, payoutId, wallet, txHash) {
+  // M2: prove the tx actually paid this payout on-chain — receipt success,
+  // sent to the vault, and carrying a Payout event for this wallet+payoutId.
+  const bp = bscProvider(env);
+  if (!bp) return false;
+  let receipt;
+  try {
+    receipt = await bp.provider.getTransactionReceipt(txHash);
+  } catch { return false; }
+  if (!receipt || receipt.status !== 1) return false;
+  if ((receipt.to || '').toLowerCase() !== bp.vault.toLowerCase()) return false;
+  const sig = ethers.id('Payout(address,uint256,bytes32)');
+  const wantWallet = ethers.zeroPadValue(wallet.toLowerCase(), 32).toLowerCase();
+  const wantId = payoutIdHashOf(payoutId).toLowerCase();
+  return (receipt.logs || []).some((log) =>
+    (log.address || '').toLowerCase() === bp.vault.toLowerCase() &&
+    (log.topics || [])[0] === sig &&
+    (log.topics[1] || '').toLowerCase() === wantWallet &&
+    (log.topics[2] || '').toLowerCase() === wantId
+  );
+}
+async function vaultPayoutUsed(env, payoutId) {
+  // M3: has this payout already been paid on-chain? (usedPayout mapping)
+  const bp = bscProvider(env);
+  if (!bp) return false; // no vault configured — manual mode, nothing on-chain to check
+  try {
+    const vault = new ethers.Contract(bp.vault, ['function usedPayout(bytes32) view returns (bool)'], bp.provider);
+    return await vault.usedPayout(payoutIdHashOf(payoutId));
+  } catch { return null; } // RPC unreachable — caller must refuse (fail-closed)
 }
 // Game day in Asia/Jakarta (WIB) — caps/missions reset at midnight WIB.
 function gameDate(ts = Date.now()) {
@@ -489,11 +568,14 @@ function tickState(acct, now) {
   // backfill full health and start the clock now (no instant sickness).
   if (acct.hunger === undefined) { acct.hunger = 100; acct.health = 100; acct.sick = false; acct.lastSeen = now; }
   // Hunger/health decay over real time — exact mirror of game.html tick():
-  // hunger -1 per 10 min; health -5/hour while starving; sick at health <= 50.
+  // hunger -1 per 36 min = -40/day (user 2 Des: Meal +40 lasts 24h, Feast +80 lasts 48h);
+  // health -5/hour ONLY while starving (time after hunger hit 0); sick at health <= 50.
   const mins = (now - (acct.lastSeen || now)) / MIN;
   if (mins > 0) {
-    acct.hunger = Math.max(0, acct.hunger - mins / 10);
-    if (acct.hunger <= 0) acct.health = Math.max(0, acct.health - (mins / 60) * 5);
+    const hungerBefore = acct.hunger ?? 100;
+    acct.hunger = Math.max(0, hungerBefore - mins / 36);
+    const starveMins = Math.max(0, mins - hungerBefore * 36);
+    if (acct.hunger <= 0 && starveMins > 0) acct.health = Math.max(0, (acct.health ?? 100) - (starveMins / 60) * 5);
     if (acct.health <= 50 && acct.health > 0) acct.sick = true;
     if (acct.health <= 0) acct.health = 0;
   }
@@ -884,14 +966,16 @@ Object.assign(EVENTS, {
     if (k === 'fishing') return activityFishing(acct, now);
     if (k === 'mining') return activityMining(acct, now);
     if (k === 'petcare') {
-      need((acct.day.petcare || 0) < 1, '🐾 Pet already cared for today. Come back tomorrow!');
+      need((acct.day.petcare || 0) < 1, '🐾 Pets already cared for today. Come back tomorrow!');
       need(acct.pets.length > 0, '🐾 Buy a pet at the Pet Shop first.');
-      pay(acct, M(5), 'Not enough RPO.');
-      acct.balance += M(10);
-      acct.rep += 1;
+      // One click cares for ALL pets: 5 RPO food + 10 RPO + 1 REP per pet.
+      const n = acct.pets.length;
+      pay(acct, M(5 * n), 'Not enough RPO.');
+      acct.balance += M(10 * n);
+      acct.rep += n;
       acct.act[k] = now;
       acct.day.petcare = (acct.day.petcare || 0) + 1;
-      return { message: '🐾 Pet Care done! +10 RPO, +1 REP (cost 5 RPO).' };
+      return { message: '🐾 Pet Care done! +' + (10 * n) + ' RPO, +' + n + ' REP (cost ' + (5 * n) + ' RPO).' };
     }
     throw new Error('Unknown activity.');
   },
@@ -915,7 +999,7 @@ Object.assign(EVENTS, {
     const price = PETS[p.k];
     need(price !== undefined, 'Unknown pet.');
     need(!acct.pets.includes(p.k), 'You already own this pet.');
-    need(acct.pets.length < 1, '🐾 You already have a pet! Max 1 pet per player.');
+    need(acct.pets.length < 2, '🐾 You already have both pets! Max 1 cat + 1 dog.');
     pay(acct, M(price), 'Not enough RPO.');
     acct.pets.push(p.k);
     return { message: 'You adopted a pet! Pet Care pays 10 RPO a day (food costs 5 RPO).' };
@@ -953,11 +1037,12 @@ Object.assign(EVENTS, {
     return { message: '🏥 Healed! Health back to 100. Remember to eat regularly.' };
   },
   visitPark(acct, p, now) {
-    // Point 1 deleted by user order 1 Des: the park no longer pays REP or
-    // happiness — it is a free cosmetic visit only.
-    need(now - (acct.parkAt || 0) >= HOUR, '⏳ The park needs a rest. Come back in an hour.');
+    // User 2 Des: the park pays +1 RPO per visit (was cosmetic-only since 1 Des).
+    // Cooldown 6h, max 4/day (user 2 Des).
+    need(now - (acct.parkAt || 0) >= 6*HOUR, '⏳ The park needs a rest. Come back in 6 hours.');
     acct.parkAt = now;
-    return { message: '🌳 Lovely walk in the park!' };
+    acct.balance += M(1);
+    return { message: '🌳 Lovely walk in the park! +1 RPO.' };
   },
   visitFriend(acct, p, now) {
     // Point 1 deleted by user order 1 Des: visiting a friend no longer pays
@@ -1199,10 +1284,13 @@ export default {
 
     // ---- public info ----
     if (path === '/api/info' && method === 'GET') {
+      const vc = vaultConfig(env);
       return J({
         game: 'REPO City — Game Bank',
         minWithdrawRpo: MIN_WITHDRAW_RPO,
-        note: 'Withdrawals only create a payout record. No automatic on-chain payment. Payouts are funded manually by the team.',
+        wdFeePct: WD_FEE_PCT,
+        vault: vc ? { address: vc.vault, chainId: vc.chainId } : null,
+        note: vc ? 'Withdrawals are authorized by the Worker and paid automatically from the payout vault (no team review). The player submits the signed claim and pays gas.' : 'Withdrawals only create a payout record. No automatic on-chain payment. Payouts are funded manually by the team.',
         dayTimezone: 'Asia/Jakarta',
       });
     }
@@ -1251,15 +1339,40 @@ export default {
       rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const isBurst = (r) => r.status === 'queued' && rows.some((o) => o.id !== r.id && o.status === 'queued' && o.wallet === r.wallet && o.amount === r.amount && Math.abs((o.createdAt || 0) - (r.createdAt || 0)) <= 60000);
-      const items = rows.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td><code>${esc(r.wallet)}</code></td><td>${esc(r.amount)} RPO</td><td>${esc(r.status)}</td><td>${r.createdAt ? new Date(r.createdAt).toISOString() : ''}</td><td><code>${esc(r.eventId || '')}</code></td><td>${isBurst(r) ? '<b>⚠️ BURST — review duplicates first</b>' : ''}</td><td>${r.txHash ? `<code>${esc(r.txHash)}</code>` : ''}</td><td>${r.status === 'queued' ? `<button data-id="${esc(r.id)}" data-d="paid">Mark paid</button> <button data-id="${esc(r.id)}" data-d="cancelled">Cancel + refund</button>` : ''}</td></tr>`).join('');
+      const items = rows.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td><code>${esc(r.wallet)}</code></td><td><b>${esc(r.amount)} RPO</b></td><td>${esc(r.grossAmount ?? r.amount)} RPO</td><td>${esc(r.fee ?? 0)} RPO</td><td>${esc(r.status)}</td><td>${r.createdAt ? new Date(r.createdAt).toISOString() : ''}</td><td><code>${esc(r.eventId || '')}</code></td><td>${isBurst(r) ? '<b>⚠️ BURST — review duplicates first</b>' : ''}</td><td>${r.txHash ? `<code>${esc(r.txHash)}</code>` : ''}</td><td>${r.status === 'queued' ? `<button data-id="${esc(r.id)}" data-d="paid">Mark paid</button> <button data-id="${esc(r.id)}" data-d="cancelled">Cancel + refund</button>` : ''}</td></tr>`).join('');
       const queued = rows.filter((r) => r.status === 'queued').reduce((s, r) => s + (r.amount || 0), 0);
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank — payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank — payout queue</h1><p>Queued total: <b>${queued.toLocaleString('en-US')} RPO</b> (${rows.filter((r) => r.status === 'queued').length} payouts). These are RECORDS only — no on-chain payment happens automatically. Pay from the team wallet, then mark paid with the tx hash. Cancelling refunds the RPO to the player's server balance. ⚠️ BURST rows share wallet+amount within 60s — do not pay the cluster until duplicates are cancelled.</p><table><tr><th>ID</th><th>Wallet</th><th>Amount</th><th>Status</th><th>Created</th><th>Event ID</th><th>Flag</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="9">No payouts yet.</td></tr>'}</table><script>const key=sessionStorage.getItem('rpo_admin_key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}const page=await fetch('/admin/payouts',{headers:{'x-admin-key':key}});document.open();document.write(await page.text());document.close();}));</script></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank — payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank — payout queue</h1><p>Queued total (net, what you actually pay): <b>${queued.toLocaleString('en-US')} RPO</b> (${rows.filter((r) => r.status === 'queued').length} payouts). These are RECORDS only — no on-chain payment happens automatically. Pay the NET amount from the team wallet (3% WD fee already deducted from the player), then mark paid with the tx hash. Cancelling refunds the full gross amount to the player's server balance. ⚠️ BURST rows share wallet+amount within 60s — do not pay the cluster until duplicates are cancelled.</p><table><tr><th>ID</th><th>Wallet</th><th>Pay (net)</th><th>Gross</th><th>Fee 3%</th><th>Status</th><th>Created</th><th>Event ID</th><th>Flag</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="11">No payouts yet.</td></tr>'}</table><script>const key=sessionStorage.getItem('rpo_admin_key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}const page=await fetch('/admin/payouts',{headers:{'x-admin-key':key}});document.open();document.write(await page.text());document.close();}));</script></body></html>`;
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
 
     let body = {};
     if (method === 'POST') {
       try { body = await request.json(); } catch { return J({ error: 'bad json' }, 400); }
+    }
+
+    // ---- player confirms an on-chain vault claim (auto-WD) ----
+    // After the player submits the signed claim to the vault and the tx confirms,
+    // the dashboard calls this (player-signed) to mark the payout paid with the tx hash.
+    if (path === '/api/payout/claim-confirm' && method === 'POST') {
+      const { payoutId, txHash, message, signature } = body;
+      if (!payoutId || !txHash || !message || !signature) return J({ error: 'missing fields' }, 400);
+      const p = await kv.get('payout:' + payoutId, 'json').catch(() => null);
+      if (!p) return J({ error: 'payout not found' }, 404);
+      if (p.status !== 'queued') return J({ error: 'payout already ' + p.status }, 409);
+      const expect = `RPO Game Bank payout claimed: ${payoutId}, tx ${txHash}`;
+      if (message !== expect) return J({ error: 'bad message' }, 400);
+      if (!verifySig(message, signature, p.wallet)) return J({ error: 'bad signature' }, 401);
+      // M2 (audit 2 Des): do not trust the player's txHash — prove the vault
+      // actually paid this payout on-chain before marking it paid.
+      if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) return J({ error: 'bad tx hash' }, 400);
+      if (vaultConfig(env)) {
+        const ok = await verifyVaultReceipt(env, payoutId, p.wallet, txHash);
+        if (!ok) return J({ error: 'Receipt not verified on-chain (tx must be a successful payout to the vault for this payout). Try again in a moment, or contact the team.' }, 400);
+      }
+      p.status = 'paid';
+      p.txHash = String(txHash).slice(0, 100);
+      await kv.put('payout:' + payoutId, JSON.stringify(p));
+      return J({ ok: true, payout: p });
     }
 
     // ---- connect: personal_sign challenge -> 7-day session ----
@@ -1326,6 +1439,10 @@ export default {
       if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return J({ error: 'bad wallet' }, 400);
       const amt = Math.floor(Number(amount));
       if (!Number.isInteger(amt) || amt < MIN_WITHDRAW_RPO) return J({ error: 'Minimum withdrawal is ' + MIN_WITHDRAW_RPO + ' RPO.' }, 400);
+      // M1 (audit 2 Des): cap the NET at the vault's per-payout cap. A bigger net
+      // would sign fine but the vault always reverts, stranding the player's funds.
+      const feeRpoEarly = Math.floor(amt * WD_FEE_PCT);
+      if (amt - feeRpoEarly > MAX_WITHDRAW_NET_RPO) return J({ error: 'Maximum withdrawal is ' + MAX_WITHDRAW_NET_RPO + ' RPO net (about 51,546 RPO gross). Withdraw in smaller amounts.' }, 400);
       const m = /^RPO Game Bank withdraw: (\d+) RPO to (0x[0-9a-fA-F]{40}), ([A-Za-z0-9_-]{8,64})$/.exec(message);
       if (!m || Number(m[1]) !== amt || m[2].toLowerCase() !== wallet.toLowerCase() || m[3] !== eventId) return J({ error: 'bad message' }, 400);
       if (!verifySig(message, signature, wallet)) return J({ error: 'bad signature' }, 401);
@@ -1343,15 +1460,25 @@ export default {
           await kv.put(evtKey, '1', { expirationTtl: 604800 });
           acct.balance -= M(amt);
           acct.lastWithdrawAt = Date.now();
+          const feeRpo = Math.floor(amt * WD_FEE_PCT); // 3% fee, whole RPO, rounded down — borne by the player
+          const netRpo = amt - feeRpo;
           const id = uid();
-          const payout = { id, wallet: w, amount: amt, status: 'queued', createdAt: Date.now(), txHash: null, eventId };
+          const payout = { id, wallet: w, amount: netRpo, grossAmount: amt, fee: feeRpo, status: 'queued', createdAt: Date.now(), txHash: null, eventId };
+          // Auto-WD: sign the vault claim so the player can collect on-chain
+          // with no team review. Falls back to manual (no vaultClaim) if the
+          // vault is not configured yet.
+          const vaultClaim = await signVaultClaim(env, w, netRpo, id);
+          if (vaultClaim) payout.vaultClaim = vaultClaim;
           await kv.put('payout:' + id, JSON.stringify(payout));
           await kv.put(wdEvtKey, id);
           const idx = (await kv.get('payouts:index', 'json').catch(() => null)) || [];
           idx.unshift(id);
           await kv.put('payouts:index', JSON.stringify(idx.slice(0, 500)));
           await saveAccount(kv, acct);
-          return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: 'Withdrawal queued: ' + fmtRpo(M(amt)) + ' RPO. Payout ID ' + id + ' — the team funds payouts manually; check status on the Bank card.' });
+          const msg = vaultClaim
+            ? 'Withdrawal authorized: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Submit the vault claim from the dashboard to receive it on-chain — no team review needed.'
+            : 'Withdrawal queued: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Payout ID ' + id + ' — the team funds payouts manually; check status on the Bank card.';
+          return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: msg });
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
     }
@@ -1376,8 +1503,13 @@ export default {
           fresh.status = decision;
           if (decision === 'paid' && txHash) fresh.txHash = String(txHash).slice(0, 100);
           if (decision === 'cancelled') {
+            // M3 (audit 2 Des): never refund a payout that was already paid
+            // on-chain — that is a double-pay. Fail-closed if the RPC is down.
+            const used = await vaultPayoutUsed(env, fresh.id);
+            if (used === null) return J({ error: 'Cannot verify on-chain payout status (BSC RPC unreachable) — try again in a moment, do not cancel blind.' }, 502);
+            if (used) return J({ error: 'Payout already paid on-chain — cannot cancel or refund. Mark it paid instead.' }, 409);
             const acct = await loadAccount(kv, fresh.wallet);
-            acct.balance += M(fresh.amount);
+            acct.balance += M(fresh.grossAmount || fresh.amount); // refund the full gross — the fee is only kept when actually paid
             await saveAccount(kv, acct);
           }
           await kv.put('payout:' + payoutId, JSON.stringify(fresh));

@@ -118,6 +118,13 @@
   }
   .swap-input input::placeholder { color: var(--muted); }
   .min-hint { color: var(--amber); font-size: .82rem; font-weight: 600; margin-top: 6px; }
+  .pct-row { display: flex; gap: 6px; margin: 10px 0 2px; }
+  .pct-row button {
+    flex: 1; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--muted); font-weight: 700; padding: 7px 0; border-radius: 7px; font-size: .85rem;
+  }
+  .pct-row button:hover { border-color: var(--amber); color: var(--amber); }
+  .pct-row button.on { border-color: var(--amber); color: var(--amber); background: rgba(255,176,58,.12); }
   .token-pill {
     background: rgba(255,176,58,.14); color: var(--amber);
     font-weight: 700; font-size: .9rem; padding: 6px 12px; border-radius: 999px;
@@ -176,6 +183,7 @@
     border-radius: 10px; margin-bottom: 20px; color: var(--muted);
   }
   .pool-status b { color: var(--amber); display: block; font-size: 1.05rem; margin-bottom: 4px; }
+  .liq-warn { color: var(--amber); font-size: .85rem; font-weight: 600; margin-top: 8px; }
   .pool-balance {
     display: flex; justify-content: space-between; gap: 12px;
     background: var(--surface-2); border: 1px solid var(--border);
@@ -291,6 +299,16 @@
           <span class="token-pill" id="payTokenPill">RPO</span>
         </div>
         <div class="min-hint">Minimum swap: 1,000 RPO</div>
+        <div class="pool-balance" style="margin-top: 10px;">
+          <span>Your balance (demo)</span>
+          <span><b class="rpo" id="swapRpoBal">—</b> · <b class="usdt" id="swapUsdtBal">—</b></span>
+        </div>
+        <div class="pct-row" id="swapPctRow">
+          <button type="button" data-pct="25">25%</button>
+          <button type="button" data-pct="50">50%</button>
+          <button type="button" data-pct="75">75%</button>
+          <button type="button" data-pct="100">Max</button>
+        </div>
       </div>
       <div class="swap-flip">
         <button id="flipBtn" type="button" title="Switch direction">&#8645;</button>
@@ -325,7 +343,7 @@
     <p class="sub">Provide liquidity and earn a share of the 0.3% swap fees. The real pool opens once liquidity arrives.</p>
     <div class="pool-card">
       <div class="pool-status">
-        <b>No liquidity yet</b>
+        <b id="poolStatusHead">No liquidity yet</b>
         <span id="poolStatusText">The RPO / USDT pool is empty. Liquidity coming soon.</span>
       </div>
       <div class="pool-balance">
@@ -344,6 +362,7 @@
         <div><span>Implied rate</span><b id="liqRateLine">—</b></div>
         <div><span>Your pool share (demo)</span><b id="liqShareLine">—</b></div>
       </div>
+      <div class="liq-warn" id="liqWarn" style="display:none"></div>
       <button class="btn btn-block" id="addLiqBtn" type="button">Add liquidity (demo)</button>
     </div>
 
@@ -600,11 +619,29 @@
       ? fmt(q.min) + ' ' + recvToken
       : '—';
   }
-  payInput.addEventListener('input', updateQuote);
+  payInput.addEventListener('input', function () {
+    document.querySelectorAll('#swapPctRow button').forEach(function (x) { x.className = ''; });
+    updateQuote();
+  });
   document.getElementById('flipBtn').addEventListener('click', function () {
     payToken = payToken === 'RPO' ? 'USDT' : 'RPO';
     payInput.value = '';
+    document.querySelectorAll('#swapPctRow button').forEach(function (x) { x.className = ''; });
     updateQuote();
+  });
+  // Percent buttons (25 / 50 / 75 / Max) — fill "You pay" with % of your balance, like Trade
+  document.querySelectorAll('#swapPctRow button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#swapPctRow button').forEach(function (x) { x.className = ''; });
+      b.className = 'on';
+      var pct = parseFloat(b.getAttribute('data-pct')) || 0;
+      var bal = payToken === 'RPO' ? getRpoBal() : getUsdtBal();
+      var amt = payToken === 'RPO'
+        ? Math.floor(bal * pct / 100)
+        : Math.round(bal * pct / 100 * 100) / 100;
+      payInput.value = amt > 0 ? amt : '';
+      updateQuote();
+    });
   });
 
   // Swap history (demo, localStorage)
@@ -716,6 +753,10 @@
     var u = document.getElementById('poolUsdtBal');
     if (r) r.textContent = fmt(b.rpo, 2) + ' RPO';
     if (u) u.textContent = '$' + fmt(b.usdt, 2) + ' USDT';
+    var sr = document.getElementById('swapRpoBal');
+    var su = document.getElementById('swapUsdtBal');
+    if (sr) sr.textContent = fmt(b.rpo, 2) + ' RPO';
+    if (su) su.textContent = '$' + fmt(b.usdt, 2) + ' USDT';
   }
   function renderPool() {
     renderPoolBalance();
@@ -725,6 +766,7 @@
     var empty = document.getElementById('liqPositionsEmpty');
     ul.innerHTML = '';
     empty.style.display = pos.length ? 'none' : '';
+    document.getElementById('poolStatusHead').textContent = pos.length ? 'Demo liquidity' : 'No liquidity yet';
     document.getElementById('poolStatusText').textContent = pos.length
       ? 'Demo positions only — ' + fmt(tot.rpo) + ' RPO + $' + fmt(tot.usdt, 2) + ' USDT in the demo pool. No real liquidity yet.'
       : 'The RPO / USDT pool is empty. Liquidity coming soon.';
@@ -765,8 +807,19 @@
     var usdt = parseFloat(document.getElementById('liqUsdt').value) || 0;
     var rateEl = document.getElementById('liqRateLine');
     var shareEl = document.getElementById('liqShareLine');
+    var warnEl = document.getElementById('liqWarn');
     if (rpo > 0 && usdt > 0) {
-      rateEl.textContent = '1 RPO = ' + fmt(usdt / rpo, 4) + ' USDT';
+      var rate = usdt / rpo;
+      rateEl.textContent = '1 RPO = ' + fmt(rate, 4) + ' USDT';
+      // Warn if the entered ratio is far from the demo rate (1 RPO = 0.0007
+      // USDT) — e.g. 1 RPO + 1000 USDT implies 1 RPO = 1,000 USDT, ~1.4M x
+      // the demo rate. Almost always a typo; never add silently at that price.
+      if (rate > DEMO_RATE * 5 || rate < DEMO_RATE / 5) {
+        warnEl.style.display = '';
+        warnEl.textContent = '⚠️ This rate is far from the demo rate (1 RPO = 0.0007 USDT) — check your amounts before adding.';
+      } else {
+        warnEl.style.display = 'none';
+      }
       var tot = poolTotals(loadPositions());
       var myUsd = rpo * DEMO_RATE + usdt;
       var share = (tot.usd + myUsd) > 0 ? (myUsd / (tot.usd + myUsd) * 100) : 100;
@@ -774,6 +827,7 @@
     } else {
       rateEl.textContent = '—';
       shareEl.textContent = '—';
+      warnEl.style.display = 'none';
     }
   }
   document.getElementById('liqRpo').addEventListener('input', updateLiqQuote);
