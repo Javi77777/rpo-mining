@@ -243,7 +243,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="panel" id="panel-farm">
       <h2>🌾 My Farm</h2>
       <p class="small">One farm plot — buy it for 1,000 RPO first (nothing in the game is free except your name and character). It starts empty: build the cottage, barn and garden beds with materials (wood, stone) bought in the Market, then plant, raise animals and hire workers. Your house, livestock and garden all live on this one plot.</p>
-      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (5 RPO each, Cow 50 RPO) — unfed 3 days they get sick, unfed 7 days they die.</div>
+      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die.</div>
       <h3 class="mt">🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage houses your workers, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
@@ -251,7 +251,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <p class="small">5 garden beds — build a bed (5 wood) first, then plant one crop per bed. Buy a seed from us, grow it, sell the harvest back to us.</p>
       <div class="grid" id="farm-crops"></div>
       <h3 class="mt">🐄 Livestock — we buy your produce</h3>
-      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Collect every 7 days — produce is only ready to sell once a week; leave it uncollected past 7 days and your animals get sick; treat them for 50 RPO or they die in 7 days. Feed them every day (5 RPO each, Cow 50 RPO) — unfed 3 days they get sick, unfed 7 days they die. Max 1,000 animals in total.</p>
+      <p class="small">Buy an animal once. It produces every day — collect and sell the produce to us. Collect every 7 days — produce is only ready to sell once a week; leave it uncollected past 7 days and your animals get sick; treat them for 50 RPO or they die in 7 days. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die. Max 1,000 animals in total.</p>
       <div class="grid" id="farm-animals"></div>
       <div class="grid2 mt">
         <div class="card" id="farm-workers"></div>
@@ -298,7 +298,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
-          <p class="small">Buy an animal once and it produces every day: Chicken → eggs, Goat → milk, Sheep → wool, Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (5 RPO each, Cow 50 RPO) — unfed 3 days = sick, unfed 7 days = dead. Animals need a Barn first.</p>
+          <p class="small">Buy an animal once and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk, Sheep → wool, Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days = sick, unfed 7 days = dead. You can sell any animal back to us for 75% of its price (Chicken 168.75, Goat 1,687.5, Sheep 1,552.5, Cow 16,875 RPO). Animals need a Barn first.</p>
         </div>
         <div class="card">
           <h3>5️⃣ Hire workers — they earn for you</h3>
@@ -306,7 +306,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>⚠️ 6️⃣ Take care of your farm — or lose it</h3>
-          <p class="small">Crops <b>wither</b> if not harvested within <b>24 hours</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>7 days</b> — treat them for 50 RPO or they <b>die in 7 days</b>. Feed animals every day (5 RPO each, Cow 50 RPO): unfed <b>3 days</b> = sick, unfed <b>7 days</b> = dead. Check your farm every day.</p>
+          <p class="small">Crops <b>wither</b> if not harvested within <b>24 hours</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>7 days</b> — treat them for 50 RPO or they <b>die in 7 days</b>. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each): unfed <b>3 days</b> = sick, unfed <b>7 days</b> = dead. Check your farm every day.</p>
         </div>
         <div class="card">
           <h3>⛏️ 7️⃣ Mine with rigs — passive income</h3>
@@ -462,10 +462,10 @@ const CROPS = {
   pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:157, hours:168},
 };
 const ANIMALS = {
-  chicken:{name:'Chicken', emoji:'🐔', price:1800,  produce:'Eggs', perDay:20,  feed:5},
-  goat:   {name:'Goat',    emoji:'🐐', price:2250,  produce:'Milk', perDay:25,  feed:5},
-  sheep:  {name:'Sheep',   emoji:'🐑', price:2070,  produce:'Wool', perDay:23,  feed:5},
-  cow:    {name:'Cow',     emoji:'🐄', price:22500, produce:'Milk', perDay:250, feed:50},
+  chicken:{name:'Chicken', emoji:'🐔', price:225,   produce:'Eggs', perDay:2.5, feed:0.25},
+  goat:   {name:'Goat',    emoji:'🐐', price:2250,  produce:'Milk', perDay:25,  feed:2.5},
+  sheep:  {name:'Sheep',   emoji:'🐑', price:2070,  produce:'Wool', perDay:23,  feed:2.3},
+  cow:    {name:'Cow',     emoji:'🐄', price:22500, produce:'Milk', perDay:250, feed:25},
 };
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
 /* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
@@ -487,15 +487,27 @@ function buyFishPass(){
 /* Neglect: crops wither 24h after they are ready (warn when <6h left);
    animals get sick if produce is left uncollected >7 days (treat 50 RPO),
    and die if left sick for 7 days.
-   Care rule (user 1 Des): animals must be fed every day — 5 RPO each (Cow 50 RPO).
+   Care rule (user 1 Des): animals must be fed every day — feed = 10% of daily
+   yield (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each). Net payback is
+   exactly 100 days for every animal (gross 90 days).
    Unfed 3 days = sick, unfed 7 days = dead. Feeding only resets the hunger
    clock — yield is purely time-based, so feeding twice a day costs twice
    and adds NOTHING extra. Treating does NOT feed: a treated-but-unfed
    animal falls sick again (otherwise treat-at-50-flat would let a 1,000
-   animal farm dodge the 5 RPO/animal feed cost). */
+   animal farm dodge the per-animal feed cost). */
 const CROP_WITHER_AFTER = 24*HOUR, CROP_WITHER_WARN = 6*HOUR;
 const ANIMAL_SICK_AFTER = 7*DAY, ANIMAL_TREAT = 50, ANIMAL_DIE_AFTER = 7*DAY;
-const ANIMAL_FEED = 5, ANIMAL_FEED_SICK_AFTER = 3*DAY, ANIMAL_FEED_DIE_AFTER = 7*DAY;
+const ANIMAL_FEED_SICK_AFTER = 3*DAY, ANIMAL_FEED_DIE_AFTER = 7*DAY;
+// Feed = 10% of daily yield (user rule 1 Des). Each type lists its feed
+// explicitly; the fallback computes it (rounded to cents) for future types.
+function feedEach(k){ const a = ANIMALS[k]; return a.feed !== undefined ? a.feed : Math.round(a.perDay*0.1*100)/100; }
+// Livestock sell-back (user 1 Des): the house buys back ANY animal at 75% of
+// its buy price (25% haircut — the reason livestock must break even in
+// 90-100 days: you cannot flip animals for a profit). Chicken 168.75,
+// Goat 1,687.5, Sheep 1,552.5, Cow 16,875 RPO. Sick animals cannot be sold
+// (price for sick animals is still undecided — open item); dead animals are
+// already gone (count 0), so there is nothing to sell.
+function sellbackPrice(k){ return ANIMALS[k].price * 0.75; }
 // After treating, the animal gets a 1-hour grace before the hunger clock can
 // sicken it again — otherwise render() -> farmTick() would re-sicken it inside
 // the very same treat click, before the player can press Feed. The grace only
@@ -556,7 +568,12 @@ function ensureFarm(){
   // migration: existing progress implies the structure was already built
   if (S.farm.workers.length) S.farm.built.cottage = true;
   if (Object.keys(ANIMALS).some(k=>S.farm.animals[k] && S.farm.animals[k].count>0)) S.farm.built.barn = true;
-  S.farm.crops.forEach((g,i)=>{ if (i < FARM_BEDS){ S.farm.built.beds[i] = true; if (g.bed === undefined) g.bed = i; } });
+  // migration: existing progress implies the structure was already built.
+  // NOTE: mark the bed the crop actually grows in (g.bed), NOT the crop's
+  // array index — using the index resurrected sold beds on every load and
+  // could mark a never-built bed as built for free (found by the sell-back
+  // tests, 1 Des).
+  S.farm.crops.forEach((g,i)=>{ if (g.bed === undefined) g.bed = i; if (g.bed < FARM_BEDS) S.farm.built.beds[g.bed] = true; });
   // migration: neglect fields — readyAt is when the crop became ready
   S.farm.crops.forEach(g=>{
     if (CROPS[g.crop]){
@@ -602,7 +619,7 @@ function farmTick(){
   // die if sick 7 days OR unfed 7 days. The two sick triggers coexist (whichever
   // hits first); the two death triggers coexist too. Feeding never cures sickness
   // (only treat does) and treating never feeds (only feed does) — otherwise the
-  // flat 50 RPO treat would let a big farm dodge the 5 RPO/animal feed cost. ---
+  // flat 50 RPO treat would let a big farm dodge the per-animal feed cost (10% of yield). ---
   for (const k of Object.keys(ANIMALS)){
     const st = S.farm.animals[k];
     if (!st || !st.count) continue;
@@ -646,7 +663,7 @@ function fmtDur(ms){
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
-const fmt = n => Math.floor(n).toLocaleString('en-US');
+const fmt = n => (Number.isInteger(n) ? Math.floor(n).toLocaleString('en-US') : (Math.round(n*100)/100).toLocaleString('en-US', {maximumFractionDigits:2}));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const todayStr = () => new Date().toISOString().slice(0,10);
 const levelFromREP = rep => Math.min(20, Math.floor(rep/50) + 1);
@@ -840,7 +857,7 @@ function renderCity(){
         '<div class="kv"><span>Pending</span><b>'+fmt(pendP)+' RPO</b></div>' + bHtml +
         '<div class="row-flex mt">' +
           (listed ? '<span class="pill amber">Listed for sale: '+fmt(listed.price)+' RPO — waiting for a buyer</span><button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+listed.id+'\')">Cancel listing</button>'
-                  : '<button class="btn btn-ghost btn-sm" onclick="listForSale(\''+p.id+'\')">💰 Sell (P2P)</button>') +
+                  : '<button class="btn btn-ghost btn-sm" onclick="listForSale(\''+p.id+'\')">💰 Sell (P2P)</button><button class="btn btn-sm" onclick="sellPlot(\''+p.id+'\')">🏠 Sell to house — '+fmt(plotSellbackValue(p))+' RPO</button>') +
         '</div></div>';
     }).join('');
   }
@@ -1090,7 +1107,7 @@ function renderFarm(){
     '<p class="small">'+FARM_BUILD.barn.desc+'</p>' +
     '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.barn.mats)+'</b></div>' +
     '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.barn.mats)+'</b></div>' +
-    (b.barn ? '<p class="small mt">✅ Built — you can buy animals.</p>'
+    (b.barn ? '<p class="small mt">✅ Built — you can buy animals.</p><button class="btn btn-sm mt" onclick="sellFarmBuild(\'barn\')">💰 Sell barn — '+fmt(farmBuildSellback('barn'))+' RPO</button>'
       : '<button class="btn btn-block mt" onclick="buildFarm(\'barn\')">🔨 Build Barn</button>') + '</div>';
   // --- garden beds: build a bed (5 wood), then plant one crop per bed ---
   $('#farm-crops').innerHTML = [0,1,2,3,4].map(i=>{
@@ -1125,7 +1142,8 @@ function renderFarm(){
     return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+' <span class="tag">empty</span></h3>' +
       '<p class="small">Pick a crop, buy its seed from us, grow it, sell the harvest back to us.</p>' +
       '<select id="bed-crop-'+i+'">'+opts+'</select>' +
-      '<button class="btn btn-block mt" onclick="plantCropBed('+i+')">🌱 Buy Seed & Plant</button></div>';
+      '<button class="btn btn-block mt" onclick="plantCropBed('+i+')">🌱 Buy Seed & Plant</button>' +
+      '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmBuild(\'bed\','+i+')">💰 Sell bed — '+fmt(farmBuildSellback('bed'))+' RPO</button></div>';
   }).join('');
   // --- livestock: buy once, sell the produce to us (barn required) ---
   $('#farm-animals').innerHTML = (b.barn ? '' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (20 wood + 10 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
@@ -1137,22 +1155,24 @@ function renderFarm(){
     const pend = animalPending(k, refTime);
     const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
     const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
-    // feeding: per-animal cost (Cow 50 RPO, others 5 RPO) — whole pen or nothing, no selective feeding
-    const feedEach = a.feed||ANIMAL_FEED, feedCost = feedEach*st.count;
+    // feeding: per-animal cost (10% of yield) — whole pen or nothing, no selective feeding
+    const feedPer = feedEach(k), feedCost = feedPer*st.count;
     const unfedDays = st.count>0 ? (now-(st.lastFed||st.lastCollect||now))/DAY : 0;
     return '<div class="card"'+(sick?' style="border-color:var(--red)"':'')+'><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span>'+(sick?' <span class="pill red">🤒 Sick</span>':'')+'</h3>' +
       '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
       '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
-      (st.count>0 ? '<div class="kv"><span>Feed</span><b>'+fmt(feedEach)+' RPO each · last fed '+(st.lastFed? Math.floor(unfedDays)+'d ago':'never')+'</b></div>' : '') +
+      (st.count>0 ? '<div class="kv"><span>Feed</span><b>'+fmt(feedPer)+' RPO each · last fed '+(st.lastFed? Math.floor(unfedDays)+'d ago':'never')+'</b></div>' : '') +
       (sick
         ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat soon or it will die in '+fmtDur(dieIn)+'.</p>' +
           '<div class="row-flex mt"><button class="btn btn-sm" onclick="treatAnimal(\''+k+'\')" '+(S.rpo>=ANIMAL_TREAT?'':'disabled')+'>💊 Treat — '+fmt(ANIMAL_TREAT)+' RPO</button>' +
           '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
+          '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" disabled>💰 Sell — '+fmt(sellbackPrice(k))+' RPO</button>' +
           '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'
         : ((uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 7 days.</p>' : '') +
           (unfedDays>=2 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not fed for '+Math.floor(unfedDays)+' days — feed them or they get sick at 3 days unfed (die at 7).</p>' : '') +
           '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
           '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
+          '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k))+' RPO</button>' +
           '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'));
   }).join('');
   // --- workers (cottage required) ---
@@ -1303,9 +1323,9 @@ function treatAnimal(k){
   // NOTE: treating does NOT feed — the animal is still hungry. Feed it within
   // the 1-hour grace or it will fall sick again (grace only delays the re-sick).
   save(); render();
-  toast('💊 Treated your '+ANIMALS[k].name+'(s) — healthy and producing again!'+(pend>0 ? ' Also sold the produce from before they got sick: +'+fmt(pend)+' RPO.' : '')+' ⚠️ They are still hungry — feed them now ('+fmt(ANIMALS[k].feed||ANIMAL_FEED)+' RPO each) or they will fall sick again within an hour.');
+  toast('💊 Treated your '+ANIMALS[k].name+'(s) — healthy and producing again!'+(pend>0 ? ' Also sold the produce from before they got sick: +'+fmt(pend)+' RPO.' : '')+' ⚠️ They are still hungry — feed them now ('+fmt(feedEach(k))+' RPO each) or they will fall sick again within an hour.');
 }
-// --- livestock feeding: per-animal feed cost (Cow 50 RPO, others 5 RPO), once a
+// --- livestock feeding: per-animal feed cost (10% of daily yield: Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO), once a
 // day. Feeding is binary: it only resets the hunger clock (lastFed). Yield is
 // purely time-based, so feeding twice in one day costs twice and adds NOTHING
 // extra — repeated feeding is wasted RPO by design. Feeding never cures
@@ -1315,12 +1335,91 @@ function feedAnimals(k){
   const a = ANIMALS[k];
   const st = S.farm.animals[k];
   if (!st || !st.count) return;
-  const cost = (a.feed||ANIMAL_FEED) * st.count;
-  if (S.rpo < cost){ toast('Not enough RPO. Feeding '+st.count+' '+a.name+'(s) costs '+fmt(cost)+' RPO ('+fmt(a.feed||ANIMAL_FEED)+' RPO each).', true); return; }
+  const cost = feedEach(k) * st.count;
+  if (S.rpo < cost){ toast('Not enough RPO. Feeding '+st.count+' '+a.name+'(s) costs '+fmt(cost)+' RPO ('+fmt(feedEach(k))+' RPO each).', true); return; }
   S.rpo -= cost;
   st.lastFed = Date.now();
   save(); render();
-  toast('🍽️ Fed '+st.count+' '+a.name+'(s) — '+fmt(cost)+' RPO ('+fmt(a.feed||ANIMAL_FEED)+' RPO each).');
+  toast('🍽️ Fed '+st.count+' '+a.name+'(s) — '+fmt(cost)+' RPO ('+fmt(feedEach(k))+' RPO each).');
+}
+// --- sell back ONE animal to us, at 75% of its buy price (25% haircut).
+// Sells the NEWEST animal (last born entry): its uncollected produce goes
+// with it; the older animals keep their own pending. Sick animals cannot be
+// sold — the sell price for sick animals is still undecided (open item).
+function sellAnimal(k){
+  ensureFarm();
+  const a = ANIMALS[k];
+  const st = S.farm.animals[k];
+  if (!st || !st.count) return;
+  if (st.sick){ toast('Your '+a.name+'(s) are sick — treat them first (50 RPO). Selling sick animals is not decided yet.', true); return; }
+  if (!Array.isArray(st.born)) st.born = Array(st.count).fill(st.lastCollect||Date.now());
+  st.born.pop(); // the newest animal (smallest pending) leaves with its uncollected produce
+  st.count--;
+  if (st.count === 0){ st.lastCollect = 0; st.lastFed = 0; st.treatedAt = 0; st.born = []; }
+  const price = sellbackPrice(k);
+  S.rpo += price;
+  save(); render();
+  toast(a.emoji+' Sold a '+a.name+' back to us for +'+fmt(price)+' RPO (75% of the '+fmt(a.price)+' RPO price).');
+}
+/* ---------- sell-back to the house: land plots + farm buildings (90%) ----------
+   Land plots and farm buildings sell back at 90% of the buy price (10%
+   haircut — different from livestock's 25%). A plot is sold as a unit:
+   price = 90% x (land price + building value). Building value: shop =
+   LAND.shopCost, house = HOUSE.buildCost (1,500). House UPGRADE costs are
+   NOT counted — same as the P2P suggested price (land + buildCost only);
+   the upgrade RPO is sunk on sale (open item for the user to change).
+   Pending plot earnings are collected automatically at sale (same formula
+   as collectAll for that plot — land has no collect gate, so this is not a
+   bypass). A plot with an active P2P listing cannot be sold to the house
+   (cancel the listing first). Farm buildings: barn = 90% of 450 RPO,
+   bed = 90% of 250 RPO (material value). Cottage and the farm plot itself
+   are NOT sellable (not requested). */
+function plotBaseValue(p){
+  const L = LAND[p.tier];
+  let v = L.price;
+  if (p.building === 'shop') v += L.shopCost;
+  else if (p.building === 'house') v += HOUSE.buildCost;
+  return v;
+}
+function plotSellbackValue(p){ return Math.round(plotBaseValue(p) * 0.9 * 100) / 100; }
+function plotPending(p){
+  const days = Math.min(7, (Date.now()-(p.lastCollect||Date.now()))/DAY);
+  if (days <= 0) return {rpo:0, rep:0};
+  return {rpo:Math.floor(plotRate(p)*days*yieldMult()), rep:Math.floor(plotRepRate(p)*days)};
+}
+function sellPlot(plotId){
+  const p = S.land.find(x=>x.id===plotId); if (!p) return;
+  if (S.listings.find(l=>l.plotId===plotId)){ toast('This plot is listed for P2P sale — cancel the listing first.', true); return; }
+  const L = LAND[p.tier];
+  const base = plotBaseValue(p);
+  const price = plotSellbackValue(p);
+  const pend = plotPending(p);
+  S.land = S.land.filter(x=>x.id!==plotId);
+  S.rpo += price + pend.rpo; S.rep += pend.rep;
+  save(); render();
+  toast('🏙️ Sold '+L.name+(p.building==='shop'?' ('+L.shopName+')':p.building==='house'?' (House Lv '+(p.houseLevel||1)+')':'')+' back to us for +'+fmt(price)+' RPO (90% of '+fmt(base)+' RPO)'+(pend.rpo?' + '+fmt(pend.rpo)+' RPO pending earnings':'')+(pend.rep?' + '+pend.rep+' REP':'')+'.');
+}
+function farmBuildSellback(kind){ return Math.round(matsValue(FARM_BUILD[kind].mats) * 0.9 * 100) / 100; }
+function sellFarmBuild(kind, idx){
+  ensureFarm();
+  if (kind==='barn'){
+    if (!S.farm.built.barn) return;
+    const n = Object.keys(ANIMALS).reduce((s,k)=>s+((S.farm.animals[k]||{}).count||0),0);
+    if (n>0){ toast('Your barn still has '+n+' animal(s) — sell them back first.', true); return; }
+    const price = farmBuildSellback('barn');
+    S.farm.built.barn = false;
+    S.rpo += price;
+    save(); render();
+    toast('🏚️ Sold the barn back to us for +'+fmt(price)+' RPO (90% of '+fmt(matsValue(FARM_BUILD.barn.mats))+' RPO).');
+  } else if (kind==='bed'){
+    if (!S.farm.built.beds[idx]) return;
+    if (S.farm.crops.find(x=>x.bed===idx)){ toast('This bed still has a growing crop — harvest or clear it first.', true); return; }
+    const price = farmBuildSellback('bed');
+    S.farm.built.beds[idx] = false;
+    S.rpo += price;
+    save(); render();
+    toast('🛏️ Sold garden bed '+(idx+1)+' back to us for +'+fmt(price)+' RPO (90% of '+fmt(matsValue(FARM_BUILD.bed.mats))+' RPO).');
+  }
 }
 function hireWorker(){
   ensureFarm();
