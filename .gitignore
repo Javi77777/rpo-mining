@@ -3,3 +3,4 @@ deployer-wallet.json
 *wallet*.json
 *.pem
 .env
+.worker-secret

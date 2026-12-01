@@ -314,7 +314,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>💰 8️⃣ Withdraw — minimum 1,000 RPO</h3>
-          <p class="small">Withdraw from your dashboard once you reach <b>1,000 RPO</b> — smaller amounts stay in the game. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge, Trade (P2P) and Swap also need a minimum of 1,000 RPO per order.</p>
+          <p class="small">Withdraw from your dashboard once you reach <b>1,000 RPO</b> — smaller amounts stay in the game. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge, Trade (P2P) and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in <b>🏛️ Facilities → Game Bank</b> — your balance then lives on the server (localStorage cannot be edited to fake it), and a withdrawal queues a payout there (min 1,000 RPO, paid manually by the team).</p>
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
@@ -479,6 +479,7 @@ const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
    No tiers: everyone pays the same 15 RPO. Odds: 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast. */
 const FISH_PASS = {price:15, casts:3, odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]};
 function buyFishPass(){
+  if (BANK.enabled) return bankEvent('buyFishPass', {});
   const t = FISH_PASS;
   const d = todayStr();
   if (!S.actDaily || S.actDaily.date !== d){ S.actDaily = {date:d, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
@@ -568,6 +569,7 @@ function robotFeedDue(){
   return {cost:Math.round(cost*100)/100, types};
 }
 function rentRobot(plot){
+  if (BANK.enabled) return bankEvent('rentRobot', {plot});
   ensureFarm();
   if (!S.player) return;
   if (plot < 0 || plot >= farmPlots()){ toast('That plot does not exist yet — buy another farm plot first.', true); return; }
@@ -624,6 +626,7 @@ function robotTick(now){
    Selling the last plot (plots -> 0) makes the barn/cottage dormant; they
    work again if a plot is bought back. */
 function sellFarmPlot(){
+  if (BANK.enabled) return bankEvent('sellFarmPlot', {});
   ensureFarm();
   const n = farmPlots();
   if (n <= 0){ toast('You own no farm plot to sell.', true); return; }
@@ -646,6 +649,7 @@ function sellFarmPlot(){
 const FARM_PLOT_SELLBACK = 900; // 90% of the 1,000 RPO plot price (user 1 Des)
 function buyFarmPlot(){
   if (!S.player) return;
+  if (BANK.enabled) return bankEvent('buyFarmPlot', {});
   ensureFarm();
   if (S.rpo < FARM_PLOT_PRICE){ toast('Not enough RPO. A farm plot costs '+fmt(FARM_PLOT_PRICE)+' RPO — mine, do quests, or buy RPO first.', true); return; }
   S.rpo -= FARM_PLOT_PRICE;
@@ -830,6 +834,169 @@ function load(){
   S = freshState();
 }
 
+/* ---------- Game Bank (server-side ledger) ----------
+   The Game Bank is a Cloudflare Worker that holds the TRUE balance:
+   https://rpo-game-bank.aura-spirits-game.workers.dev
+   Once connected, localStorage is only a DISPLAY CACHE: every RPO move
+   goes through the Worker, which re-validates it against its own state
+   (balance, REP, assets, daily caps, cooldowns) and computes the amount
+   itself. Editing localStorage changes what you SEE, never what you can
+   WITHDRAW — withdrawals pay only the server balance (min 1,000 RPO)
+   and only create a payout record (no automatic on-chain payment).
+   Auth: personal_sign challenge -> 7-day session token. Gameplay events
+   use the session (the Worker still re-validates every amount, so a
+   stolen token can only PLAY, never withdraw). Withdrawals need a fresh
+   per-action signature. Every event carries an idempotency key.
+   When NOT connected, the game behaves exactly as before (local demo). */
+const BANK_URL = 'https://rpo-game-bank.aura-spirits-game.workers.dev';
+const BANK = { url: BANK_URL, enabled: false, wallet: null, session: null, payouts: [], queue: Promise.resolve(), syncing: false };
+function bankUid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+async function bankFetch(path, body){
+  const res = await fetch(BANK.url + path, { method: body ? 'POST' : 'GET', headers: {'content-type':'application/json'}, body: body ? JSON.stringify(body) : undefined });
+  const j = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error(j.error || ('Bank error ' + res.status));
+  return j;
+}
+function bankApplySnapshot(s){
+  if (!s) return;
+  S.rpo = s.balance; S.rep = s.rep; S.happiness = s.happiness;
+  S.bank.deposited = s.bankDeposited;
+  S.land = s.land || []; S.inventory = s.inventory || {};
+  S.meals = s.meals || 0; S.feasts = s.feasts || 0;
+  S.pets = s.pets || []; S.skills = s.skills || [];
+  S.guild = s.guild || null; S.guildRepClaimed = !!s.guildRepClaimed;
+  S.visited = s.visited || {}; S.parkAt = s.parkAt || 0;
+  S.actDaily = Object.assign({}, s.day, { date: (s.day && s.day.date) || todayStr() });
+  S.fishCasts = (s.day && s.day.fishCasts) || 0;
+  S.act = s.act || {};
+  S.missions = s.missions || S.missions;
+  S.tradeOrder = s.tradeOrder || null; S.deliveryJob = s.deliveryJob || null; S.craftOrder = s.craftOrder || null;
+  S.farm = s.farm || S.farm; S.streak = s.streak || 0; S.lastLogin = s.lastLogin || null;
+  S.demoBought = s.demoBought || [];
+  if (Array.isArray(s.payouts)) BANK.payouts = s.payouts;
+  save(); render();
+}
+function bankEvent(type, params){
+  params = params || {};
+  const run = BANK.queue.then(async ()=>{
+    const eventId = bankUid();
+    const j = await bankFetch('/api/event', { session: BANK.session, eventId, type, params });
+    bankApplySnapshot(j.state);
+    if (j.message) toast(j.message);
+    return true;
+  }).catch(e=>{
+    toast('🏦 Bank: ' + (e.message || 'request failed') + ' — nothing changed.', true);
+    return false;
+  });
+  BANK.queue = run.catch(()=>{});
+  return run;
+}
+async function bankConnect(){
+  if (BANK.enabled) return;
+  try {
+    let wallet = null, signature = null, message = null;
+    const challenge = (addr)=> 'RPO Game Bank connect: ' + addr + ' · ' + Date.now();
+    if (window.ethereum) {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      wallet = accounts[0];
+      message = challenge(wallet);
+      signature = await window.ethereum.request({ method: 'personal_sign', params: [message, wallet] });
+    } else {
+      wallet = prompt('Your wallet address (0x...):');
+      if (!wallet || !/^0x[0-9a-fA-F]{40}$/.test(wallet.trim())){ toast('Bank: invalid wallet address.', true); return; }
+      wallet = wallet.trim();
+      message = challenge(wallet);
+      signature = prompt('Sign this message with your wallet, then paste the signature:\n\n' + message);
+      if (!signature) return;
+      signature = signature.trim();
+    }
+    const j = await bankFetch('/api/auth', { wallet, message, signature });
+    BANK.wallet = j.wallet; BANK.session = j.session;
+    try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch(e){}
+    const st = await bankFetch('/api/state?wallet=' + j.wallet);
+    const fresh = !st.migrated && st.balance === 0 && (!st.land || !st.land.length) && (!st.farm || st.farm.plots === 0);
+    const hasLocal = (S.rpo > 0 || (S.land && S.land.length) || (S.farm && (S.farm.plots > 0 || (S.farm.crops && S.farm.crops.length))));
+    if (fresh && hasLocal) {
+      try { localStorage.setItem('rpo_city_v1_backup_pre_bank', JSON.stringify(S)); } catch(e){}
+      if (confirm('Your Game Bank is empty (0 RPO). Move your local save (' + fmt(S.rpo) + ' RPO + farm) into the Bank ONCE? This is recorded on the server. (Cancel = stay in local mode, nothing changes.)')) {
+        const m = await bankFetch('/api/migrate', { session: BANK.session, save: { rpo: S.rpo, rep: S.rep, happiness: S.happiness, bank: S.bank, land: S.land, inventory: S.inventory, meals: S.meals, feasts: S.feasts, pets: S.pets, skills: S.skills, guild: S.guild, guildRepClaimed: S.guildRepClaimed, farm: S.farm, demoBought: S.demoBought } });
+        bankApplySnapshot(m.state);
+        toast('🏦 Local save moved into the Game Bank once. ' + (m.message || ''));
+      } else {
+        toast('Bank: staying in local mode. Connect again anytime to move your save.', true);
+        BANK.session = null; BANK.wallet = null;
+        try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e){}
+        render(); return;
+      }
+    } else {
+      bankApplySnapshot(st);
+    }
+    BANK.enabled = true;
+    toast('🏦 Game Bank connected: ' + j.wallet.slice(0,6) + '…' + j.wallet.slice(-4) + '. Your RPO now lives on the server — editing localStorage cannot change it.');
+    render();
+  } catch(e){ toast('🏦 Bank connect failed: ' + (e.message || e), true); }
+}
+function bankDisconnect(){
+  BANK.enabled = false; BANK.session = null; BANK.wallet = null; BANK.payouts = [];
+  try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e){}
+  toast('🏦 Disconnected from the Game Bank. Local demo mode — your last server state stays as the local save.');
+  render();
+}
+async function bankSync(){
+  if (!BANK.enabled || BANK.syncing) return;
+  BANK.syncing = true;
+  try {
+    const st = await bankFetch('/api/state?wallet=' + BANK.wallet);
+    bankApplySnapshot(st);
+    toast('🏦 Synced with the Game Bank.');
+  } catch(e){ toast('🏦 Sync failed: ' + (e.message || e), true); }
+  BANK.syncing = false;
+}
+async function bankWithdraw(){
+  if (!BANK.enabled){ toast('Connect the Game Bank first.', true); return; }
+  const raw = prompt('Withdraw RPO from the Game Bank to your wallet (minimum 1,000 RPO). Amount:', '1000');
+  if (raw === null) return;
+  const amount = Math.floor(Number(raw));
+  if (!amount || amount < 1000){ toast('Minimum withdrawal is 1,000 RPO.', true); return; }
+  if (amount > S.rpo){ toast('Not enough RPO in the Game Bank (balance ' + fmt(S.rpo) + ').', true); return; }
+  try {
+    const eventId = bankUid();
+    const message = 'RPO Game Bank withdraw: ' + amount + ' RPO to ' + BANK.wallet + ', ' + eventId;
+    let signature;
+    if (window.ethereum) {
+      signature = await window.ethereum.request({ method: 'personal_sign', params: [message, BANK.wallet] });
+    } else {
+      signature = prompt('Sign this message with your wallet, then paste the signature:\n\n' + message);
+      if (!signature) return;
+      signature = signature.trim();
+    }
+    const j = await bankFetch('/api/withdraw', { wallet: BANK.wallet, amount, message, signature, eventId });
+    bankApplySnapshot(j.state);
+    toast('💸 ' + (j.message || 'Withdrawal queued.'));
+    render();
+  } catch(e){ toast('🏦 Withdraw failed: ' + (e.message || e), true); }
+}
+async function bankRestoreSession(){
+  let sess = null, wall = null;
+  try { sess = localStorage.getItem('rpo_bank_session'); wall = localStorage.getItem('rpo_bank_wallet'); } catch(e){}
+  if (!sess || !wall) return false;
+  try {
+    const me = await bankFetch('/api/me?session=' + encodeURIComponent(sess));
+    BANK.wallet = me.wallet; BANK.session = sess; BANK.enabled = true;
+    const st = await bankFetch('/api/state?wallet=' + me.wallet);
+    bankApplySnapshot(st);
+    return true;
+  } catch(e){
+    try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e2){}
+    return false;
+  }
+}
+function bankCardHtml(){
+  if (!BANK.enabled) return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3><p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it. Connect your wallet to move your balance to the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button></div>';
+  const queued = BANK.payouts.filter(p=>p.status==='queued');
+  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance or your withdrawals.</p><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><button class="btn btn-sm" onclick="bankWithdraw()">💸 Withdraw RPO (min 1,000)</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>';
+}
+
 /* ---------- economy helpers ---------- */
 function yieldMult(){
   let m = 1 + (S.happiness/1000);           // happiness: up to +10%
@@ -881,7 +1048,7 @@ function useMats(mats){ for (const k in mats) S.inventory[k] = (S.inventory[k]||
 
 /* ---------- daily tick (on load) ---------- */
 function tick(){
-  farmTick();
+  if (!BANK.enabled) farmTick();
   const now = Date.now();
   // hunger / health decay over real time
   const mins = (now - (S.lastSeen||now)) / MIN;
@@ -892,17 +1059,20 @@ function tick(){
     if (S.health <= 0) S.health = 0;
   }
   S.lastSeen = now;
-  // daily login streak (counter only — no RPO payout: login bonus is not in the final economy)
+  // daily login streak + missions reset — local only. When the Game Bank is
+  // connected the server does this (streak REP + mission reset, WIB day).
   const t = todayStr();
-  if (S.lastLogin !== t){
-    const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
-    S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
-    S.rep += 2;
-    S.lastLogin = t;
-    setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! +2 REP'), 600);
+  if (!BANK.enabled){
+    if (S.lastLogin !== t){
+      const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
+      S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
+      S.rep += 2;
+      S.lastLogin = t;
+      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! +2 REP'), 600);
+    }
+    // missions reset
+    if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
   }
-  // missions reset
-  if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
   save();
 }
 
@@ -934,7 +1104,8 @@ function renderTop(){
     '<span class="chip"><span class="lbl">⭐ REP</span><b>'+fmt(S.rep)+'</b></span>' +
     '<span class="chip"><span class="lbl">🎖️ Level</span><b>'+lvl+'</b>/20</span>' +
     '<span class="chip"><span class="lbl">😋 Hunger</span><b>'+Math.round(S.hunger)+'</b></span>' +
-    (S.sick ? '<span class="chip"><span class="lbl">🤒</span><b style="color:var(--red)">SICK</b></span>' : '');
+    (S.sick ? '<span class="chip"><span class="lbl">🤒</span><b style="color:var(--red)">SICK</b></span>' : '') +
+    (BANK.enabled ? '<span class="chip"><span class="lbl">🏦 Bank</span><b>Connected</b></span>' : '');
 }
 function renderVitals(){
   const lvl = levelFromREP(S.rep);
@@ -1125,7 +1296,7 @@ function renderActivities(){
 /* ---------- render: facilities ---------- */
 function renderFacilities(){
   const parkLeft = Math.max(0, HOUR - (Date.now()-S.parkAt));
-  $('#facilities-grid').innerHTML =
+  $('#facilities-grid').innerHTML = bankCardHtml() +
   // Restaurant
   '<div class="card"><h3>🍽️ Restaurant <span class="tag">Food</span></h3><p class="small">You must eat. If hunger hits 0 you get sick and need the hospital.</p>' +
     '<div class="kv"><span>🍲 Meal — +40 hunger</span><b>25 RPO</b></div><div class="kv"><span>🍱 Feast — +100 hunger, +5 happiness</span><b>60 RPO</b></div>' +
@@ -1199,7 +1370,7 @@ function renderSocial(){
 function renderFarm(){
   if (!S.player) return;
   ensureFarm();
-  farmTick();
+  if (!BANK.enabled) farmTick(); // server ticks when connected
   const now = Date.now();
   // --- robot rows for the Plots card (1 robot per plot, 300 RPO / 10 days) ---
   const _due = robotFeedDue();
@@ -1349,6 +1520,7 @@ function renderFarm(){
 
 /* ---------- farm actions ---------- */
 function buildFarm(kind, idx){
+  if (BANK.enabled) return bankEvent('buildFarm', {kind, idx});
   ensureFarm();
   let mats, label;
   if (kind==='cottage'){ mats = FARM_BUILD.cottage.mats; label = 'Cottage'; }
@@ -1382,6 +1554,7 @@ function plantCropBed(i, qty){
   if (S.farm.crops.find(x=>x.bed===i)){ toast('That bed is already growing.', true); return; }
   const sel = document.getElementById('bed-crop-'+i);
   const k = sel ? sel.value : 'corn';
+  if (BANK.enabled) return bankEvent('plantCrop', {bed: i, crop: k, qty});
   const c = CROPS[k];
   const cost = cropCost(k) * qty; // seeds + fertilizer + water, per plant
   if (S.rpo < cost){ toast('Not enough RPO. '+qty+'× '+c.name+' costs '+fmt(cost)+' RPO (seed '+fmt(c.seed)+' + fertilizer 200 + water 100 each).', true); return; }
@@ -1397,6 +1570,7 @@ function plantCropBed(i, qty){
   toast(c.emoji+' Planted '+qty+'× '+c.name+' in Bed '+(i+1)+' (cost '+fmt(cost)+' RPO)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO).');
 }
 function harvestCropBed(i){
+  if (BANK.enabled) return bankEvent('harvestCrop', {bed: i});
   const g = S.farm.crops.find(x=>x.bed===i);
   if (!g) return;
   if (g.withered){ toast('That crop withered. Clear the bed to replant.', true); return; }
@@ -1409,6 +1583,7 @@ function harvestCropBed(i){
   toast('🌾 Harvested '+qty+'× '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO after seed + fertilizer + water) +1 REP.');
 }
 function clearBed(i){
+  if (BANK.enabled) return bankEvent('clearBed', {bed: i});
   const g = S.farm.crops.find(x=>x.bed===i);
   if (!g || !g.withered) return;
   S.farm.crops.splice(S.farm.crops.indexOf(g),1);
@@ -1421,6 +1596,7 @@ function clearBed(i){
 // RPO per plant. Withered crops are worth 0 (clear only). The bed is freed.
 function cropSellback(k){ return Math.round(cropCost(k) * 0.9 * 100) / 100; }
 function sellCropBed(i){
+  if (BANK.enabled) return bankEvent('sellCrop', {bed: i});
   ensureFarm();
   const g = S.farm.crops.find(x=>x.bed===i);
   if (!g || g.withered) return;
@@ -1457,6 +1633,7 @@ function livestockValue(){
   return Object.keys(ANIMALS).reduce((s,k)=>s+((S.farm.animals[k]||{}).count||0)*ANIMALS[k].price,0);
 }
 function buyAnimal(k){
+  if (BANK.enabled) return bankEvent('buyAnimal', {k});
   ensureFarm();
   if (!S.farm.built.barn){ toast('Build the barn first (5 wood + 2 stone). Buy materials in the Market.', true); return; }
   if (S.farm.animals[k].sick){ toast('Your '+ANIMALS[k].name+'(s) are sick — treat them first (50 RPO).', true); return; }
@@ -1478,6 +1655,7 @@ function buyAnimal(k){
   toast(a.emoji+' Bought a '+a.name+'! It produces '+a.produce+' — we buy it for '+a.perDay+' RPO/day.');
 }
 function collectAnimal(k){
+  if (BANK.enabled) return bankEvent('collectAnimal', {k});
   const a = ANIMALS[k];
   const st = S.farm.animals[k];
   if (!st.count) return;
@@ -1498,6 +1676,7 @@ function collectAnimal(k){
   toast(a.emoji+' Sold '+a.produce+' to us for +'+fmt(amt)+' RPO.'+(st.sick ? ' Your '+a.name+'(s) are still sick — treat them for '+fmt(ANIMAL_TREAT)+' RPO to make them produce again.' : ''));
 }
 function treatAnimal(k){
+  if (BANK.enabled) return bankEvent('treatAnimal', {k});
   ensureFarm();
   const st = S.farm.animals[k];
   if (!st || !st.sick || !st.count) return;
@@ -1518,6 +1697,7 @@ function treatAnimal(k){
 // extra — repeated feeding is wasted RPO by design. Feeding never cures
 // sickness; treating never feeds.
 function feedAnimals(k){
+  if (BANK.enabled) return bankEvent('feedAnimal', {k});
   ensureFarm();
   const a = ANIMALS[k];
   const st = S.farm.animals[k];
@@ -1534,6 +1714,7 @@ function feedAnimals(k){
 // with it; the older animals keep their own pending. Sick animals cannot be
 // sold — the sell price for sick animals is still undecided (open item).
 function sellAnimal(k){
+  if (BANK.enabled) return bankEvent('sellAnimal', {k});
   ensureFarm();
   const a = ANIMALS[k];
   const st = S.farm.animals[k];
@@ -1578,6 +1759,7 @@ function plotPending(p){
   return {rpo:Math.floor(plotRate(p)*days*yieldMult()), rep:Math.floor(plotRepRate(p)*days)};
 }
 function sellPlot(plotId){
+  if (BANK.enabled){ S.listings = S.listings.filter(l=>l.plotId!==plotId); return bankEvent('sellPlot', {plotId}); }
   const p = S.land.find(x=>x.id===plotId); if (!p) return;
   if (S.listings.find(l=>l.plotId===plotId)){ toast('This plot is listed for P2P sale — cancel the listing first.', true); return; }
   const L = LAND[p.tier];
@@ -1591,6 +1773,7 @@ function sellPlot(plotId){
 }
 function farmBuildSellback(kind){ return Math.round(matsValue(FARM_BUILD[kind].mats) * 0.9 * 100) / 100; }
 function sellFarmBuild(kind, idx){
+  if (BANK.enabled) return bankEvent('sellFarmBuild', {kind, idx});
   ensureFarm();
   if (kind==='barn'){
     if (!S.farm.built.barn) return;
@@ -1612,6 +1795,7 @@ function sellFarmBuild(kind, idx){
   }
 }
 function hireWorker(){
+  if (BANK.enabled) return bankEvent('hireWorker', {});
   ensureFarm();
   if (!S.farm.built.cottage){ toast('Build the cottage first (10 wood) — workers need a place to stay. Buy wood in the Market.', true); return; }
   if (S.farm.workers.length>=WORKER_MAX){ toast('You already have the maximum of '+WORKER_MAX+' workers.', true); return; }
@@ -1623,6 +1807,7 @@ function hireWorker(){
   toast('👷 Hired '+name+'! They earn +'+WORKER_PAY+' RPO/day while healthy. Remember to feed them.');
 }
 function collectWorkerPay(){
+  if (BANK.enabled) return bankEvent('collectWorkerPay', {});
   const amt = pendingWorkerRPO();
   if (amt<=0){ toast('No worker pay pending yet.', true); return; }
   S.farm.workerLast = Date.now();
@@ -1631,6 +1816,7 @@ function collectWorkerPay(){
   toast('💰 Collected '+fmt(amt)+' RPO of worker pay!');
 }
 function feedMeal(){
+  if (BANK.enabled) return bankEvent('feedMeal', {});
   if (!S.farm.workers.length) return;
   if (S.rpo < 25){ toast('Not enough RPO. A meal costs 25 RPO.', true); return; }
   let w = S.farm.workers[0];
@@ -1642,6 +1828,7 @@ function feedMeal(){
   toast('🍲 Fed '+w.name+' (+40 hunger). Hunger now '+Math.round(w.hunger)+'/100.');
 }
 function feedFeast(){
+  if (BANK.enabled) return bankEvent('feedFeast', {});
   if (!S.farm.workers.length) return;
   if (S.rpo < 60){ toast('Not enough RPO. A feast costs 60 RPO.', true); return; }
   S.rpo -= 60;
@@ -1650,6 +1837,7 @@ function feedFeast(){
   toast('🍱 Feast! All workers fed (+100 hunger each).');
 }
 function healWorker(id){
+  if (BANK.enabled) return bankEvent('healWorker', {id});
   const w = S.farm.workers.find(x=>x.id===id);
   if (!w || !w.sick) return;
   if (S.rpo < WORKER_HEAL){ toast('Need '+fmt(WORKER_HEAL)+' RPO to heal.', true); return; }
@@ -1686,6 +1874,7 @@ function render(){
   renderTop(); renderVitals(); renderCity(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderSocial();
 }
 function collectAll(){
+  if (BANK.enabled) return bankEvent('collect', {});
   const pend = pendingEarnings();
   if (pend.rpo<=0 && pend.rep<=0){ toast('Nothing to collect yet. Earnings accrue in real time.', true); return; }
   // bank interest: 0.5% per day on deposit
@@ -1700,6 +1889,7 @@ function collectAll(){
   toast('💰 Collected '+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+(interest?' + '+fmt(interest)+' RPO bank interest':'')+'!');
 }
 function buyLand(tier){
+  if (BANK.enabled) return bankEvent('buyLand', {tier});
   const L = LAND[tier], lvl = levelFromREP(S.rep);
   if (lvl < L.level){ toast('🔒 Needs Level '+L.level+'. You are Level '+lvl+'.', true); return; }
   if (S.rpo < L.price){ toast('Not enough RPO. Need '+fmt(L.price)+' RPO.', true); return; }
@@ -1710,6 +1900,7 @@ function buyLand(tier){
   toast('🌱 You bought '+L.name+' (land + '+L.shopName+' package) for '+fmt(L.price)+' RPO! It earns '+L.yield+' RPO/day.');
 }
 function buildHouse(plotId){
+  if (BANK.enabled) return bankEvent('buildHouse', {plotId});
   const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
   const miss = missingMats(HOUSE.mats);
   const missCost = matsValue(miss);
@@ -1725,6 +1916,7 @@ function buildHouse(plotId){
   toast('🏠 House built! Lv 1 earns '+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day. Upgrade it with RPO to earn more — like staking, but not staking.');
 }
 function upgradeHouse(plotId){
+  if (BANK.enabled) return bankEvent('upgradeHouse', {plotId});
   const p = S.land.find(x=>x.id===plotId); if (!p || p.building!=='house') return;
   const next = (p.houseLevel||1)+1;
   if (next > HOUSE.maxLevel){ toast('House is already max level.', true); return; }
@@ -1736,6 +1928,7 @@ function upgradeHouse(plotId){
   toast('🏠 House upgraded to Lv '+next+'! Now earns '+hy+' RPO/day + '+hr+' REP/day.');
 }
 function buyMat(k, qty){
+  if (BANK.enabled) return bankEvent('buyMat', {k, qty});
   const m = MATS[k], cost = m.price*qty;
   if (S.rpo < cost){ toast('Not enough RPO.', true); return; }
   const stored = Object.values(S.inventory).reduce((a,b)=>a+b,0);
@@ -1746,6 +1939,7 @@ function buyMat(k, qty){
   toast('🛒 Bought '+qty+'× '+m.name+' for '+fmt(cost)+' RPO.');
 }
 function buyDemoListing(id){
+  if (BANK.enabled) return bankEvent('buyDemoListing', {id});
   const d = DEMO_LISTINGS.find(x=>x.id===id); if (!d) return;
   if (S.rpo < d.price){ toast('Not enough RPO.', true); return; }
   S.rpo -= d.price;
@@ -1770,6 +1964,7 @@ function cancelListing(id){
   save(); render(); toast('Listing cancelled.');
 }
 function buyFood(kind){
+  if (BANK.enabled) return bankEvent('buyFood', {kind});
   const m = MEALS[kind];
   if (S.rpo < m.price){ toast('Not enough RPO.', true); return; }
   S.rpo -= m.price;
@@ -1778,6 +1973,7 @@ function buyFood(kind){
   toast('🍽️ Bought a '+m.name+' for '+m.price+' RPO. Eat it from your inventory.');
 }
 function eatMeal(kind){
+  if (BANK.enabled) return bankEvent('eatMeal', {kind});
   if (kind==='meal' && S.meals<=0) return;
   if (kind==='feast' && S.feasts<=0) return;
   const m = MEALS[kind];
@@ -1790,6 +1986,7 @@ function eatMeal(kind){
   toast('😋 You ate a '+m.name+'. Hunger: '+Math.round(S.hunger)+'/100.');
 }
 function heal(){
+  if (BANK.enabled) return bankEvent('heal', {});
   if (S.rpo < 100){ toast('Need 100 RPO to heal.', true); return; }
   S.rpo -= 100; S.health = 100; S.sick = false; S.hunger = Math.max(S.hunger, 20);
   save(); render();
@@ -1801,6 +1998,7 @@ function doActivity(k){
   // they start a timed job and pay only when it finishes. An instant payout here
   // would be a faucet that drains the earn pool.
   if (a.wait){ doWaitActivity(k); return; }
+  if (BANK.enabled) return bankEvent('activity', {k});
   // fishing: bait + rod are RENTED — ONE price, 15 RPO = 3 casts, gacha weight rewards.
   // 1st cast of the day is free. Mining: pickaxe rented, 10 RPO per dig,
   // ore gacha pays max 25 RPO (no materials — Market only). Max 3 digs/day.
@@ -1905,6 +2103,7 @@ function doWaitActivity(k){
   if (k==='crafting') return craftStart();
 }
 function tradeStart(){
+  if (BANK.enabled) return bankEvent('tradeStart', {});
   const t = todayStr();
   if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
   if (S.tradeOrder){ toast('🤝 A trade is already in transit. Collect it when it arrives.', true); return; }
@@ -1918,6 +2117,7 @@ function tradeStart(){
   toast('🤝 Bought goods from the Market for '+TRADE_COST+' RPO. Shipment arrives in 4 hours — sell back for '+TRADE_PAY+' RPO.');
 }
 function tradeCollect(){
+  if (BANK.enabled) return bankEvent('tradeCollect', {});
   const o = S.tradeOrder;
   if (!o) return;
   if (Date.now() < o.readyAt){ toast('🤝 Shipment still in transit — ready in '+fmtDur(o.readyAt-Date.now())+'.', true); return; }
@@ -1926,6 +2126,7 @@ function tradeCollect(){
   toast('🤝 Shipment sold! +'+fmt(o.payout)+' RPO, +2 REP.');
 }
 function deliveryStart(){
+  if (BANK.enabled) return bankEvent('deliveryStart', {});
   const t = todayStr();
   if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
   if (S.deliveryJob){ toast('🚚 You are already on a delivery. Finish it first.', true); return; }
@@ -1937,6 +2138,7 @@ function deliveryStart(){
   toast('🚚 Delivery started — back in 30 minutes for '+DELIVERY_PAY+' RPO.');
 }
 function deliveryCollect(){
+  if (BANK.enabled) return bankEvent('deliveryCollect', {});
   const o = S.deliveryJob;
   if (!o) return;
   if (Date.now() < o.readyAt){ toast('🚚 Still delivering — ready in '+fmtDur(o.readyAt-Date.now())+'.', true); return; }
@@ -1945,6 +2147,7 @@ function deliveryCollect(){
   toast('🚚 Delivery done! +'+fmt(DELIVERY_PAY)+' RPO, +2 REP.');
 }
 function craftStart(amount){
+  if (BANK.enabled) return bankEvent('craftStart', {amount});
   if (S.craftOrder){ toast('🔨 A craft is already in progress. Collect it when it is done.', true); return; }
   const tier = CRAFT_TIERS.find(x=>x.amount===amount);
   if (!tier){ toast('🔨 Pick a craft size first.', true); return; }
@@ -1956,6 +2159,7 @@ function craftStart(amount){
   toast('🔨 Crafting started — '+fmt(tier.amount)+' RPO of materials, done in '+tier.days+' days, sells back for '+fmt(Math.round(tier.amount*1.1))+' RPO (+10%).');
 }
 function craftCollect(){
+  if (BANK.enabled) return bankEvent('craftCollect', {});
   const o = S.craftOrder;
   if (!o) return;
   if (Date.now() < o.readyAt){ toast('🔨 Still crafting — ready in '+fmtDur(o.readyAt-Date.now())+'.', true); return; }
@@ -1964,6 +2168,7 @@ function craftCollect(){
   toast('🔨 Craft sold! +'+fmt(o.payout)+' RPO, +3 REP.');
 }
 function bankOp(op, amt){
+  if (BANK.enabled) return bankEvent(op === 'dep' ? 'bankDeposit' : 'bankWithdraw', {amount: amt});
   if (op==='dep'){
     if (S.rpo < amt){ toast('Not enough RPO.', true); return; }
     S.rpo -= amt; S.bank.deposited += amt; S.bank.lastInterest = Date.now();
@@ -1976,6 +2181,7 @@ function bankOp(op, amt){
   save(); render();
 }
 function buyCourse(k){
+  if (BANK.enabled) return bankEvent('buyCourse', {k});
   const c = COURSES[k];
   if (S.skills.includes(k)) return;
   if (S.rpo < c.price){ toast('Not enough RPO.', true); return; }
@@ -1984,6 +2190,7 @@ function buyCourse(k){
   toast('🎓 Completed '+c.name+'! +'+c.rep+' REP. Bonus active forever.');
 }
 function visitPark(){
+  if (BANK.enabled) return bankEvent('visitPark', {});
   if (Date.now()-S.parkAt < HOUR){ toast('⏳ The park needs a rest. Come back in an hour.', true); return; }
   S.parkAt = Date.now();
   S.happiness = Math.min(100, S.happiness+10); S.rep += 1;
@@ -1991,6 +2198,7 @@ function visitPark(){
   toast('🌳 Lovely walk in the park! +10 happiness, +1 REP.');
 }
 function buyPet(k){
+  if (BANK.enabled) return bankEvent('buyPet', {k});
   const p = PETS[k];
   if (!p) return; // unknown pet (e.g. removed Bird in an old save)
   if (S.pets.includes(k)) return;
@@ -2003,6 +2211,7 @@ function buyPet(k){
   toast(p.emoji+' You adopted a '+p.name+'! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO).');
 }
 function claimMission(id){
+  if (BANK.enabled) return bankEvent('claimMission', {id});
   const m = S.missions;
   const done = id==='collect' ? m.collect : m.buyMat;
   if (!done || m.claimed[id]) return;
@@ -2012,6 +2221,7 @@ function claimMission(id){
   toast('🎯 Mission complete! +'+rw[0]+' RPO, +'+rw[1]+' REP.');
 }
 function joinGuild(id){
+  if (BANK.enabled) return bankEvent('joinGuild', {id});
   const g = GUILDS.find(x=>x.id===id); if (!g) return;
   // guild REP is a one-time welcome bonus — never repeatable (join/leave spam fix)
   const first = !S.guildRepClaimed;
@@ -2020,10 +2230,11 @@ function joinGuild(id){
   save(); render();
   toast('🛡️ Joined '+g.name+'!'+(first?' +10 REP.':'')+' Members get +5% yield.');
 }
-function leaveGuild(){ S.guild = null; save(); render(); toast('Left the guild.'); }
+function leaveGuild(){ if (BANK.enabled) return bankEvent('leaveGuild', {}); S.guild = null; save(); render(); toast('Left the guild.'); }
 function createGuild(){
   const name = ($('#guild-name')||{}).value;
   if (!name || !name.trim()){ toast('Enter a guild name first.', true); return; }
+  if (BANK.enabled) return bankEvent('createGuild', {name: name.trim()});
   const first = !S.guildRepClaimed;
   S.guild = 'custom:'+name.trim();
   if (first){ S.rep += 10; S.guildRepClaimed = true; }
@@ -2031,6 +2242,7 @@ function createGuild(){
   toast('🛡️ Guild "'+name.trim()+'" created!'+(first?' +10 REP.':'')+' Members get +5% yield.');
 }
 function visitFriend(id){
+  if (BANK.enabled) return bankEvent('visitFriend', {id});
   const t = todayStr();
   S.visited[t] = S.visited[t] || [];
   if (S.visited[t].includes(id)) return;
@@ -2805,6 +3017,7 @@ function init(){
   $('#btn-reset').onclick = ()=>{ if (confirm('Reset the whole demo? Your city, RPO and REP will be erased.')){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } };
   if (S.player){ showGame(); }
   else { $('#screen-register').style.display = 'block'; }
+  bankRestoreSession(); // silent restore of a previous Game Bank session (if any)
   // refresh cooldown timers + pending earnings every 30s
   setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFarm(); renderFacilities(); } }, 30000);
 }
