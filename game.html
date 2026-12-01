@@ -352,16 +352,16 @@ const DAY = 86400000, HOUR = 3600000, MIN = 60000;
 
 /* ---------- static data ---------- */
 const LAND = {
-  kecil:  {name:'Small Land',  emoji:'🌱', level:1,  price:1000,   yield:10,   shopYield:33,    shopCost:2000,    shopName:'Small Shop',
-           mats:{wood:20, stone:10}},
-  sedang: {name:'Medium Land', emoji:'🌿', level:5,  price:5000,   yield:30,   shopYield:167,   shopCost:10000,   shopName:'Medium Shop',
-           mats:{wood:20, stone:20, brick:20, cement:20}},
-  besar:  {name:'Large Land',  emoji:'🌳', level:10, price:20000,  yield:100,  shopYield:667,   shopCost:40000,   shopName:'Big Shop',
-           mats:{wood:40, stone:40, brick:40, cement:40, glass:40, steel:20, sand:20, paint:20, pipe:10}},
-  prime:  {name:'Prime Land',  emoji:'🌴', level:15, price:100000, yield:400,  shopYield:3333,  shopCost:200000,  shopName:'Mall',
-           mats:{wood:100, stone:100, brick:100, cement:100, glass:100, steel:100, sand:100, paint:100, pipe:100, iron:100, copper:50, marble:22}},
-  distrik:{name:'District Land',emoji:'🏙️', level:20, price:500000, yield:1500, shopYield:16667, shopCost:1000000, shopName:'Commercial District',
-           mats:{wood:500, stone:500, brick:500, cement:500, glass:500, steel:500, sand:500, paint:500, pipe:500, iron:500, copper:250, marble:110}},
+  kecil:  {name:'Small Land',  emoji:'🌱', level:1,  price:22500,    yield:150,   shopYield:562.5,   shopCost:45000,     shopName:'Small Shop',
+           mats:{wood:450, stone:225}},
+  sedang: {name:'Medium Land', emoji:'🌿', level:5,  price:112500,   yield:750,   shopYield:2812.5,  shopCost:225000,    shopName:'Medium Shop',
+           mats:{wood:450, stone:450, brick:450, cement:450}},
+  besar:  {name:'Large Land',  emoji:'🌳', level:10, price:450000,   yield:3000,  shopYield:11250,   shopCost:900000,    shopName:'Big Shop',
+           mats:{wood:900, stone:900, brick:900, cement:900, glass:900, steel:450, sand:450, paint:450, pipe:225}},
+  prime:  {name:'Prime Land',  emoji:'🌴', level:15, price:2250000,  yield:15000, shopYield:56250,   shopCost:4500000,   shopName:'Mall',
+           mats:{wood:2250, stone:2250, brick:2250, cement:2250, glass:2250, steel:2250, sand:2250, paint:2250, pipe:2250, iron:2250, copper:1125, marble:495}},
+  distrik:{name:'District Land',emoji:'🏙️', level:20, price:11250000, yield:75000, shopYield:281250,  shopCost:22500000,  shopName:'Commercial District',
+           mats:{wood:11250, stone:11250, brick:11250, cement:11250, glass:11250, steel:11250, sand:11250, paint:11250, pipe:11250, iron:11250, copper:5625, marble:2475}},
 };
 const SHOP_EMOJI = {kecil:'🏪', sedang:'🏬', besar:'🏢', prime:'🛍️', distrik:'🌆'};
 const MATS = {
@@ -431,9 +431,9 @@ const BOTS = [
   {name:'Mason', rep:90, rpo:4000, emoji:'🚚'},
 ];
 const DEMO_LISTINGS = [
-  {id:'dl1', seller:'Sophia', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:900, desc:'Small Land — below market price!'},
-  {id:'dl2', seller:'Oliver', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:12000, desc:'Medium Shop — ready to earn 167 RPO/day.'},
-  {id:'dl3', seller:'Harper', sellerEmoji:'🎣', kind:'land', tier:'besar', price:18000, desc:'Large Land — 10% off the 20,000 RPO price.'},
+  {id:'dl1', seller:'Sophia', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:20250, desc:'Small Land — below market price!'},
+  {id:'dl2', seller:'Oliver', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:270000, desc:'Medium Shop — ready to earn 2,812.5 RPO/day.'},
+  {id:'dl3', seller:'Harper', sellerEmoji:'🎣', kind:'land', tier:'besar', price:405000, desc:'Large Land — 10% off the 450,000 RPO price.'},
 ];
 const FRIENDS = [
   {id:'fr1', name:'Sophia', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
@@ -828,7 +828,7 @@ function renderCity(){
   $('#pending-earn').textContent = pend.rpo>0 ? 'Pending: '+fmt(pend.rpo)+' RPO'+(pend.rep>0?' + '+pend.rep+' REP':'')+' — collect now!' : 'Nothing pending yet. Earnings accrue in real time.';
   const box = $('#city-plots');
   if (!S.land.length){
-    box.innerHTML = '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 1,000 RPO (Level 1) and earns 10 RPO/day even before you build anything.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
+    box.innerHTML = '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 22,500 RPO (Level 1) and earns 150 RPO/day even before you build anything.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
   } else {
     box.innerHTML = S.land.map(p=>{
       const L = LAND[p.tier];
@@ -881,7 +881,7 @@ function renderMarket(){
       '<div class="kv"><span>Yield (bare land)</span><b>'+L.yield+' RPO/day</b></div>' +
       '<div class="kv"><span>Shop on it</span><b>'+L.shopName+' — '+fmt(L.shopCost)+' RPO → '+fmt(L.shopYield)+' RPO/day</b></div>' +
       '<div class="kv"><span>Total capital</span><b>'+fmt(L.price+L.shopCost)+' RPO</b></div>' +
-      '<div class="small">Break-even 90 days (100% of capital back). Shop yield replaces land yield.</div>' +
+      '<div class="small">Break-even '+Math.round((L.price+L.shopCost)/L.shopYield)+' days (100% of capital back). Shop yield replaces land yield.</div>' +
       '<button class="btn btn-block mt" onclick="buyLand(\''+k+'\')" '+((ok&&afford)?'':'disabled')+'>'+(ok?(afford?'Buy Land':'Not enough RPO'):'🔒 Needs Level '+L.level)+'</button></div>';
   }).join('');
   $('#market-mats').innerHTML = Object.keys(MATS).map(k=>{
@@ -1146,7 +1146,7 @@ function renderFarm(){
       '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmBuild(\'bed\','+i+')">💰 Sell bed — '+fmt(farmBuildSellback('bed'))+' RPO</button></div>';
   }).join('');
   // --- livestock: buy once, sell the produce to us (barn required) ---
-  $('#farm-animals').innerHTML = (b.barn ? '' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (20 wood + 10 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
+  $('#farm-animals').innerHTML = (b.barn ? '' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (5 wood + 2 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
     const a = ANIMALS[k];
     const st = S.farm.animals[k];
     const sick = !!st.sick;
@@ -1937,15 +1937,15 @@ const NPC_LINES = {
     'I caught a big one yesterday. You should try your luck at the lake!',
   ],
   Max: [
-    'The barn costs 20 wood and 10 stone. Buy the materials in the Market first.',
+    'The barn costs 5 wood + 2 stone. Buy the materials in the Market first.',
     'A cottage takes 10 wood. Your workers need a roof over their heads!',
     'Each garden bed is 5 wood. Five beds, five crops growing at once.',
     'Wood is 50 RPO, stone is 100. Cheap materials, big farm.',
   ],
   Emma: [
     'The Market sells land and materials — everything in RPO.',
-    'Small Land is only 1,000 RPO. That is the cheapest way into the city.',
-    'You can sell your land to other players. Sales are P2P — no system buyback.',
+    'Small Land is only 22,500 RPO. That is the cheapest way into the city.',
+    'You can sell your land to other players (P2P) or back to us for 90% of the price.',
     'Shops replace land yield and earn much more. Save up and build one!',
   ],
 };
