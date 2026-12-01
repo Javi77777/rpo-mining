@@ -242,7 +242,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 
     <div class="panel" id="panel-farm">
       <h2>🌾 My Farm</h2>
-      <p class="small">One starter plot — it starts empty. Build the cottage, barn and garden beds with materials (wood, stone) bought in the Market, then plant, raise animals and hire workers. Your house, livestock and garden all live on this one plot.</p>
+      <p class="small">One farm plot — buy it for 1,000 RPO first (nothing in the game is free except your name and character). It starts empty: build the cottage, barn and garden beds with materials (wood, stone) bought in the Market, then plant, raise animals and hire workers. Your house, livestock and garden all live on this one plot.</p>
       <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 1 day — treat them for 50 RPO or they die in 7 days.</div>
       <h3 class="mt">🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage houses your workers, the barn holds your animals, and each garden bed grows one crop.</p>
@@ -287,12 +287,12 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <p class="small">New here? Read this first — it takes 2 minutes and saves you hours of guessing. Your goal: earn <b>RPO</b>, the game's currency. Mine it, farm it, trade it, then withdraw it.</p>
       <div class="grid2">
         <div class="card">
-          <h3>1️⃣ Start — you begin with 5,000 RPO</h3>
-          <p class="small">Your starter bonus is already in your balance (top bar). Spend it on materials, seeds and animals — don't let it sit idle. Everything you build earns RPO back.</p>
+          <h3>1️⃣ Start — you begin with 0 RPO</h3>
+          <p class="small">Nothing in the game is free except creating your name and character — there is no starter bonus. Earn your first RPO by mining with the Free rig, doing the daily check-in, quiz and quests on the Mining page — or buy RPO on Trade / Swap. Then spend it on your farm.</p>
         </div>
         <div class="card">
-          <h3>2️⃣ Build your farm — Market first</h3>
-          <p class="small">Go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO. Then open the <b>🌾 Farm</b> tab and build: <b>Cottage</b> (10 Wood — houses your workers), <b>Barn</b> (20 Wood + 10 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
+          <h3>2️⃣ Buy your farm plot — 1,000 RPO</h3>
+          <p class="small">Open the <b>🌾 Farm</b> tab and buy your plot for <b>1,000 RPO</b> — the plot must be bought, so only serious players farm. Then go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO, and build: <b>Cottage</b> (10 Wood — houses your workers), <b>Barn</b> (20 Wood + 10 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
@@ -490,13 +490,31 @@ const FARM_BUILD = {
   bed:{name:'Garden Bed', emoji:'🛏️', mats:{wood:5}, desc:'One bed grows one crop at a time.'},
 };
 const FARM_BEDS = 5;
+const FARM_PLOT_PRICE = 1000; // the farm plot itself must be bought — nothing in the game is free except creating your name + character
 function freshFarm(){
   const animals = {};
   Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0});
-  return {crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
+  return {owned:false, crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
+}
+function buyFarmPlot(){
+  if (!S.player) return;
+  ensureFarm();
+  if (S.farm.owned){ toast('You already own your farm plot.'); return; }
+  if (S.rpo < FARM_PLOT_PRICE){ toast('Not enough RPO. A farm plot costs '+fmt(FARM_PLOT_PRICE)+' RPO — mine, do quests, or buy RPO first.', true); return; }
+  S.rpo -= FARM_PLOT_PRICE;
+  S.farm.owned = true;
+  save(); render();
+  toast('🌾 Farm plot bought! Now build your cottage, barn and garden beds with materials from the Market.');
 }
 function ensureFarm(){
   if (!S.farm) S.farm = freshFarm();
+  if (S.farm.owned === undefined){
+    // players who already built anything before the paid-plot change keep their plot
+    const b = S.farm.built || {};
+    const hasBuilt = b.cottage || b.barn || (b.beds||[]).some(x=>x);
+    const hasStock = (S.farm.crops||[]).length > 0 || (S.farm.workers||[]).length > 0 || Object.keys(S.farm.animals||{}).some(k=>S.farm.animals[k] && S.farm.animals[k].count > 0);
+    S.farm.owned = !!(hasBuilt || hasStock);
+  }
   if (!S.farm.built) S.farm.built = {cottage:false, barn:false, beds:[false,false,false,false,false]};
   if (!Array.isArray(S.farm.built.beds) || S.farm.built.beds.length !== FARM_BEDS){
     const old = Array.isArray(S.farm.built.beds) ? S.farm.built.beds : [];
@@ -724,9 +742,9 @@ function register(){
   if (!selChar){ $('#reg-error').textContent = 'Please pick a character.'; return; }
   const c = CHARS.find(x=>x.id===selChar);
   S.player = {name, charId:c.id, charName:c.name, charEmoji:c.emoji, role:c.role, gender:c.g, createdAt:Date.now()};
-  S.rpo = 5000; S.rep = 0; S.streak = 1; S.lastLogin = todayStr();
+  S.rpo = 0; S.rep = 0; S.streak = 1; S.lastLogin = todayStr();
   save();
-  toast('🎉 Welcome to REPO City, '+name+'! Starter bonus: +5,000 RPO.');
+  toast('🎉 Welcome to REPO City, '+name+'! Earn RPO by mining, quests and farming — then buy your farm plot to start growing.');
   showGame();
 }
 
@@ -958,6 +976,22 @@ function renderFarm(){
   ensureFarm();
   farmTick();
   const now = Date.now();
+  // --- the farm plot itself must be bought (1,000 RPO) — nothing in the game is free except your name + character ---
+  if (!S.farm.owned){
+    $('#farm-build').innerHTML =
+      '<div class="card"><h3>🌾 Buy Your Farm Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
+      '<p class="small">Nothing in the game is free except creating your name and character — the farm plot must be bought, so only serious players farm. Buy the plot, then build your cottage, barn and garden beds with materials from the Market.</p>' +
+      '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+      '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
+      '<p class="small">No RPO yet? Mine with the Free rig, do the daily check-in, quiz and quests on the Mining page — or buy RPO on Trade / Swap.</p>' +
+      '<button class="btn btn-block mt" onclick="buyFarmPlot()">🌾 Buy Farm Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+    $('#farm-crops').innerHTML = '<div class="card"><h3>🔒 Garden Beds locked</h3><p class="small">Buy your farm plot first.</p></div>';
+    $('#farm-animals').innerHTML = '<div class="card"><h3>🔒 Livestock locked</h3><p class="small">Buy your farm plot first.</p></div>';
+    $('#farm-workers').innerHTML = '<h3>🔒 Workers locked</h3><p class="small">Buy your farm plot first.</p>';
+    $('#farm-food').innerHTML = '<h3>🔒 Restaurant locked</h3><p class="small">Buy your farm plot first.</p>';
+    $('#farm-hospital').innerHTML = '<h3>🔒 Hospital locked</h3><p class="small">Buy your farm plot first.</p>';
+    return;
+  }
   const b = S.farm.built;
   const invTxt = m => Object.keys(m).map(k=>MATS[k].emoji+' '+(S.inventory[k]||0)+'/'+m[k]+' '+MATS[k].name).join(' · ');
   // --- build: the plot starts empty, structures cost materials from the Market ---
