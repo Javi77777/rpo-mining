@@ -333,6 +333,14 @@
     if (amt <= 0) { showToast('Enter an amount to bridge.'); return; }
     if (amt < BRIDGE_CONFIG.minRpo) { showToast('Minimum bridge is 1,000 RPO.'); return; }
     if (amt > playerRpo()) { showToast('Not enough RPO — your balance is ' + fmt(playerRpo(), 2) + ' RPO.'); return; }
+    // AUDIT 1 Des (round 4): a bridge MUST move value out. Before this fix the
+    // demo recorded the bridge but never deducted the balance, so the same RPO
+    // could be "bridged" an unlimited number of times. L1 -> BSC deducts from
+    // the shown (L1) balance. BSC -> L1 is refused in the demo: crediting it
+    // would mint RPO from a BSC balance the demo cannot verify.
+    if (bridgeDir === 'bsc-l1') { showToast('BSC → L1 needs a BSC balance the demo cannot verify — mainnet only.'); return; }
+    localStorage.setItem('rpo_balance', String(playerRpo() - amt));
+    renderBridgeBal();
     // Testnet demo: record locally, no real tokens move. Mainnet will call the bridge contract here.
     var h = loadBridgeHistory();
     h.push({ amount: amt, dir: bridgeDir, status: BRIDGE_CONFIG.network === 'testnet' ? 'Demo — testnet' : 'Bridged', time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) });

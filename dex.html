@@ -282,7 +282,7 @@
 <section id="swap">
   <div class="wrap">
     <h2>Swap</h2>
-    <p class="sub">Swap RPO and USDT at the demo rate. Connect your wallet first — demo swaps cost nothing and are recorded locally only.</p>
+    <p class="sub">Swap RPO and USDT at the demo rate. Connect your wallet first — demo swaps move your local balances at the demo rate (0.3% fee) and are recorded locally only.</p>
     <div class="swap-card">
       <div class="swap-field">
         <label>You pay</label>
@@ -651,6 +651,21 @@
     }
     var q = quote(pay, payToken);
     var recvToken = payToken === 'RPO' ? 'USDT' : 'RPO';
+    // AUDIT 1 Des (round 4): a swap MUST move balances. Before this fix the
+    // demo recorded the swap but deducted/credited nothing. RPO -> USDT
+    // deducts RPO and credits USDT; USDT -> RPO deducts USDT and credits RPO
+    // net of the 0.3% fee (the fee is burned in the demo, never minted). A
+    // round trip always loses ~0.6% — there is no profit loop.
+    if (payToken === 'RPO') {
+      if (pay > getRpoBal()) { showToast('Not enough RPO — your balance is ' + fmt(getRpoBal(), 2) + ' RPO.'); return; }
+      setRpoBal(getRpoBal() - pay);
+      setUsdtBal(getUsdtBal() + q.out);
+    } else {
+      if (pay > getUsdtBal()) { showToast('Not enough USDT — your balance is $' + fmt(getUsdtBal(), 2) + '.'); return; }
+      setUsdtBal(getUsdtBal() - pay);
+      setRpoBal(getRpoBal() + q.out);
+    }
+    renderPool(); // refresh the shown balances
     var h = loadHistory();
     h.push({
       pay: pay, payToken: payToken, out: q.out, recvToken: recvToken,
@@ -665,9 +680,26 @@
   updateQuote();
   renderHistory();
 
+  // ---- Balances (demo, localStorage) ----
+  // AUDIT 1 Des (round 4): USDT starts at 0 and only grows from RPO you
+  // swapped in. Before this fix the USDT balance was seeded at $10 for free
+  // on first read — free money the moment any flow spends USDT.
+  function getRpoBal() { return parseFloat(localStorage.getItem('rpo_balance') || '0') || 0; }
+  function setRpoBal(v) { localStorage.setItem('rpo_balance', String(v)); }
+  function getUsdtBal() { return parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0; }
+  function setUsdtBal(v) { localStorage.setItem('rpo_usdt_balance', String(v)); }
   // ---- Liquidity (demo) ----
   function loadPositions() {
-    try { return JSON.parse(localStorage.getItem('rpo_dex_positions') || '[]'); } catch (e) { return []; }
+    try {
+      var raw = JSON.parse(localStorage.getItem('rpo_dex_positions') || '[]');
+      if (!Array.isArray(raw)) return [];
+      // AUDIT 1 Des (round 4): drop positions that were never backed by a real
+      // deduction (added while Add Liquidity took nothing). Keeping them would
+      // fake TVL/share — and refunding them on Remove would print money.
+      var kept = raw.filter(function (p) { return p && p.backed === true; });
+      if (kept.length !== raw.length) localStorage.setItem('rpo_dex_positions', JSON.stringify(kept));
+      return kept;
+    } catch (e) { return []; }
   }
   function savePositions(p) { localStorage.setItem('rpo_dex_positions', JSON.stringify(p)); }
   function poolTotals(pos) {
@@ -676,10 +708,7 @@
     return { rpo: rpo, usdt: usdt, usd: rpo * DEMO_RATE + usdt };
   }
   function poolBalances() {
-    var rpo = parseFloat(localStorage.getItem('rpo_balance') || '0') || 0;
-    var usdtRaw = localStorage.getItem('rpo_usdt_balance');
-    if (usdtRaw === null) { localStorage.setItem('rpo_usdt_balance', '10'); return { rpo: rpo, usdt: 10 }; }
-    return { rpo: rpo, usdt: parseFloat(usdtRaw) || 0 };
+    return { rpo: getRpoBal(), usdt: getUsdtBal() };
   }
   function renderPoolBalance() {
     var b = poolBalances();
@@ -714,10 +743,16 @@
       rm.textContent = 'Remove';
       rm.addEventListener('click', function () {
         var cur = loadPositions();
+        var gone = cur[idx];
+        // Only backed positions refund — a hand-made or legacy entry refunds 0.
+        if (gone && gone.backed === true) {
+          setRpoBal(getRpoBal() + (gone.rpo || 0));
+          setUsdtBal(getUsdtBal() + (gone.usdt || 0));
+        }
         cur.splice(idx, 1);
         savePositions(cur);
         renderPool();
-        showToast('Demo position removed.');
+        showToast('Demo position removed — funds returned to your balance.');
       });
       li.appendChild(left);
       li.appendChild(mid);
@@ -748,9 +783,17 @@
     var rpo = parseFloat(document.getElementById('liqRpo').value) || 0;
     var usdt = parseFloat(document.getElementById('liqUsdt').value) || 0;
     if (!(rpo > 0) || !(usdt > 0)) { showToast('Enter both RPO and USDT amounts.'); return; }
+    // AUDIT 1 Des (round 4): liquidity MUST be backed. Before this fix any
+    // position could be added with RPO/USDT the player did not have, faking
+    // TVL and pool share. Add deducts both sides; Remove credits the deposited
+    // amounts back exactly (see the Remove handler).
+    if (rpo > getRpoBal()) { showToast('Not enough RPO — your balance is ' + fmt(getRpoBal(), 2) + ' RPO.'); return; }
+    if (usdt > getUsdtBal()) { showToast('Not enough USDT — your balance is $' + fmt(getUsdtBal(), 2) + '.'); return; }
+    setRpoBal(getRpoBal() - rpo);
+    setUsdtBal(getUsdtBal() - usdt);
     var pos = loadPositions();
     pos.push({
-      rpo: rpo, usdt: usdt,
+      rpo: rpo, usdt: usdt, backed: true,
       time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
     });
     savePositions(pos);

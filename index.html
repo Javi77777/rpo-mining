@@ -449,7 +449,7 @@
     <p class="sub">Rent a rig for 10 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain.</p>
     <div class="holder-banner"><b>Hold any of these 11 tokens? Mine FREE.</b><br>UNI · ARB · OP · SHIB · BabyDoge · PEPE · BONK · PENGU · JUP · PUMP · SAMO — hold the minimum in one wallet and your H1 rig is free for 10 days. Hold 5× and H5 is free too. Connect your wallet to check.</div>
     <div class="rigs" id="rigGrid"></div>
-    <p class="sub" style="margin-top:20px; font-size:.85rem;">Rentals on this page are simulated (demo). No real payment is taken.</p>
+    <p class="sub" style="margin-top:20px; font-size:.85rem;">Paid rentals open at mainnet launch — rent is paid in USDT on BNB Chain. Until then only the Free Miner and the free holder rigs (H1/H5) mine here; paid rigs cannot be rented in the demo.</p>
   </div>
 </section>
 
@@ -868,11 +868,21 @@
 
   // ---- State (localStorage) ----
   // owned = { rigId: [expiresAt, ...] } — one entry per 10-day rental
+  // AUDIT 1 Des (round 4): paid rentals are DISABLED in the demo — rent is
+  // paid in USDT on BNB Chain and the demo cannot take payment, so a free
+  // paid rig would mint RPO for nothing. Any paid rig rented while the demo
+  // allowed it is purged here, so it stops earning. Free + holder-free rigs
+  // are unaffected (they live in rpo_free_until / rpo_h1_free_until /
+  // rpo_h5_free_until, not in owned).
+  var PAID_RIG_IDS = ['junior', 'mini', 'lite', 'pro', 'max'];
   function loadOwned() {
     try {
       var raw = JSON.parse(localStorage.getItem('rpo_rigs') || '{}');
       var out = {};
+      var purged = false;
       Object.keys(raw).forEach(function (id) {
+        // Paid rigs cannot be owned in the demo (see note above) — drop them.
+        if (PAID_RIG_IDS.indexOf(id) !== -1) { purged = true; return; }
         var v = raw[id];
         if (Array.isArray(v)) {
           out[id] = v.filter(function (x) { return typeof x === 'number'; });
@@ -883,6 +893,7 @@
           out[id] = arr;
         }
       });
+      if (purged) localStorage.setItem('rpo_rigs', JSON.stringify(out));
       return out;
     } catch (e) { return {}; }
   }
@@ -894,13 +905,13 @@
   }
   function saveBalance(balance) {
     localStorage.setItem('rpo_balance', String(balance));
+    localStorage.setItem('rpo_last_tick', String(Date.now()));
+  }
 
   // ---- REP (reputation points) ----
   var repBalance = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0;
   function renderRep() { var el = document.getElementById('dashRep'); if (el) el.innerHTML = repBalance.toLocaleString('en-US') + ' <small>REP</small>'; }
   function addRep(n) { if (!n) return; repBalance += n; localStorage.setItem('rpo_rep', String(repBalance)); renderRep(); }
-    localStorage.setItem('rpo_last_tick', String(Date.now()));
-  }
 
   var owned = loadOwned();
   // Free miner: 12-hour sessions — each tap starts 12 hours of mining, then it stops until tapped again
@@ -1004,20 +1015,33 @@
   function totalDailyRPO() {
     return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0) + (freeH5Active() ? H5_RIG.dailyRPO : 0) + (freeH1Active() ? H1_RIG.dailyRPO : 0);
   }
-  function accrue() {
+  // AUDIT 1 Des (round 4): accrual is read-modify-write against localStorage.
+  // Every tick re-reads the STORED balance + last-tick, credits only the time
+  // since that stored tick, then saves. Two tabs open at once therefore count
+  // each second once (they converge on the same stored tick) instead of each
+  // tab mining at full rate from its own in-memory clock (~Nx with N tabs).
+  function accrueInto(st) {
     var now = Date.now();
-    var elapsedSec = Math.max(0, (now - balState.last) / 1000);
+    var elapsedSec = Math.max(0, (now - st.last) / 1000);
     var earned = rentedDailyRPO() / 86400 * elapsedSec;
     if (freeH5Active()) earned += H5_RIG.dailyRPO / 86400 * elapsedSec;
     if (freeH1Active()) earned += H1_RIG.dailyRPO / 86400 * elapsedSec;
     // Free miner only earns inside its 12-hour session
     var sessStart = freeSessionUntil - 43200000;
-    var freeSec = Math.max(0, (Math.min(now, freeSessionUntil) - Math.max(balState.last, sessStart)) / 1000);
+    var freeSec = Math.max(0, (Math.min(now, freeSessionUntil) - Math.max(st.last, sessStart)) / 1000);
     earned += FREE_RIG.dailyRPO / 86400 * freeSec;
-    balState.balance += earned;
-    balState.last = now;
+    st.balance += earned;
+    st.last = now;
+    return st;
   }
-  accrue();
+  function tickAccrue() {
+    var s = loadBalance();
+    accrueInto(s);
+    saveBalance(s.balance);
+    balState = s;
+    return s.balance;
+  }
+  tickAccrue();
 
   // ---- Referral ----
   function getRefCode() {
@@ -1233,8 +1257,12 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function creditRPO(amount) {
-    balState.balance += amount;
-    saveBalance(balState.balance);
+    // Read-modify-write (same multi-tab reason as tickAccrue): never credit
+    // on top of a stale in-memory balance and overwrite another tab's ticks.
+    var s = loadBalance();
+    s.balance += amount;
+    saveBalance(s.balance);
+    balState = s;
     renderBalance();
   }
   // Daily check-in: 1 RPO/day, 2 RPO on every 7th consecutive day
@@ -1503,7 +1531,6 @@
       '<h3>' + r.name + '</h3>' +
       '<div class="price">' + (isFree ? '$0 <small>forever</small>' : (r.holderOnly ? 'Free <small>for holders</small>' : '$' + r.rent + ' <small>USDT / 10 days</small>')) + '</div>' +
       (isSlim ? '<div class="slim-info">' + r.hashrate + ' MH/s · ~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO/day' + (r.holderOnly ? ' · hold ' + (r.id === 'h5' ? '~$5' : '~$1') + ' of UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP, SAMO' : ' · 12h sessions, tap every 12h') + '</div>' : '') +
-      (referredBy && !firstRentalDone() && !isFree && !r.holderOnly ? '<div class="ref-off">5% off first rental: $' + (r.rent * 0.95).toFixed(2) + ' USDT</div>' : '') +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</b></li>' +
@@ -1514,7 +1541,7 @@
       (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold ' + (r.id === 'h5' ? '~$5 worth (5x the Junior amounts)' : '~$1 worth (the FAQ minimum amounts)') + '. Free, no rent — tap “Free for holders” below</li>' : '') +
       (r.holderFree ? '<li>' + (r.holderOnly ? 'Free for holders: <b>' : 'Or FREE: <b>') + r.freeNote + '</b> (see FAQ)</li>' : '') +
       '</ul>' +
-      (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent ' + r.name) + '</button>') +
+      (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent at launch') + '</button>') +
       (r.holderFree ? '<button class="btn btn-ghost" data-buy-free="' + r.id + '">' + (freeRigActive(r.id) ? 'Free ' + r.name.replace('RPO ', '') + ' running' : 'Free for holders') + '</button>' : '') +
       (r.id !== 'free' ? '<div class="rig-wheel" id="bar-' + r.id + '"><div class="wheel-wrap"><svg viewBox="0 0 56 56" width="56" height="56"><circle class="wheel-track" cx="28" cy="28" r="24"></circle><circle class="wheel-fill ' + (r.holderOnly ? 'fill-holder' : 'fill-rent') + '" cx="28" cy="28" r="24"></circle></svg><span class="wheel-center">10d</span></div><span class="wheel-label">10-day contract</span></div>' : '') +
       '<div class="owned" id="owned-' + r.id + '"></div>';
@@ -1573,23 +1600,20 @@
       return;
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
+    // AUDIT 1 Des (round 4): paid rentals are DISABLED in the demo. Rent is
+    // paid in USDT on BNB Chain and the demo cannot take payment — renting a
+    // paid rig for free would mint RPO (up to 342.9/day per Max, unlimited
+    // rigs, +REP per rental) for nothing. Paid rigs open at mainnet launch.
+    if (rig.id !== 'free' && !rig.holderOnly) {
+      showToast(rig.name + ' rentals open at mainnet launch — rent is paid in USDT on BNB Chain. The demo cannot take payment, so paid rigs cannot be rented yet.');
+      return;
+    }
     if (rig.holderOnly) {
       showToast(rig.name + ' is free for holders only — no rental. Hold the minimum amounts and tap “Free for holders” (balance is checked on-chain).');
       return;
     }
-    var paidMsg = '';
-    if (referredBy && !firstRentalDone()) {
-      var paid = (rig.rent * 0.95).toFixed(2);
-      localStorage.setItem('rpo_first_rental', '1');
-      paidMsg = ' Referral discount applied: 5% off — you paid $' + paid + ' USDT (demo).';
-      document.querySelectorAll('.ref-off').forEach(function (el) { el.remove(); });
-    }
-    if (!owned[id]) owned[id] = [];
-    owned[id].push(Date.now() + PERIOD_DAYS * 86400000);
-    saveOwned(owned);
-    addRep(rig.rep);
-    renderDashboard();
-    showToast(rig.name + ' rented for 10 days. +' + rig.rep + ' REP. Demo rental — no payment taken.' + paidMsg);
+    // (No rental creation below — paid rentals are disabled in the demo, see
+    // the gate above. Free + holder-free rigs return earlier in this handler.)
   });
 
   // ---- Dashboard ----
@@ -1686,29 +1710,42 @@
       var rfreeId = rfb.getAttribute('data-renew-free');
       var rfreeRig = rfreeId === 'h5' ? H5_RIG : H1_RIG;
       if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) to renew your free ' + rfreeRig.name + '.'); return; }
-      setFreeRigUntil(rfreeId, Date.now() + PERIOD_DAYS * 86400000);
-      addRep(rfreeRig.rep);
-      renderDashboard();
-      showToast('Free ' + rfreeRig.name + ' renewed for 10 days. +' + rfreeRig.rep + ' REP. Demo — on-chain check comes later.');
+      // AUDIT 1 Des (round 4): renewal must verify on-chain like activation.
+      // Renewing without a check let anyone keep a free H1/H5 for 10 days
+      // without holding anything (then disconnect and it never re-checked).
+      rfb.disabled = true;
+      checkHolderStatus().then(function (st) {
+        rfb.disabled = false;
+        var need = rfreeId === 'h5' ? 'h5' : 'h1';
+        var ok = st.tier === 'h5' || (need === 'h1' && st.tier === 'h1');
+        if (!ok) { showToast('Cannot renew free ' + rfreeRig.name + ' — your holder balance is below the minimum (checked on-chain).'); return; }
+        setFreeRigUntil(rfreeId, Date.now() + PERIOD_DAYS * 86400000);
+        addRep(rfreeRig.rep);
+        renderDashboard();
+        showToast('Free ' + rfreeRig.name + ' renewed for 10 days (holder verified on-chain). +' + rfreeRig.rep + ' REP.');
+      }).catch(function () {
+        rfb.disabled = false;
+        showToast('Holder check failed — chains unreachable. Renewal refused; try again in a moment.');
+      });
       return;
     }
     var btn = e.target.closest('[data-renew]');
     if (!btn) return;
     var id = btn.getAttribute('data-renew');
     var rig = RIGS.find(function (r) { return r.id === id; });
+    // AUDIT 1 Des (round 4): paid renewals are DISABLED in the demo, same as
+    // paid rentals — renewing for free would mint RPO for nothing. Paid rigs
+    // (and their renewals) open at mainnet launch with USDT payment.
+    if (rig.id !== 'free' && !rig.holderOnly) {
+      showToast(rig.name + ' renewals open at mainnet launch — rent is paid in USDT on BNB Chain. The demo cannot take payment, so paid rigs cannot be renewed yet.');
+      return;
+    }
     if (rig.holderOnly) {
       showToast(rig.name + ' is free for holders only — no paid renewal. Renew it free from the dashboard (Renew free button).');
       return;
     }
-    var arr = owned[id] || [];
-    var ix = arr.findIndex(function (exp) { return exp <= Date.now(); });
-    if (ix >= 0) arr.splice(ix, 1);
-    arr.push(Date.now() + PERIOD_DAYS * 86400000);
-    owned[id] = arr;
-    saveOwned(owned);
-    addRep(rig.rep);
-    renderDashboard();
-    showToast(rig.name + ' renewed for 10 days. +' + rig.rep + ' REP. Demo renewal — no payment taken.');
+    // (No renewal creation below — paid renewals are disabled in the demo, see
+    // the gate above. Free rigs never reach this handler.)
   });
 
   function renderBalance() {
@@ -1733,12 +1770,8 @@
 
   // Live tick: balance grows every second from owned rigs
   setInterval(function () {
-    var rate = totalDailyRPO() / 86400; // RPO per second
-    if (rate > 0) {
-      balState.balance += rate;
-      balState.last = Date.now();
-      renderBalance();
-    }
+    tickAccrue();
+    renderBalance();
     refreshFreeUI();
     tickClocks();
     RIGS.forEach(function (r) { if (r.id !== 'free') updateWheel(r, Date.now()); });
@@ -1754,13 +1787,15 @@
 
   // Withdraw (demo)
   document.getElementById('withdrawBtn').addEventListener('click', function () {
-    if (balState.balance < 1000) {
-      showToast('Minimum withdrawal is 1,000 RPO — keep mining until you reach it (' + fmt(balState.balance, 2) + ' RPO so far).');
+    var s = loadBalance(); // read fresh (multi-tab safe) — never zero a stale balance
+    if (s.balance < 1000) {
+      showToast('Minimum withdrawal is 1,000 RPO — keep mining until you reach it (' + fmt(s.balance, 2) + ' RPO so far).');
       return;
     }
-    var amount = balState.balance;
-    balState.balance = 0;
+    var amount = s.balance;
+    s.balance = 0;
     saveBalance(0);
+    balState = s;
     renderBalance();
     showToast('Demo withdrawal: ' + fmt(amount, 4) + ' RPO sent (simulated — no real crypto).');
   });

@@ -924,11 +924,12 @@
   }
   // ---- Available balance (demo) + % sizing, ala exchange ----
   function availRpo() { return parseFloat(localStorage.getItem('rpo_balance') || '0') || 0; }
-  function availUsdt() {
-    var v = localStorage.getItem('rpo_usdt_balance');
-    if (v === null) { localStorage.setItem('rpo_usdt_balance', '10'); return 10; }
-    return parseFloat(v) || 0;
-  }
+  function setRpoBal(v) { localStorage.setItem('rpo_balance', String(v)); }
+  function setUsdtBal(v) { localStorage.setItem('rpo_usdt_balance', String(v)); }
+  // AUDIT 1 Des (round 4): USDT starts at 0 — the old code seeded $10 free on
+  // first read (same free-money bug as dex.html). It only grows from RPO you
+  // swapped in on the DEX page.
+  function availUsdt() { return parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0; }
   function updateAvail() {
     var el = document.getElementById('availLine');
     if (!el) return;
@@ -1028,12 +1029,28 @@
     if (!p || p <= 0) { showToast('Enter a price above 0 USDT per RPO.'); return; }
     if (!a || a <= 0) { showToast('Enter an amount above 0 RPO.'); return; }
     if (a < 1000) { showToast('Minimum order is 1,000 RPO.'); return; }
+    // AUDIT 1 Des (round 4): an offer MUST be backed by escrow. Before this
+    // fix anyone could post a sell of 1,000,000 RPO with a 0 balance. A sell
+    // deducts the RPO now (escrowRpo); a buy deducts price x amount USDT now
+    // (escrowUsdt). Cancel returns the escrow (see the cancel handler below).
+    var escrowRpo = 0, escrowUsdt = 0;
+    if (formSide === 'sell') {
+      if (a > availRpo()) { showToast('Not enough RPO — your balance is ' + fmt(availRpo(), 2) + ' RPO.'); return; }
+      escrowRpo = a;
+      setRpoBal(availRpo() - a);
+    } else {
+      var cost = a * p;
+      if (cost > availUsdt()) { showToast('Not enough USDT — this buy costs $' + fmt(cost, 2) + ' USDT, you have $' + fmt(availUsdt(), 2) + '.'); return; }
+      escrowUsdt = cost;
+      setUsdtBal(availUsdt() - cost);
+    }
     var offers = loadOffers();
     offers.push({
       id: 'o' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
       side: formSide, price: p, amount: a,
       maker: myAddr(), kind: myKind(),
-      createdAt: Date.now(), status: 'open'
+      createdAt: Date.now(), status: 'open',
+      escrowRpo: escrowRpo, escrowUsdt: escrowUsdt
     });
     saveOffers(offers);
     document.getElementById('offerAmount').value = '';
@@ -1048,6 +1065,13 @@
   // ---- Accept / complete / cancel (demo escrow) ----
   function acceptOffer(offerId) {
     if (!requireWallet()) return;
+    // AUDIT 1 Des (round 4): accepting is DISABLED in the demo. A real accept
+    // must move RPO to the buyer and USDT to the seller against a counterparty
+    // that actually holds them; in this single-player demo the seed offers are
+    // fake makers, so settling would mint money from nothing. On-chain escrow
+    // (with the maker's escrow above) comes at mainnet launch.
+    showToast('Accepting offers is disabled in the demo — on-chain escrow with real counterparties comes at mainnet launch.');
+    return;
     var offers = loadOffers();
     var o = null;
     for (var i = 0; i < offers.length; i++) { if (offers[i].id === offerId) { o = offers[i]; break; } }
@@ -1077,6 +1101,11 @@
     }
     var comp = e.target.closest('[data-complete]');
     if (comp) {
+      // AUDIT 1 Des (round 4): completing is DISABLED in the demo — it only
+      // flipped a status with no RPO to the buyer and no USDT to the seller.
+      // Settlement moves real value on-chain at mainnet launch.
+      showToast('Trade settlement is disabled in the demo — on-chain escrow settlement comes at mainnet launch.');
+      return;
       var trades2 = loadTrades();
       var offers2 = loadOffers();
       var t = null;
@@ -1099,6 +1128,12 @@
       for (var m = 0; m < offers3.length; m++) {
         if (offers3[m].id === canc.getAttribute('data-cancel') && offers3[m].status === 'open') {
           offers3[m].status = 'cancelled';
+          // AUDIT 1 Des (round 4): return the escrow this offer locked.
+          // Offers posted before escrow existed have no escrow fields — they
+          // refund 0, which is honest (nothing was ever taken from them).
+          var er = offers3[m].escrowRpo || 0, eu = offers3[m].escrowUsdt || 0;
+          if (er) setRpoBal(availRpo() + er);
+          if (eu) setUsdtBal(availUsdt() + eu);
         }
       }
       saveOffers(offers3);
@@ -1120,6 +1155,17 @@
   });
 
   document.getElementById('resetDemoBtn').addEventListener('click', function () {
+    // AUDIT 1 Des (round 4): return the escrow of MY open offers before the
+    // reset wipes them — otherwise a reset would eat escrowed RPO/USDT.
+    var me = myAddr();
+    if (me) {
+      loadOffers().forEach(function (o) {
+        if (o.status === 'open' && o.maker && o.maker.toLowerCase() === me.toLowerCase()) {
+          if (o.escrowRpo) setRpoBal(availRpo() + o.escrowRpo);
+          if (o.escrowUsdt) setUsdtBal(availUsdt() + o.escrowUsdt);
+        }
+      });
+    }
     localStorage.removeItem('rpox_offers');
     localStorage.removeItem('rpox_trades');
     localStorage.removeItem('rpox_seeded_v4');
