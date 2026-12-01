@@ -23549,11 +23549,6 @@ var CRAFT_TIERS = [
 ];
 var PETS = { cat: 200, dog: 300 };
 var MEALS = { meal: { price: 25, hunger: 40, name: "Meal" }, feast: { price: 60, hunger: 100, happy: 5, name: "Feast" } };
-var DEMO_LISTINGS = {
-  dl1: { tier: "kecil", price: 60750 },
-  dl2: { tier: "sedang", price: 27e4 },
-  dl3: { tier: "besar", price: 1215e3 }
-};
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
@@ -23625,8 +23620,7 @@ function freshAccount(wallet) {
     craftOrder: null,
     farm: freshFarm(),
     streak: 0,
-    lastLogin: null,
-    demoBought: []
+    lastLogin: null
   };
 }
 function ensureFarmShape(acct) {
@@ -23924,7 +23918,6 @@ function snapshot(acct) {
     farm: acct.farm,
     streak: acct.streak,
     lastLogin: acct.lastLogin,
-    demoBought: acct.demoBought || [],
     migrated: acct.migrated || null
   };
 }
@@ -24000,15 +23993,6 @@ var EVENTS = {
     acct.balance += M(price + pendRpo);
     acct.rep += pendRep;
     return { message: "\u{1F3D9}\uFE0F Sold plot back to us for +" + fmtRpo(M(price)) + " RPO (90%)" + (pendRpo ? " + " + fmtRpo(M(pendRpo)) + " RPO pending earnings" : "") + "." };
-  },
-  buyDemoListing(acct, p, now) {
-    const d = DEMO_LISTINGS[p.id];
-    need(d, "Listing not found.");
-    need(!(acct.demoBought || []).includes(p.id), "You already bought this listing.");
-    pay(acct, M(d.price), "This listing costs " + fmtRpo(M(d.price)) + " RPO.");
-    acct.land.push({ id: "land-" + uid(), tier: d.tier, building: "shop", houseLevel: 0, lastCollect: now });
-    acct.demoBought.push(p.id);
-    return { message: "\u2705 Bought the listing for " + fmtRpo(M(d.price)) + " RPO!" };
   },
   // ---- market materials ----
   buyMat(acct, p, now) {

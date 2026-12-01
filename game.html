@@ -132,7 +132,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 <header>
   <div class="head-in">
     <div class="brand">🏙️ <b>REPO</b> City <span class="tagline"><a onclick="switchTab('map')">🗺️ Map</a> · <a onclick="switchTab('market')">Build</a> · <a onclick="switchTab('activities')">Earn</a> · <a onclick="switchTab('facilities')">Live</a></span></div>
-    <div class="site-nav"><a href="index.html">⛏️ Mining</a> · <a href="trade.html">Trade</a> · <a href="dex.html">Swap</a> · <a href="bridge.html">🌉 Bridge</a></div>
+    <div class="site-nav"><a href="index.html">⛏️ Mining</a> · <a href="dex.html">Swap</a> · <a href="bridge.html">🌉 Bridge</a></div>
     <div class="stats" id="top-stats"></div>
   </div>
 </header>
@@ -223,15 +223,11 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 
     <div class="panel" id="panel-market">
       <h2>🛒 Market</h2>
-      <p class="small">Everything is paid in RPO. Land and buildings can be sold anytime — but only P2P: you wait for a buyer. There is <b>no system buyback</b>.</p>
+      <p class="small">Everything is paid in RPO. Buy land and materials from the team, and sell your land back to the team anytime — you get 90% of the price back (10% cut). There is no trading between players.</p>
       <h3 class="mt">Buy Land</h3>
       <div class="grid" id="market-land"></div>
       <h3 class="mt">Building Materials <span class="pill">sold by the team</span></h3>
       <div class="grid" id="market-mats"></div>
-      <h3 class="mt">P2P Market — Buy from other players</h3>
-      <div class="grid" id="market-p2p"></div>
-      <h3 class="mt">My Listings <span class="pill">team fee 2% on sale</span></h3>
-      <div id="market-mylist"></div>
     </div>
 
     <div class="panel" id="panel-activities">
@@ -314,7 +310,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>💰 8️⃣ Withdraw — on the web dashboard</h3>
-          <p class="small">There is no withdrawal inside the game — cash out from the <b>web dashboard</b> (mining page) once your merged balance reaches <b>1,000 RPO</b>. Your game balance merges there automatically with your mining balance. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge, Trade (P2P) and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in <b>🏛️ Facilities → Game Bank</b> — your balance then lives on the server (localStorage cannot be edited to fake it).</p>
+          <p class="small">There is no withdrawal inside the game — cash out from the <b>web dashboard</b> (mining page) once your merged balance reaches <b>1,000 RPO</b>. Your game balance merges there automatically with your mining balance. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in <b>🏛️ Facilities → Game Bank</b> — your balance then lives on the server (localStorage cannot be edited to fake it).</p>
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
@@ -349,7 +345,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
    - House: pay RPO to level up after building (like staking, NOT staking).
    - REP -> level: 50 REP = 1 level. Lv1 0, Lv2 50, Lv5 200, Lv10 450, Lv20 950.
    - Earnings pool: shared 700M RPO earn pool (mining + game). Not locked.
-   - Sales are P2P only — no system buyback. Team fee 2% on P2P sales.
+   - Sell land back to the team anytime — you get 90% of the price back (10% cut). No trading between players.
 ====================================================================== */
 const LS_KEY = 'rpo_city_v1';
 const DAY = 86400000, HOUR = 3600000, MIN = 60000;
@@ -425,11 +421,6 @@ const BOTS = [
   {name:'Liam', rep:310, rpo:12000, emoji:'🐾'},
   {name:'Amelia', rep:180, rpo:8000, emoji:'👩‍💼'},
   {name:'Mason', rep:90, rpo:4000, emoji:'🚚'},
-];
-const DEMO_LISTINGS = [
-  {id:'dl1', seller:'Sophia', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:60750, desc:'Small Land — below market price!'},
-  {id:'dl2', seller:'Oliver', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:270000, desc:'Medium Shop — ready to earn 2,400 RPO/day.'},
-  {id:'dl3', seller:'Harper', sellerEmoji:'🎣', kind:'land', tier:'besar', price:1215000, desc:'Large Land — 10% off the 1,350,000 RPO price.'},
 ];
 const FRIENDS = [
   {id:'fr1', name:'Sophia', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
@@ -826,7 +817,6 @@ function freshState(){
     skills:[], guild:null, guildRepClaimed:false,
     act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
     tradeOrder:null, deliveryJob:null, craftOrder:null,
-    listings:[], demoBought:[],
     visited:{}, parkAt:0, mapPos:null,
     farm: freshFarm(),
   };
@@ -882,7 +872,6 @@ function bankApplySnapshot(s){
   S.missions = s.missions || S.missions;
   S.tradeOrder = s.tradeOrder || null; S.deliveryJob = s.deliveryJob || null; S.craftOrder = s.craftOrder || null;
   S.farm = s.farm || S.farm; S.streak = s.streak || 0; S.lastLogin = s.lastLogin || null;
-  S.demoBought = s.demoBought || [];
   if (Array.isArray(s.payouts)) BANK.payouts = s.payouts;
   save(); render();
 }
@@ -1128,13 +1117,11 @@ function renderCity(){
           '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
           '<div class="small mt">House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
       }
-      const listed = S.listings.find(l=>l.plotId===p.id);
       return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">'+fmt(L.price)+' RPO</span></h3>' +
         '<div class="kv"><span>Yield now</span><b>'+fmt(plotRate(p))+' RPO/day'+(plotRepRate(p)?' + '+plotRepRate(p)+' REP/day':'')+'</b></div>' +
         '<div class="kv"><span>Pending</span><b>'+fmt(pendP)+' RPO</b></div>' + bHtml +
         '<div class="row-flex mt">' +
-          (listed ? '<span class="pill amber">Listed for sale: '+fmt(listed.price)+' RPO — waiting for a buyer</span><button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+listed.id+'\')">Cancel listing</button>'
-                  : '<button class="btn btn-ghost btn-sm" onclick="listForSale(\''+p.id+'\')">💰 Sell (P2P)</button><button class="btn btn-sm" onclick="sellPlot(\''+p.id+'\')">🏠 Sell to house — '+fmt(plotSellbackValue(p))+' RPO</button>') +
+          '<button class="btn btn-sm" onclick="sellPlot(\''+p.id+'\')">🏠 Sell to house — '+fmt(plotSellbackValue(p))+' RPO</button>' +
         '</div></div>';
     }).join('');
   }
@@ -1164,19 +1151,6 @@ function renderMarket(){
       '<div class="kv"><span>Owned</span><b>'+(S.inventory[k]||0)+'</b></div>' +
       '<div class="row-flex"><button class="btn btn-sm" onclick="buyMat(\''+k+'\',1)">Buy 1</button><button class="btn btn-ghost btn-sm" onclick="buyMat(\''+k+'\',10)">Buy 10</button></div></div>';
   }).join('');
-  $('#market-p2p').innerHTML = DEMO_LISTINGS.filter(d=>!S.demoBought.includes(d.id)).map(d=>{
-    const L = LAND[d.tier];
-    return '<div class="card"><h3>'+d.sellerEmoji+' '+esc(d.seller)+'’s '+(d.kind==='shop'?L.shopName:L.name)+' <span class="tag">'+fmt(d.price)+' RPO</span></h3>' +
-      '<p class="small">'+esc(d.desc)+'</p>' +
-      '<button class="btn btn-block" onclick="buyDemoListing(\''+d.id+'\')" '+(S.rpo>=d.price?'':'disabled')+'>Buy for '+fmt(d.price)+' RPO</button></div>';
-  }).join('') || '<p class="small">No listings right now — check back later.</p>';
-  const my = S.listings;
-  $('#market-mylist').innerHTML = my.length ? my.map(l=>{
-    const p = S.land.find(x=>x.id===l.plotId);
-    return '<div class="card"><h3>'+(p?LAND[p.tier].emoji+' '+LAND[p.tier].name:'(sold)')+' <span class="tag">'+fmt(l.price)+' RPO</span></h3>' +
-      '<p class="small">Listed '+new Date(l.at).toLocaleString()+' · Team fee 2% on sale ('+fmt(Math.round(l.price*0.02))+' RPO) · Waiting for a buyer — no system buyback.</p>' +
-      '<button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+l.id+'\')">Cancel listing</button></div>';
-  }).join('') : '<p class="small">You have no listings. Sell a land or building from the My City tab — it stays listed until another player buys it.</p>';
 }
 
 /* ---------- render: activities ---------- */
@@ -1695,13 +1669,11 @@ function sellAnimal(k){
    price = 90% x (package price + house value if it has a house).
    The package price already includes the shop, so a shop plot sells back
    at 90% of LAND.price. House value = HOUSE.buildCost (1,500). House
-   UPGRADE costs are NOT counted — same as the P2P suggested price (package
-   + buildCost only); the upgrade RPO is sunk on sale (open item for the
-   user to change).
+   UPGRADE costs are NOT counted (package + buildCost only); the upgrade
+   RPO is sunk on sale (open item for the user to change).
    Pending plot earnings are collected automatically at sale (same formula
    as collectAll for that plot — land has no collect gate, so this is not a
-   bypass). A plot with an active P2P listing cannot be sold to the house
-   (cancel the listing first). Farm buildings: barn = 90% of 450 RPO,
+   bypass). Farm buildings: barn = 90% of 450 RPO,
    bed = 90% of 250 RPO (material value). Cottage is NOT sellable (not
    requested). Farm plots ARE sellable — see sellFarmPlot() (90% of 1,000 =
    900 RPO, blocked while the plot has beds, crops or an active robot, or
@@ -1719,9 +1691,8 @@ function plotPending(p){
   return {rpo:Math.floor(plotRate(p)*days*yieldMult()), rep:Math.floor(plotRepRate(p)*days)};
 }
 function sellPlot(plotId){
-  if (BANK.enabled){ S.listings = S.listings.filter(l=>l.plotId!==plotId); return bankEvent('sellPlot', {plotId}); }
+  if (BANK.enabled){ return bankEvent('sellPlot', {plotId}); }
   const p = S.land.find(x=>x.id===plotId); if (!p) return;
-  if (S.listings.find(l=>l.plotId===plotId)){ toast('This plot is listed for P2P sale — cancel the listing first.', true); return; }
   const L = LAND[p.tier];
   const base = plotBaseValue(p);
   const price = plotSellbackValue(p);
@@ -1919,31 +1890,6 @@ function buyMat(k, qty){
   S.missions.buyMat = true;
   save(); render();
   toast('🛒 Bought '+qty+'× '+m.name+' for '+fmt(cost)+' RPO.');
-}
-function buyDemoListing(id){
-  if (BANK.enabled) return bankEvent('buyDemoListing', {id});
-  const d = DEMO_LISTINGS.find(x=>x.id===id); if (!d) return;
-  if (S.rpo < d.price){ toast('Not enough RPO.', true); return; }
-  S.rpo -= d.price;
-  const plot = {id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier:d.tier, building:'shop', houseLevel:0, lastCollect:Date.now()};
-  S.land.push(plot);
-  S.demoBought.push(id);
-  save(); render();
-  toast('✅ Bought '+d.seller+'’s '+(d.kind==='shop'?LAND[d.tier].shopName:LAND[d.tier].name)+' for '+fmt(d.price)+' RPO!');
-}
-function listForSale(plotId){
-  const p = S.land.find(x=>x.id===plotId); if (!p) return;
-  const L = LAND[p.tier];
-  const def = (p.building==='house' ? L.price + HOUSE.buildCost : L.price);
-  const price = parseInt(prompt('Set your sale price in RPO (suggested: '+fmt(def)+' RPO). Team fee 2% on sale. Buyer must be another player — no system buyback.', String(def)), 10);
-  if (!price || price <= 0) return;
-  S.listings.push({id:'list-'+Date.now(), plotId, price, at:Date.now()});
-  save(); render();
-  toast('💰 Listed for '+fmt(price)+' RPO. Waiting for a buyer — sales are P2P only.');
-}
-function cancelListing(id){
-  S.listings = S.listings.filter(l=>l.id!==id);
-  save(); render(); toast('Listing cancelled.');
 }
 function buyFood(kind){
   if (BANK.enabled) return bankEvent('buyFood', {kind});
@@ -2232,7 +2178,7 @@ const NPC_LINES = {
   Emma: [
     'The Market sells land and materials — everything in RPO.',
     'Small Land is only 67,500 RPO — land + building in one package. That is the cheapest way into the city.',
-    'You can sell your land to other players (P2P) or back to us for 90% of the price.',
+    'You can sell your land back to us for 90% of the price — no waiting for a buyer.',
     'Shops replace land yield and earn much more. Save up and build one!',
   ],
 };
