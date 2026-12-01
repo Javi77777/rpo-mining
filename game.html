@@ -313,8 +313,8 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
           <p class="small">On the <b>⛏️ Mining</b> page, rent a rig for 10 days — it mines RPO 24/7 while you play (or don't). Hold one of the 11 listed tokens and the H1 rig is free. All your rigs run at the same time and their earnings add up.</p>
         </div>
         <div class="card">
-          <h3>💰 8️⃣ Withdraw — minimum 1,000 RPO</h3>
-          <p class="small">Withdraw from your dashboard once you reach <b>1,000 RPO</b> — smaller amounts stay in the game. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge, Trade (P2P) and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in <b>🏛️ Facilities → Game Bank</b> — your balance then lives on the server (localStorage cannot be edited to fake it), and a withdrawal queues a payout there (min 1,000 RPO, paid manually by the team).</p>
+          <h3>💰 8️⃣ Withdraw — on the web dashboard</h3>
+          <p class="small">There is no withdrawal inside the game — cash out from the <b>web dashboard</b> (mining page) once your merged balance reaches <b>1,000 RPO</b>. Your game balance merges there automatically with your mining balance. To cash out: bridge RPO to BNB Smart Chain, swap to USDT or BNB, then withdraw to your wallet. Bridge, Trade (P2P) and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in <b>🏛️ Facilities → Game Bank</b> — your balance then lives on the server (localStorage cannot be edited to fake it).</p>
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
@@ -851,6 +851,9 @@ async function bankFetch(path, body){
 function bankApplySnapshot(s){
   if (!s) return;
   S.rpo = s.balance; S.rep = s.rep; S.happiness = s.happiness;
+  if (s.hunger !== undefined) S.hunger = s.hunger;
+  if (s.health !== undefined) S.health = s.health;
+  if (s.sick !== undefined) S.sick = !!s.sick;
   S.bank.deposited = s.bankDeposited;
   S.land = s.land || []; S.inventory = s.inventory || {};
   S.meals = s.meals || 0; S.feasts = s.feasts || 0;
@@ -928,30 +931,9 @@ async function bankSync(){
   } catch(e){ toast('🏦 Sync failed: ' + (e.message || e), true); }
   BANK.syncing = false;
 }
-async function bankWithdraw(){
-  if (!BANK.enabled){ toast('Connect the Game Bank first.', true); return; }
-  const raw = prompt('Withdraw RPO from the Game Bank to your wallet (minimum 1,000 RPO). Amount:', '1000');
-  if (raw === null) return;
-  const amount = Math.floor(Number(raw));
-  if (!amount || amount < 1000){ toast('Minimum withdrawal is 1,000 RPO.', true); return; }
-  if (amount > S.rpo){ toast('Not enough RPO in the Game Bank (balance ' + fmt(S.rpo) + ').', true); return; }
-  try {
-    const eventId = bankUid();
-    const message = 'RPO Game Bank withdraw: ' + amount + ' RPO to ' + BANK.wallet + ', ' + eventId;
-    let signature;
-    if (window.ethereum) {
-      signature = await window.ethereum.request({ method: 'personal_sign', params: [message, BANK.wallet] });
-    } else {
-      signature = prompt('Sign this message with your wallet, then paste the signature:\n\n' + message);
-      if (!signature) return;
-      signature = signature.trim();
-    }
-    const j = await bankFetch('/api/withdraw', { wallet: BANK.wallet, amount, message, signature, eventId });
-    bankApplySnapshot(j.state);
-    toast('💸 ' + (j.message || 'Withdrawal queued.'));
-    render();
-  } catch(e){ toast('🏦 Withdraw failed: ' + (e.message || e), true); }
-}
+// NOTE (user 1 Des): no payout withdrawal inside the game anymore — the web
+// dashboard calls /api/withdraw directly. bankDeposit/bankWithdraw EVENTS
+// stay: they only move RPO between balance and deposit, never cash out.
 async function bankRestoreSession(){
   let sess = null, wall = null;
   try { sess = localStorage.getItem('rpo_bank_session'); wall = localStorage.getItem('rpo_bank_wallet'); } catch(e){}
@@ -970,7 +952,7 @@ async function bankRestoreSession(){
 function bankCardHtml(){
   if (!BANK.enabled) return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3><p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it. Connect your wallet to move your balance to the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button></div>';
   const queued = BANK.payouts.filter(p=>p.status==='queued');
-  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance or your withdrawals.</p><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><button class="btn btn-sm" onclick="bankWithdraw()">💸 Withdraw RPO (min 1,000)</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>';
+  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically.</p><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>';
 }
 
 /* ---------- economy helpers ---------- */
@@ -980,11 +962,11 @@ function yieldMult(){
   return m;
 }
 function plotRate(p){
-  // package model: LAND.yield IS the package yield for every plot (shop or
-  // empty). Only houses differ (their own yield formula + REP).
+  // House fix (user 1 Des): a house is built ON the plot next to the shop,
+  // so its yield ADDS to the land yield instead of replacing it.
   if (p.building === 'house'){
     const L = p.houseLevel || 1;
-    return HOUSE.baseYield + (L-1)*HOUSE.yieldPerLevel;
+    return LAND[p.tier].yield + HOUSE.baseYield + (L-1)*HOUSE.yieldPerLevel;
   }
   return LAND[p.tier].yield;
 }
@@ -1025,15 +1007,19 @@ function useMats(mats){ for (const k in mats) S.inventory[k] = (S.inventory[k]||
 function tick(){
   if (!BANK.enabled) farmTick();
   const now = Date.now();
-  // hunger / health decay over real time
-  const mins = (now - (S.lastSeen||now)) / MIN;
-  if (mins > 0){
-    S.hunger = Math.max(0, S.hunger - mins/10);          // -1 per 10 min
-    if (S.hunger <= 0) S.health = Math.max(0, S.health - (mins/60)*5); // -5/hour while starving
-    if (S.health <= 50 && S.health > 0) S.sick = true;
-    if (S.health <= 0) S.health = 0;
+  // hunger / health decay over real time — local mode only. In Bank mode the
+  // server decays in tickState (audit #5 fix); decaying here too would count
+  // the same hours twice.
+  if (!BANK.enabled){
+    const mins = (now - (S.lastSeen||now)) / MIN;
+    if (mins > 0){
+      S.hunger = Math.max(0, S.hunger - mins/10);          // -1 per 10 min
+      if (S.hunger <= 0) S.health = Math.max(0, S.health - (mins/60)*5); // -5/hour while starving
+      if (S.health <= 50 && S.health > 0) S.sick = true;
+      if (S.health <= 0) S.health = 0;
+    }
+    S.lastSeen = now;
   }
-  S.lastSeen = now;
   // daily login streak + missions reset — local only. When the Game Bank is
   // connected the server does this (streak REP + mission reset, WIB day).
   const t = todayStr();
@@ -1109,12 +1095,14 @@ function renderCity(){
       const pendP = Math.floor(plotRate(p)*days*yieldMult());
       let bHtml = '';
       if (p.building === 'shop'){
-        bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+' (included in package)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield)+' RPO/day</b></div>';
+        bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+' (included in package)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield)+' RPO/day</b></div>' +
+          '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
+          '<div class="small mt">House adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop. Needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
       } else if (p.building === 'house'){
         const hl = p.houseLevel||1;
         const hy = HOUSE.baseYield + (hl-1)*HOUSE.yieldPerLevel;
         const hr = HOUSE.baseRep + (hl-1)*HOUSE.repPerLevel;
-        bHtml = '<div class="kv"><span>Building</span><b>🏠 House Lv '+hl+'/5</b></div><div class="kv"><span>Yield</span><b>'+hy+' RPO/day + '+hr+' REP/day</b></div>' +
+        bHtml = '<div class="kv"><span>Building</span><b>🏠 House Lv '+hl+'/5 (shop still running)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield+hy)+' RPO/day + '+hr+' REP/day</b></div>' +
           (hl < HOUSE.maxLevel
             ? '<button class="btn btn-sm mt" onclick="upgradeHouse(\''+p.id+'\')">⬆️ Upgrade to Lv '+(hl+1)+' — '+fmt(HOUSE.upgradeCost[hl+1])+' RPO</button>'
             : '<div class="small mt">🏠 Max level reached.</div>');
@@ -1760,18 +1748,19 @@ function feedMeal(){
   for (const x of S.farm.workers) if (x.hunger < w.hunger) w = x;
   S.rpo -= 25;
   w.hunger = Math.min(100, w.hunger+40); w.hungerAt = Date.now();
-  if (w.hunger>0) w.sick = false;
+  // Feeding never cures sickness — heal at the Hospital (audit #6 fix).
   save(); render();
-  toast('🍲 Fed '+w.name+' (+40 hunger). Hunger now '+Math.round(w.hunger)+'/100.');
+  toast('🍲 Fed '+w.name+' (+40 hunger). Hunger now '+Math.round(w.hunger)+'/100.'+(w.sick?' Still sick — heal at the Hospital (100 RPO).':''));
 }
 function feedFeast(){
   if (BANK.enabled) return bankEvent('feedFeast', {});
   if (!S.farm.workers.length) return;
   if (S.rpo < 60){ toast('Not enough RPO. A feast costs 60 RPO.', true); return; }
   S.rpo -= 60;
-  for (const w of S.farm.workers){ w.hunger = Math.min(100, w.hunger+100); w.hungerAt = Date.now(); if (w.hunger>0) w.sick = false; }
+  for (const w of S.farm.workers){ w.hunger = Math.min(100, w.hunger+100); w.hungerAt = Date.now(); }
+  const sickN = S.farm.workers.filter(w=>w.sick).length;
   save(); render();
-  toast('🍱 Feast! All workers fed (+100 hunger each).');
+  toast('🍱 Feast! All workers fed (+100 hunger each).'+(sickN?' '+sickN+' still sick — heal at the Hospital (100 RPO each).':''));
 }
 function healWorker(id){
   if (BANK.enabled) return bankEvent('healWorker', {id});
@@ -1838,7 +1827,7 @@ function buyLand(tier){
 }
 function buildHouse(plotId){
   if (BANK.enabled) return bankEvent('buildHouse', {plotId});
-  const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
+  const p = S.land.find(x=>x.id===plotId); if (!p || p.building === 'house') return;
   const miss = missingMats(HOUSE.mats);
   const missCost = matsValue(miss);
   if (Object.keys(miss).length){
@@ -1850,7 +1839,7 @@ function buildHouse(plotId){
   useMats(HOUSE.mats);
   p.building = 'house'; p.houseLevel = 1; p.lastCollect = Date.now();
   save(); render();
-  toast('🏠 House built! Lv 1 earns '+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day. Upgrade it with RPO to earn more — like staking, but not staking.');
+  toast('🏠 House built! Lv 1 adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop. Upgrade it with RPO to earn more — like staking, but not staking.');
 }
 function upgradeHouse(plotId){
   if (BANK.enabled) return bankEvent('upgradeHouse', {plotId});
@@ -1862,7 +1851,7 @@ function upgradeHouse(plotId){
   S.rpo -= cost; p.houseLevel = next; p.lastCollect = Date.now();
   save(); render();
   const hy = HOUSE.baseYield + (next-1)*HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next-1)*HOUSE.repPerLevel;
-  toast('🏠 House upgraded to Lv '+next+'! Now earns '+hy+' RPO/day + '+hr+' REP/day.');
+  toast('🏠 House upgraded to Lv '+next+'! House now adds +'+hy+' RPO/day + '+hr+' REP/day on top of the shop.');
 }
 function buyMat(k, qty){
   if (BANK.enabled) return bankEvent('buyMat', {k, qty});

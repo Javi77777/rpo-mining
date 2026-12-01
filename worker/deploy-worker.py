@@ -122,10 +122,11 @@ def upload_script(account_id, script_name, script_bytes, kv_id):
             {"type": "kv_namespace", "name": "RPO_GAME_BANK_KV", "namespace_id": kv_id},
             {"type": "durable_object_namespace", "name": "GAME_BANK_DO", "class_name": "WalletLock"},
         ],
-        # Durable Object migration (first deploy with WalletLock, 1 Des 2026).
-        # Re-sending an already-applied migration tag is a no-op for the API
-        # (same as wrangler re-sending migrations on every deploy).
-        "migrations": {"new_sqlite_classes": ["WalletLock"], "tag": "v1"},
+        # Durable Object migration (WalletLock, 1 Des 2026) — APPLIED on the
+        # first deploy with the DO. Re-sending it fails (API 10074: the class
+        # is already depended on by existing Durable Objects), so it is only
+        # sent when CF_DO_MIGRATE=1 is set in the environment.
+        **({"migrations": {"new_sqlite_classes": ["WalletLock"], "tag": "v1"}} if os.environ.get("CF_DO_MIGRATE") == "1" else {}),
     }
     body, ctype = build_multipart_script(json.dumps(metadata), script_bytes)
     data = api("PUT", "/accounts/%s/workers/scripts/%s" % (account_id, script_name),

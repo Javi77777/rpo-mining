@@ -464,11 +464,12 @@
         <div class="dash-box"><span>RPO balance</span><b id="dashBalance">0.0000 <small>RPO</small></b></div>
         <div class="dash-box"><span>REP</span><b id="dashRep">0 <small>REP</small></b></div>
       </div>
+      <p class="dash-note" id="dashBalanceBreakdown">Connect your wallet to merge your Game Bank balance here.</p>
       <ul id="rigList"></ul>
       <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
-        <span class="dash-note">Minimum withdrawal: 1,000 RPO. Demo: withdrawals are simulated — no real crypto is sent.</span>
+        <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — queued as a payout, paid manually by the team. Mining demo balance is simulated and not withdrawable yet.</span>
       </div>
     </div>
   </div>
@@ -692,7 +693,7 @@
       </details>
       <details>
         <summary>Can I withdraw anytime?</summary>
-        <p>Yes, once your balance reaches 1,000 RPO. There is no lock-up — just a 1,000 RPO minimum withdrawal to keep things fair. Withdraw from the dashboard whenever you want.</p>
+        <p>Yes, once your Game Bank balance reaches 1,000 RPO. There is no lock-up — just a 1,000 RPO minimum withdrawal to keep things fair. Withdraw from the dashboard whenever you want (your game balance merges here automatically).</p>
       </details>
       <details>
         <summary>Is this live yet?</summary>
@@ -1112,6 +1113,7 @@
     else localStorage.removeItem('rpo_wallet');
     renderWallet();
     if (typeof holderRecheck === 'function') holderRecheck();
+    if (typeof syncGameBalance === 'function') syncGameBalance();
   }
   function requireWallet() {
     if (!connectedWallet && !connectedSolWallet) {
@@ -1159,6 +1161,8 @@
     }).catch(function () { renderWallet(); });
   }
   renderWallet();
+  setTimeout(syncGameBalance, 0); // after the whole script runs (GAME_BANK_URL is assigned below)
+  setInterval(syncGameBalance, 60000);
 
   // ---- Solana wallet connect (Phantom / Solflare / MetaMask) ----
   var connectedSolWallet = null;
@@ -1748,8 +1752,33 @@
     // the gate above. Free rigs never reach this handler.)
   });
 
+  // ---- Unified balance (user 1 Des): the game has no WD anymore — the web
+  // dashboard is the single cash-out place. The display merges the Game Bank
+  // balance (server, real) with the demo mining balance (localStorage).
+  // Only the game part is withdrawable for real: the demo balance is
+  // client-side and must never enter the payout pipeline (same reason
+  // /api/migrate was deleted — localStorage can be forged).
+  var GAME_BANK_URL = 'https://rpo-game-bank.aura-spirits-game.workers.dev';
+  var gameBalance = 0, gamePayouts = [];
+  async function syncGameBalance() {
+    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; renderBalance(); return; }
+    try {
+      var res = await fetch(GAME_BANK_URL + '/api/state?wallet=' + connectedWallet.toLowerCase());
+      if (!res.ok) throw new Error('bank ' + res.status);
+      var s = await res.json();
+      gameBalance = s.balance || 0;
+      gamePayouts = s.payouts || [];
+    } catch (e) { /* bank unreachable — keep the last known game balance */ }
+    renderBalance();
+  }
   function renderBalance() {
-    document.getElementById('dashBalance').innerHTML = fmt(balState.balance, 4) + ' <small>RPO</small>';
+    var demo = balState.balance;
+    var total = demo + gameBalance;
+    document.getElementById('dashBalance').innerHTML = fmt(total, 4) + ' <small>RPO</small>';
+    var br = document.getElementById('dashBalanceBreakdown');
+    if (br) br.textContent = connectedWallet
+      ? 'Game Bank ' + fmt(gameBalance, 2) + ' RPO (withdrawable) · Mining demo ' + fmt(demo, 2) + ' RPO (simulated)'
+      : 'Connect your wallet to merge your Game Bank balance here.';
   }
 
   // Free-miner countdown + button state, refreshed every second
@@ -1785,19 +1814,31 @@
   if (freeRigActive('h1') || freeRigActive('h5')) holderRecheck();
   window.addEventListener('beforeunload', function () { saveBalance(balState.balance); });
 
-  // Withdraw (demo)
-  document.getElementById('withdrawBtn').addEventListener('click', function () {
-    var s = loadBalance(); // read fresh (multi-tab safe) — never zero a stale balance
-    if (s.balance < 1000) {
-      showToast('Minimum withdrawal is 1,000 RPO — keep mining until you reach it (' + fmt(s.balance, 2) + ' RPO so far).');
+  // Withdraw (REAL — via the Game Bank; user 1 Des: the web dashboard is the
+  // single cash-out place, the game has no WD. The Worker verifies the
+  // signature, deducts from the server balance under the wallet's Durable
+  // Object lock, and queues a payout the team pays manually.
+  document.getElementById('withdrawBtn').addEventListener('click', async function () {
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    if (gameBalance < 1000) {
+      showToast('Minimum withdrawal is 1,000 RPO of Game Bank balance — you have ' + fmt(gameBalance, 2) + ' RPO there (mining demo balance is simulated, not withdrawable yet).');
       return;
     }
-    var amount = s.balance;
-    s.balance = 0;
-    saveBalance(0);
-    balState = s;
-    renderBalance();
-    showToast('Demo withdrawal: ' + fmt(amount, 4) + ' RPO sent (simulated — no real crypto).');
+    var raw = prompt('Withdraw RPO from your Game Bank balance (' + fmt(gameBalance, 2) + ' RPO). Amount (min 1,000):', '1000');
+    if (raw === null) return;
+    var amount = Math.floor(Number(raw));
+    if (!amount || amount < 1000) { showToast('Minimum withdrawal is 1,000 RPO.'); return; }
+    if (amount > gameBalance) { showToast('Not enough Game Bank balance (' + fmt(gameBalance, 2) + ' RPO).'); return; }
+    try {
+      var eventId = 'wd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var message = 'RPO Game Bank withdraw: ' + amount + ' RPO to ' + connectedWallet + ', ' + eventId;
+      var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
+      var res = await fetch(GAME_BANK_URL + '/api/withdraw', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, amount: amount, message: message, signature: signature, eventId: eventId }) });
+      var j = await res.json();
+      if (!res.ok) { showToast('Withdraw failed: ' + (j.error || res.status)); return; }
+      showToast('💸 ' + (j.message || 'Withdrawal queued.'));
+      syncGameBalance();
+    } catch (e) { showToast('Withdraw failed: ' + (e.message || e)); }
   });
 
   // ---- Hero stats: armada (777 wallets, 207,512 RPO/day) ----

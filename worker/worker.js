@@ -23548,7 +23548,7 @@ var CRAFT_TIERS = [
   { amount: 25e3, days: 7 }
 ];
 var PETS = { cat: 200, dog: 300 };
-var MEALS = { meal: 25, feast: 60 };
+var MEALS = { meal: { price: 25, hunger: 40, name: "Meal" }, feast: { price: 60, hunger: 100, happy: 5, name: "Feast" } };
 var DEMO_LISTINGS = {
   dl1: { tier: "kecil", price: 60750 },
   dl2: { tier: "sedang", price: 27e4 },
@@ -23603,6 +23603,10 @@ function freshAccount(wallet) {
     happiness: 50,
     bankDeposited: 0,
     lastWithdrawAt: 0,
+    hunger: 100,
+    health: 100,
+    sick: false,
+    lastSeen: Date.now(),
     land: [],
     inventory: {},
     meals: 0,
@@ -23671,7 +23675,7 @@ function yieldMult(acct) {
 function plotRate(p) {
   if (p.building === "house") {
     const L = p.houseLevel || 1;
-    return HOUSE.baseYield + (L - 1) * HOUSE.yieldPerLevel;
+    return LAND[p.tier].yield + HOUSE.baseYield + (L - 1) * HOUSE.yieldPerLevel;
   }
   return LAND[p.tier].yield;
 }
@@ -23831,6 +23835,20 @@ function farmTick(acct, now) {
 }
 function tickState(acct, now) {
   ensureFarmShape(acct);
+  if (acct.hunger === void 0) {
+    acct.hunger = 100;
+    acct.health = 100;
+    acct.sick = false;
+    acct.lastSeen = now;
+  }
+  const mins = (now - (acct.lastSeen || now)) / MIN;
+  if (mins > 0) {
+    acct.hunger = Math.max(0, acct.hunger - mins / 10);
+    if (acct.hunger <= 0) acct.health = Math.max(0, acct.health - mins / 60 * 5);
+    if (acct.health <= 50 && acct.health > 0) acct.sick = true;
+    if (acct.health <= 0) acct.health = 0;
+  }
+  acct.lastSeen = now;
   const today = gameDate(now);
   if (acct.day.date !== today) {
     const yday = gameDate(now - DAY);
@@ -23848,6 +23866,9 @@ function snapshot(acct) {
     balance: R(acct.balance),
     rep: acct.rep,
     happiness: acct.happiness,
+    hunger: Math.round(acct.hunger ?? 100),
+    health: Math.round(acct.health ?? 100),
+    sick: !!acct.sick,
     bankDeposited: R(acct.bankDeposited),
     land: acct.land,
     inventory: acct.inventory,
@@ -23894,7 +23915,7 @@ var EVENTS = {
   buildHouse(acct, p, now) {
     const pl = acct.land.find((x) => x.id === p.plotId);
     need(pl, "Plot not found.");
-    need(!pl.building, "This plot already has a building.");
+    need(pl.building !== "house", "This plot already has a house.");
     const miss = {};
     for (const k in HOUSE.mats) {
       const n2 = HOUSE.mats[k] - (acct.inventory[k] || 0);
@@ -23909,7 +23930,7 @@ var EVENTS = {
     pl.building = "house";
     pl.houseLevel = 1;
     pl.lastCollect = now;
-    return { message: "\u{1F3E0} House built! Lv 1 earns " + HOUSE.baseYield + " RPO/day + " + HOUSE.baseRep + " REP/day." };
+    return { message: "\u{1F3E0} House built! Lv 1 adds +" + HOUSE.baseYield + " RPO/day + " + HOUSE.baseRep + " REP/day on top of the shop (" + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + " RPO/day total)." };
   },
   upgradeHouse(acct, p, now) {
     const pl = acct.land.find((x) => x.id === p.plotId);
@@ -23921,7 +23942,7 @@ var EVENTS = {
     pl.houseLevel = next;
     pl.lastCollect = now;
     const hy = HOUSE.baseYield + (next - 1) * HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next - 1) * HOUSE.repPerLevel;
-    return { message: "\u{1F3E0} House upgraded to Lv " + next + "! Now earns " + hy + " RPO/day + " + hr + " REP/day." };
+    return { message: "\u{1F3E0} House upgraded to Lv " + next + "! House now adds +" + hy + " RPO/day + " + hr + " REP/day (" + fmtRpo(M(LAND[pl.tier].yield + hy)) + " RPO/day total)." };
   },
   sellPlot(acct, p, now) {
     const pl = acct.land.find((x) => x.id === p.plotId);
@@ -24179,23 +24200,22 @@ var EVENTS = {
   },
   feedMeal(acct, p, now) {
     need(acct.farm.workers.length > 0, "No workers to feed.");
-    pay(acct, M(MEALS.meal), "A meal costs 25 RPO.");
+    pay(acct, M(MEALS.meal.price), "A meal costs 25 RPO.");
     let w = acct.farm.workers[0];
     for (const x of acct.farm.workers) if (x.hunger < w.hunger) w = x;
     w.hunger = Math.min(100, w.hunger + 40);
     w.hungerAt = now;
-    if (w.hunger > 0) w.sick = false;
-    return { message: "\u{1F372} Fed " + w.name + " (+40 hunger). Hunger now " + Math.round(w.hunger) + "/100." };
+    return { message: "\u{1F372} Fed " + w.name + " (+40 hunger). Hunger now " + Math.round(w.hunger) + "/100." + (w.sick ? " Still sick \u2014 heal at the Hospital (100 RPO)." : "") };
   },
   feedFeast(acct, p, now) {
     need(acct.farm.workers.length > 0, "No workers to feed.");
-    pay(acct, M(MEALS.feast), "A feast costs 60 RPO.");
+    pay(acct, M(MEALS.feast.price), "A feast costs 60 RPO.");
     for (const w of acct.farm.workers) {
       w.hunger = Math.min(100, w.hunger + 100);
       w.hungerAt = now;
-      if (w.hunger > 0) w.sick = false;
     }
-    return { message: "\u{1F371} Feast! All workers fed (+100 hunger each)." };
+    const sickN = acct.farm.workers.filter((w) => w.sick).length;
+    return { message: "\u{1F371} Feast! All workers fed (+100 hunger each)." + (sickN ? " " + sickN + " still sick \u2014 heal at the Hospital (100 RPO each)." : "") };
   },
   healWorker(acct, p, now) {
     const w = acct.farm.workers.find((x) => x.id === p.id);
@@ -24294,27 +24314,36 @@ Object.assign(EVENTS, {
     return { message: "You adopted a pet! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO)." };
   },
   buyFood(acct, p, now) {
-    const price = MEALS[p.kind];
-    need(price !== void 0, "Unknown meal.");
+    const m0 = MEALS[p.kind];
+    need(m0 !== void 0, "Unknown meal.");
+    const price = m0.price;
     pay(acct, M(price), "Not enough RPO.");
     if (p.kind === "meal") acct.meals++;
     else acct.feasts++;
     return { message: "\u{1F37D}\uFE0F Bought a meal for " + price + " RPO." };
   },
   eatMeal(acct, p, now) {
+    const m = MEALS[p.kind];
+    need(m, "Unknown meal.");
     if (p.kind === "meal") {
       need(acct.meals > 0, "No meals in inventory.");
       acct.meals--;
     } else {
-      need(p.kind === "feast" && acct.feasts > 0, "No feasts in inventory.");
+      need(acct.feasts > 0, "No feasts in inventory.");
       acct.feasts--;
       acct.happiness = Math.min(100, acct.happiness + 5);
     }
-    return { message: "\u{1F60B} You ate. Hunger restored." };
+    acct.hunger = Math.min(100, (acct.hunger ?? 100) + m.hunger);
+    if (acct.hunger > 0 && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
+    if ((acct.health ?? 100) > 50) acct.sick = false;
+    return { message: "\u{1F60B} You ate a " + m.name + ". Hunger: " + Math.round(acct.hunger) + "/100" + (acct.sick ? " (still sick \u2014 heal at the Hospital)" : "") + "." };
   },
   heal(acct, p, now) {
     pay(acct, M(100), "Need 100 RPO to heal.");
-    return { message: "\u{1F3E5} Healed! Health back to 100." };
+    acct.health = 100;
+    acct.sick = false;
+    acct.hunger = Math.max(acct.hunger ?? 100, 20);
+    return { message: "\u{1F3E5} Healed! Health back to 100. Remember to eat regularly." };
   },
   visitPark(acct, p, now) {
     need(now - (acct.parkAt || 0) >= HOUR, "\u23F3 The park needs a rest. Come back in an hour.");
