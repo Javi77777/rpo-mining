@@ -406,7 +406,7 @@ const CHARS = [
 const ACTIVITIES = {
   farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market.', cost:10, rpo:25, rep:2, cd:2*MIN},
   cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant.', cost:15, rpo:35, rep:2, cd:2*MIN},
-  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Weight: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%). First cast of the day free, then bait + rod rent costs 5 RPO per cast.', cost:0, rpo:2, rep:1, cd:1*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 5 RPO = 3 casts, 10 RPO = 3 casts (better odds), 15 RPO = 3 casts (best odds). First cast of the day free. Weight: 500g 2 RPO, 1kg 5 RPO, 3kg 15 RPO, 7kg 25 RPO.', cost:0, rpo:2, rep:1, cd:1*MIN},
   mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for stone, iron and copper at the quarry. Materials feed your farm builds. Pickaxe is rented: 5 RPO per dig.', cost:0, rpo:5, rep:1, cd:5*MIN},
   trading: {name:'Trading', emoji:'🤝', desc:'Buy goods low, sell high at the market.', cost:100, rpo:130, rep:2, cd:5*MIN},
   delivery:{name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city.', cost:0, rpo:40, rep:2, cd:3*MIN},
@@ -477,6 +477,22 @@ const ANIMALS = {
   cow:    {name:'Cow',     emoji:'🐄', price:800, produce:'Milk', perDay:18},
 };
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
+/* Fishing passes (bait + rod rental): each pass gives 3 casts; ratios depend on the tier. */
+const FISH_TIERS = {
+  5:  {price:5,  casts:3, label:'Basic bait',  odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]},
+  10: {price:10, casts:3, label:'Good bait',   odds:[{w:'500g',p:0.40,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.15,rpo:15},{w:'7kg',p:0.05,rpo:25}]},
+  15: {price:15, casts:3, label:'Prime bait',  odds:[{w:'500g',p:0.30,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.20,rpo:15},{w:'7kg',p:0.10,rpo:25}]},
+};
+function buyFishPass(tier){
+  const t = FISH_TIERS[tier];
+  if (!t) return;
+  if (S.rpo < t.price){ toast('Not enough RPO. A '+t.label+' pass costs '+t.price+' RPO.', true); return; }
+  S.rpo -= t.price;
+  S.fishTier = tier;
+  S.fishCasts = (S.fishCasts||0) + t.casts;
+  save(); render();
+  toast('🎣 Rented '+t.label+' ('+t.price+' RPO) — +'+t.casts+' fishing casts. Better bait, better odds of a heavy fish!');
+}
 /* Neglect: crops wither 24h after they are ready (warn when <6h left);
    animals get sick if produce is left uncollected >1 day (treat 50 RPO),
    and die if left sick for 7 days. */
@@ -866,16 +882,24 @@ function renderActivities(){
     const needPet = a.needsPet && !S.pets.length;
     const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
     let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
-    if (k==='fishing') reward = '15 / 30 / 60 RPO +1 REP (common / uncommon / rare)';
+    if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO +1 REP (weight gacha — odds by bait tier)';
     if (k==='mining') reward = '+5 RPO +1 REP · + 1-2 stone, 0-1 iron (rare: copper, marble)';
     if (k==='petcare' && S.pets.length) reward = '+'+(a.rpo+5)+' RPO +'+a.rep+' REP (pet bonus)';
     if (k==='farming') reward += ' · counts toward Harvest Festival';
     if (k==='trading' && S.skills.includes('biz')) reward += ' · +10% school';
     if (k==='farming' && S.skills.includes('agri')) reward += ' · +10% school';
+    let extra = '';
+    if (k==='fishing'){
+      const freeLeft = (S.actDaily && S.actDaily.date===todayStr()) ? Math.max(0, 1-(S.actDaily.fishing||0)) : 1;
+      extra = '<div class="kv"><span>🎣 Free today</span><b>'+freeLeft+' cast'+(freeLeft===1?'':'s')+' left</b></div>' +
+        '<div class="kv"><span>🎣 Rented casts</span><b>'+(S.fishCasts||0)+' left'+(S.fishTier?' ('+FISH_TIERS[S.fishTier].label+')':'')+'</b></div>' +
+        '<p class="small">Rent bait + rod (3 casts each — better bait, better odds):</p>' +
+        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass(5)">🎣 Basic — 5 RPO</button><button class="btn btn-sm" onclick="buyFishPass(10)">🎣 Good — 10 RPO</button><button class="btn btn-sm" onclick="buyFishPass(15)">🎣 Prime — 15 RPO</button></div>';
+    }
     return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+cdTxt+'</span></h3>' +
       '<p class="small">'+a.desc+'</p>' +
       '<div class="kv"><span>Cost</span><b>'+(a.cost?a.cost+' RPO':'Free')+'</b></div>' +
-      '<div class="kv"><span>Reward</span><b>'+reward+'</b></div>' +
+      '<div class="kv"><span>Reward</span><b>'+reward+'</b></div>' + extra +
       '<button class="btn btn-block mt" onclick="doActivity(\''+k+'\')" '+((ready&&!needPet&&S.rpo>=a.cost)?'':'disabled')+'>'+(needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it'))+'</button></div>';
   }).join('');
 }
@@ -1393,34 +1417,39 @@ function heal(){
 }
 function doActivity(k){
   const a = ACTIVITIES[k];
-  // fishing: bait + rod are RENTED — 1 free cast a day, after that 5 RPO per cast (bait + rod rent)
-  // mining: pickaxe is RENTED — 5 RPO per dig, no free tries
+  // fishing: bait + rod are RENTED in passes — 5 / 10 / 15 RPO, each gives 3 casts;
+  // the RATIOS depend on the pass: higher rent = better odds of a heavy fish.
+  // 1st cast of the day is free (basic ratios). Mining: pickaxe rented, 5 RPO per dig.
   // (free RPO must stay small — otherwise it kills rig rentals)
-  const FISH_PAY = 5, MINE_PAY = 5;
+  const MINE_PAY = 5;
   let payCost = a.cost;
+  let fishTier = 5; // default (basic) ratios for the free cast
   if (k==='fishing'){
     const t = todayStr();
     if (!S.actDaily || S.actDaily.date !== t) S.actDaily = {date:t, fishing:0, mining:0};
-    payCost = ((S.actDaily.fishing||0) < 1) ? 0 : FISH_PAY; // first cast of the day is free
+    if ((S.actDaily.fishing||0) < 1){ payCost = 0; } // first cast of the day is free
+    else if ((S.fishCasts||0) > 0){ payCost = 0; fishTier = S.fishTier || 5; } // use a rented cast
+    else { toast('🎣 No fishing casts left. Rent bait + rod first: 5 RPO = 3 casts, 10 RPO = 3 casts (better odds), 15 RPO = 3 casts (best odds).', true); return; }
   }
   if (k==='mining') payCost = MINE_PAY;
   const last = S.act[k]||0;
   if (Date.now()-last < a.cd){ toast('⏳ Wait a little before doing this again.', true); return; }
   if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
-  if (S.rpo < payCost){ toast('Not enough RPO. '+(k==='fishing'?'Fishing bait + rod rent costs 5 RPO per cast (first cast of the day is free).':'Mining needs a rented pickaxe: 5 RPO per dig.'), true); return; }
+  if (S.rpo < payCost){ toast('Not enough RPO. '+(k==='fishing'?'Rent a fishing pass first (5 / 10 / 15 RPO).':'Mining needs a rented pickaxe: 5 RPO per dig.'), true); return; }
   let rpo = a.rpo, rep = a.rep;
   if (k==='farming' && S.skills.includes('agri')) rpo = Math.round(rpo*1.1);
   if (k==='trading' && S.skills.includes('biz')) rpo = Math.round(rpo*1.1);
   if (k==='petcare' && S.pets.length) rpo += 5;
   let extra = '';
   if (k==='fishing'){
-    // fish by WEIGHT: 50% 500g (2 RPO), 40% 1kg (5 RPO), 7% 3kg (15 RPO), 3% 7kg (25 RPO) — EV 4.8 RPO/cast
+    // fish by WEIGHT — ratios depend on the rented bait tier (higher rent = better odds):
+    // 5 RPO (basic): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8
+    // 10 RPO (good):  500g 40% (2), 1kg 40% (5), 3kg 15% (15), 7kg 5% (25) — EV 6.3
+    // 15 RPO (prime): 500g 30% (2), 1kg 40% (5), 3kg 20% (15), 7kg 10% (25) — EV 8.1
+    const T = FISH_TIERS[fishTier] || FISH_TIERS[5];
     const roll = Math.random();
-    let w, rpoW;
-    if (roll < 0.5){ w='500g'; rpoW=2; }
-    else if (roll < 0.9){ w='1kg'; rpoW=5; }
-    else if (roll < 0.97){ w='3kg'; rpoW=15; }
-    else { w='7kg'; rpoW=25; }
+    let w, rpoW, acc = 0;
+    for (const o of T.odds){ acc += o.p; if (roll < acc){ w = o.w; rpoW = o.rpo; break; } }
     rpo = rpoW;
     const fish = ['Bluegill','Minnow','Perch','Catfish','Silver Trout','Rainbow Bass','Striped Pike','Golden Carp','Crystal Koi','Emerald Eel'][Math.floor(Math.random()*10)];
     extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO, +'+rep+' REP.';
@@ -1438,7 +1467,10 @@ function doActivity(k){
   }
   S.rpo = S.rpo - payCost + rpo; S.rep += rep;
   S.act[k] = Date.now();
-  if (k==='fishing') S.actDaily.fishing = (S.actDaily.fishing||0) + 1;
+  if (k==='fishing'){
+    S.actDaily.fishing = (S.actDaily.fishing||0) + 1;
+    if (payCost === 0 && (S.actDaily.fishing||0) > 1 && (S.fishCasts||0) > 0) S.fishCasts--; // used a rented cast
+  }
   S.missions.activities = Math.min(2, (S.missions.activities||0)+1);
   if (k==='farming') S.eventFarms++;
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
