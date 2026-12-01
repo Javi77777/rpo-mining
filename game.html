@@ -320,7 +320,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
-          <p class="small">Daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). Go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 5 / 10 / 15 RPO for 3 casts), and mine ore at the quarry (pickaxe rented: 10 RPO per dig, ore gacha pays max 25 RPO, max 3 digs a day). Use the <b>⛏️ Mine Ore</b> and <b>🎣 Fish</b> spots on the map.</p>
+          <p class="small">Daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). Go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore at the quarry (pickaxe rented: 10 RPO per dig, ore gacha pays max 25 RPO, max 3 digs a day). Use the <b>⛏️ Mine Ore</b> and <b>🎣 Fish</b> spots on the map.</p>
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
@@ -406,7 +406,7 @@ const CHARS = [
 const ACTIVITIES = {
   farming: {name:'Farming', emoji:'🌾', desc:'Plant, water, harvest. Sell crops at the market.', cost:10, rpo:25, rep:2, cd:2*MIN},
   cooking: {name:'Cooking', emoji:'🍳', desc:'Cook meals from farm produce. Sell at the restaurant.', cost:15, rpo:35, rep:2, cd:2*MIN},
-  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 5 RPO = 3 casts, 10 RPO = 3 casts (better odds), 15 RPO = 3 casts (best odds). First cast of the day free. Weight: 500g 2 RPO, 1kg 5 RPO, 3kg 15 RPO, 7kg 25 RPO.', cost:0, rpo:2, rep:1, cd:1*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%).', cost:0, rpo:2, rep:1, cd:1*MIN},
   mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for ore at the quarry. Pickaxe is rented: 10 RPO per dig. Ore gacha pays 5 / 10 / 15 / 25 RPO (max 25). Max 3 digs a day.', cost:0, rpo:9, rep:1, cd:5*MIN},
   trading: {name:'Trading', emoji:'🤝', desc:'Buy goods low, sell high at the market.', cost:100, rpo:130, rep:2, cd:5*MIN},
   delivery:{name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city.', cost:0, rpo:40, rep:2, cd:3*MIN},
@@ -477,26 +477,21 @@ const ANIMALS = {
   cow:    {name:'Cow',     emoji:'🐄', price:800, produce:'Milk', perDay:18},
 };
 const WORKER_HIRE = 300, WORKER_MAX = 5, WORKER_PAY = 10, WORKER_HEAL = 100;
-/* Fishing passes (bait + rod rental): each pass gives 3 casts; ratios depend on the tier. */
-const FISH_TIERS = {
-  5:  {price:5,  casts:3, label:'Basic bait',  odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]},
-  10: {price:10, casts:3, label:'Good bait',   odds:[{w:'500g',p:0.40,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.15,rpo:15},{w:'7kg',p:0.05,rpo:25}]},
-  15: {price:15, casts:3, label:'Prime bait',  odds:[{w:'500g',p:0.30,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.20,rpo:15},{w:'7kg',p:0.10,rpo:25}]},
-};
-function buyFishPass(tier){
-  const t = FISH_TIERS[tier];
-  if (!t) return;
+/* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
+   No tiers: everyone pays the same 15 RPO. Odds: 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast. */
+const FISH_PASS = {price:15, casts:3, odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]};
+function buyFishPass(){
+  const t = FISH_PASS;
   const d = todayStr();
   if (!S.actDaily || S.actDaily.date !== d){ S.actDaily = {date:d, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
   // safety cap: max 3 paid passes a day, so even a bug can't drain us — 1 free + 9 paid = 10 casts/day max
   if ((S.actDaily.fishPasses||0) >= 3){ toast('🎣 Max 3 fishing passes a day. Come back tomorrow!', true); return; }
-  if (S.rpo < t.price){ toast('Not enough RPO. A '+t.label+' pass costs '+t.price+' RPO.', true); return; }
+  if (S.rpo < t.price){ toast('Not enough RPO. A fishing pass costs '+t.price+' RPO.', true); return; }
   S.rpo -= t.price;
-  S.fishTier = tier;
   S.fishCasts = (S.fishCasts||0) + t.casts;
   S.actDaily.fishPasses = (S.actDaily.fishPasses||0) + 1;
   save(); render();
-  toast('🎣 Rented '+t.label+' ('+t.price+' RPO) — +'+t.casts+' fishing casts. Better bait, better odds of a heavy fish! ('+S.actDaily.fishPasses+'/3 passes today)');
+  toast('🎣 Rented bait + rod ('+t.price+' RPO) — +'+t.casts+' fishing casts! ('+S.actDaily.fishPasses+'/3 passes today)');
 }
 /* Neglect: crops wither 24h after they are ready (warn when <6h left);
    animals get sick if produce is left uncollected >1 day (treat 50 RPO),
@@ -903,10 +898,10 @@ function renderActivities(){
       const freeLeft = Math.max(0, 1-fishedToday);
       extra = '<div class="kv"><span>🎣 Casts today</span><b>'+fishedToday+'/10 (1 free + max 9 paid)</b></div>' +
         '<div class="kv"><span>🎣 Free today</span><b>'+freeLeft+' cast'+(freeLeft===1?'':'s')+' left</b></div>' +
-        '<div class="kv"><span>🎣 Rented casts</span><b>'+(S.fishCasts||0)+' left'+(S.fishTier?' ('+FISH_TIERS[S.fishTier].label+')':'')+'</b></div>' +
+        '<div class="kv"><span>🎣 Rented casts</span><b>'+(S.fishCasts||0)+' left</b></div>' +
         '<div class="kv"><span>🎣 Passes today</span><b>'+passesToday+'/3</b></div>' +
-        '<p class="small">Rent bait + rod (3 casts each — better bait, better odds). Max 3 passes a day.</p>' +
-        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass(5)">🎣 Basic — 5 RPO</button><button class="btn btn-sm" onclick="buyFishPass(10)">🎣 Good — 10 RPO</button><button class="btn btn-sm" onclick="buyFishPass(15)">🎣 Prime — 15 RPO</button></div>';
+        '<p class="small">Rent bait + rod: 15 RPO = 3 casts (gacha weight rewards). Max 3 passes a day.</p>' +
+        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()">🎣 Rent bait + rod — 15 RPO (3 casts)</button></div>';
     }
     return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+cdTxt+'</span></h3>' +
       '<p class="small">'+a.desc+'</p>' +
@@ -1429,22 +1424,20 @@ function heal(){
 }
 function doActivity(k){
   const a = ACTIVITIES[k];
-  // fishing: bait + rod are RENTED in passes — 5 / 10 / 15 RPO, each gives 3 casts;
-  // the RATIOS depend on the pass: higher rent = better odds of a heavy fish.
-  // 1st cast of the day is free (basic ratios). Mining: pickaxe rented, 10 RPO per dig,
+  // fishing: bait + rod are RENTED — ONE price, 15 RPO = 3 casts, gacha weight rewards.
+  // 1st cast of the day is free. Mining: pickaxe rented, 10 RPO per dig,
   // ore gacha pays max 25 RPO (no materials — Market only). Max 3 digs/day.
   // (free RPO must stay small — otherwise it kills rig rentals)
   const MINE_PAY = 10;
   let payCost = a.cost;
-  let fishTier = 5; // default (basic) ratios for the free cast
   if (k==='fishing'){
     const t = todayStr();
     if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; } // unused rented casts expire at midnight
     // hard daily cap: 1 free + 9 paid = 10 casts/day max (safety vs bugs/exploits)
     if ((S.actDaily.fishing||0) >= 10){ toast('🎣 Daily fishing limit reached (10 casts). Come back tomorrow!', true); return; }
     if ((S.actDaily.fishing||0) < 1){ payCost = 0; } // first cast of the day is free
-    else if ((S.fishCasts||0) > 0){ payCost = 0; fishTier = S.fishTier || 5; } // use a rented cast
-    else { toast('🎣 No fishing casts left. Rent bait + rod first: 5 RPO = 3 casts, 10 RPO = 3 casts (better odds), 15 RPO = 3 casts (best odds).', true); return; }
+    else if ((S.fishCasts||0) > 0){ payCost = 0; } // use a rented cast
+    else { toast('🎣 No fishing casts left. Rent bait + rod: 15 RPO = 3 casts.', true); return; }
   }
   if (k==='mining'){
     const t = todayStr();
@@ -1463,11 +1456,8 @@ function doActivity(k){
   if (k==='petcare' && S.pets.length) rpo += 5;
   let extra = '';
   if (k==='fishing'){
-    // fish by WEIGHT — ratios depend on the rented bait tier (higher rent = better odds):
-    // 5 RPO (basic): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8
-    // 10 RPO (good):  500g 40% (2), 1kg 40% (5), 3kg 15% (15), 7kg 5% (25) — EV 6.3
-    // 15 RPO (prime): 500g 30% (2), 1kg 40% (5), 3kg 20% (15), 7kg 10% (25) — EV 8.1
-    const T = FISH_TIERS[fishTier] || FISH_TIERS[5];
+    // fish by WEIGHT (one gacha for everyone): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast
+    const T = FISH_PASS;
     const roll = Math.random();
     let w, rpoW, acc = 0;
     for (const o of T.odds){ acc += o.p; if (roll < acc){ w = o.w; rpoW = o.rpo; break; } }
