@@ -72,10 +72,11 @@ const LAND = {
   prime:  { level: 15, price: 6750000,  yield: 55800 },
   distrik:{ level: 20, price: 33750000, yield: 306900 },
 };
+// House (user 1 Des: 'rumah cuma beli lahan dan bangun aja') — one build, no
+// levels, no upgrades. Flat +20 RPO/day + 2 REP/day on top of the land yield.
 const HOUSE = {
   buildCost: 1500, mats: { wood: 10, stone: 5, brick: 2, cement: 1 },
-  baseYield: 20, baseRep: 2, yieldPerLevel: 15, repPerLevel: 1, maxLevel: 5,
-  upgradeCost: { 2: 1000, 3: 2500, 4: 5000, 5: 10000 },
+  baseYield: 20, baseRep: 2,
 };
 const MATS = {
   wood: 50, stone: 100, brick: 150, cement: 200, glass: 250, steel: 300,
@@ -157,7 +158,7 @@ function freshAccount(wallet) {
   const today = gameDate();
   return {
     wallet, createdAt: Date.now(), migrated: null,
-    balance: 0, rep: 0, happiness: 50, bankDeposited: 0, lastWithdrawAt: 0,
+    balance: 0, rep: 0, happiness: 50, lastWithdrawAt: 0,
     hunger: 100, health: 100, sick: false, lastSeen: Date.now(),
     land: [], inventory: {}, meals: 0, feasts: 0, pets: [], skills: [],
     guild: null, guildRepClaimed: false, visited: {}, parkAt: 0,
@@ -213,15 +214,13 @@ function plotRate(p) {
   // house was a trap, which is why it was effectively dead (only reachable
   // on empty old-save plots). Now: kecil shop 450 + Lv1 house 20 = 470/day.
   if (p.building === 'house') {
-    const L = p.houseLevel || 1;
-    return LAND[p.tier].yield + HOUSE.baseYield + (L - 1) * HOUSE.yieldPerLevel;
+    return LAND[p.tier].yield + HOUSE.baseYield;
   }
   return LAND[p.tier].yield;
 }
 function plotRepRate(p) {
   if (p.building === 'house') {
-    const L = p.houseLevel || 1;
-    return HOUSE.baseRep + (L - 1) * HOUSE.repPerLevel;
+    return HOUSE.baseRep;
   }
   return 0;
 }
@@ -402,7 +401,7 @@ function snapshot(acct) {
     wallet: acct.wallet,
     balance: R(acct.balance), rep: acct.rep, happiness: acct.happiness,
     hunger: Math.round(acct.hunger ?? 100), health: Math.round(acct.health ?? 100), sick: !!acct.sick,
-    bankDeposited: R(acct.bankDeposited),
+
     land: acct.land, inventory: acct.inventory, meals: acct.meals, feasts: acct.feasts,
     pets: acct.pets, skills: acct.skills, guild: acct.guild, guildRepClaimed: acct.guildRepClaimed,
     visited: acct.visited || {}, parkAt: acct.parkAt || 0,
@@ -432,7 +431,7 @@ const EVENTS = {
     need(L, 'Unknown land tier.');
     // Level does NOT gate land (user 1 Des) — the only requirement is enough RPO.
     pay(acct, M(L.price), 'Land costs ' + fmtRpo(M(L.price)) + ' RPO.');
-    acct.land.push({ id: 'land-' + uid(), tier: p.tier, building: 'shop', houseLevel: 0, lastCollect: now });
+    acct.land.push({ id: 'land-' + uid(), tier: p.tier, building: 'shop', lastCollect: now });
     return { message: '🌱 Bought land + shop package for ' + fmtRpo(M(L.price)) + ' RPO! It earns ' + L.yield + ' RPO/day.' };
   },
   buildHouse(acct, p, now) {
@@ -457,26 +456,8 @@ const EVENTS = {
     const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
     if (pendRpo) acct.balance += M(pendRpo);
     if (pendRep) acct.rep += pendRep;
-    pl.building = 'house'; pl.houseLevel = 1; pl.lastCollect = now;
-    return { message: '🏠 House built! Lv 1 adds +' + HOUSE.baseYield + ' RPO/day + ' + HOUSE.baseRep + ' REP/day on top of the shop (' + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + ' RPO/day total).' + (pendRpo ? ' Collected ' + fmtRpo(M(pendRpo)) + ' RPO pending first.' : '') };
-  },
-  upgradeHouse(acct, p, now) {
-    const pl = acct.land.find((x) => x.id === p.plotId);
-    need(pl && pl.building === 'house', 'No house on this plot.');
-    const next = (pl.houseLevel || 1) + 1;
-    need(next <= HOUSE.maxLevel, 'House is already max level.');
-    const cost = HOUSE.upgradeCost[next];
-    pay(acct, M(cost), 'Upgrade costs ' + fmtRpo(M(cost)) + ' RPO.');
-    // Same pending credit as buildHouse (re-audit MEDIUM) — at the CURRENT
-    // level's rate, before the level bump + lastCollect reset.
-    const udays = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
-    const upendRpo = udays > 0 ? Math.floor(plotRate(pl) * udays * yieldMult(acct)) : 0;
-    const upendRep = udays > 0 ? Math.floor(plotRepRate(pl) * udays) : 0;
-    if (upendRpo) acct.balance += M(upendRpo);
-    if (upendRep) acct.rep += upendRep;
-    pl.houseLevel = next; pl.lastCollect = now;
-    const hy = HOUSE.baseYield + (next - 1) * HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next - 1) * HOUSE.repPerLevel;
-    return { message: '🏠 House upgraded to Lv ' + next + '! House now adds +' + hy + ' RPO/day + ' + hr + ' REP/day (' + fmtRpo(M(LAND[pl.tier].yield + hy)) + ' RPO/day total).' };
+    pl.building = 'house'; pl.lastCollect = now;
+    return { message: '🏠 House built! Adds +' + HOUSE.baseYield + ' RPO/day + ' + HOUSE.baseRep + ' REP/day on top of the shop (' + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + ' RPO/day total).' + (pendRpo ? ' Collected ' + fmtRpo(M(pendRpo)) + ' RPO pending first.' : '') };
   },
   sellPlot(acct, p, now) {
     const pl = acct.land.find((x) => x.id === p.plotId);
@@ -756,22 +737,6 @@ const EVENTS = {
     return { message: '🏠 ' + w.name + ' was sent home (dirumahkan).' + (share > 0 ? ' Final pay ' + fmtRpo(M(share)) + ' RPO settled.' : ' No pay was owed.') + ' No more wages or meals.' };
   },
 
-  // ---- in-game bank (deposit / withdraw between balance and deposit — NO interest, deleted by user order 1 Des) ----
-  bankDeposit(acct, p, now) {
-    const amt = Math.floor(Number(p.amount) || 0);
-    need(Number.isInteger(amt) && amt > 0, 'Deposit amount must be a positive whole number of RPO.');
-    pay(acct, M(amt), 'Not enough RPO.');
-    acct.bankDeposited += M(amt);
-    return { message: '🏦 Deposited ' + fmtRpo(M(amt)) + ' RPO.' };
-  },
-  bankWithdraw(acct, p, now) {
-    const amt = Math.floor(Number(p.amount) || 0);
-    need(Number.isInteger(amt) && amt > 0, 'Withdraw amount must be a positive whole number of RPO.');
-    need(acct.bankDeposited >= M(amt), 'Not enough deposited.');
-    acct.bankDeposited -= M(amt);
-    acct.balance += M(amt);
-    return { message: '🏦 Withdrew ' + fmtRpo(M(amt)) + ' RPO.' };
-  },
 };
 
 /* ---------- event handlers part 2: activities, missions, social, food ---------- */
@@ -1028,6 +993,14 @@ async function loadAccount(kv, wallet) {
   if (!/^0x[0-9a-f]{40}$/.test(w)) return null;
   let acct = await kv.get('acct:' + w, 'json').catch(() => null);
   if (!acct) { acct = freshAccount(w); }
+  // Bank facility deleted by user order 1 Des: any RPO still sitting in the
+  // old deposit pocket is refunded to the balance (the WD pays from balance,
+  // so a deposit left behind would be trapped). One-time, idempotent.
+  if (acct.bankDeposited > 0) {
+    acct.balance = (acct.balance || 0) + acct.bankDeposited;
+    acct.bankDeposited = 0;
+    await saveAccount(kv, acct);
+  }
   return acct;
 }
 async function saveAccount(kv, acct) {

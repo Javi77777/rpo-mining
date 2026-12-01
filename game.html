@@ -201,7 +201,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
           <button class="btn btn-ghost" id="btn-collect-map">💰 Collect Earnings</button>
           <span class="small" id="map-zone">📍 City Center</span>
         </div>
-        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · ⛏️ mine · 🍽️ restaurant · 🏥 hospital · 🏦 bank · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
+        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · ⛏️ mine · 🍽️ restaurant · 🏥 hospital · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
       </div>
     </div>
 
@@ -374,11 +374,12 @@ const MATS = {
   copper:{name:'Copper', price:400, emoji:'🥉'}, marble:{name:'Marble', price:500, emoji:'🏛️'},
   fertilizer:{name:'Fertilizer', price:200, emoji:'🌱'}, water:{name:'Water', price:100, emoji:'💧'},
 };
+// House (user 1 Des: 'rumah cuma beli lahan dan bangun aja') — one build, no
+// levels, no upgrades. Flat +20 RPO/day + 2 REP/day on top of the land yield.
 const HOUSE = {
   name:'House', emoji:'🏠', buildCost:1500,
   mats:{wood:10, stone:5, brick:2, cement:1},
-  baseYield:20, baseRep:2, yieldPerLevel:15, repPerLevel:1, maxLevel:5,
-  upgradeCost:{2:1000, 3:2500, 4:5000, 5:10000},
+  baseYield:20, baseRep:2,
 };
 const CHARS = [
   {id:'m1', g:'male', name:'Jack', role:'Farmer', emoji:'🧑‍🌾'},
@@ -812,7 +813,6 @@ function freshState(){
     hunger:100, health:100, happiness:50, sick:false,
     lastSeen:Date.now(), lastLogin:null, streak:0,
     land:[], inventory:{}, meals:0, feasts:0, pets:[],
-    bank:{deposited:0},
     skills:[], guild:null, guildRepClaimed:false,
     act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
     tradeOrder:null, deliveryJob:null,
@@ -859,7 +859,6 @@ function bankApplySnapshot(s){
   if (s.hunger !== undefined) S.hunger = s.hunger;
   if (s.health !== undefined) S.health = s.health;
   if (s.sick !== undefined) S.sick = !!s.sick;
-  S.bank.deposited = s.bankDeposited;
   S.land = s.land || []; S.inventory = s.inventory || {};
   S.meals = s.meals || 0; S.feasts = s.feasts || 0;
   S.pets = s.pets || []; S.skills = s.skills || [];
@@ -936,8 +935,9 @@ async function bankSync(){
   BANK.syncing = false;
 }
 // NOTE (user 1 Des): no payout withdrawal inside the game anymore — the web
-// dashboard calls /api/withdraw directly. bankDeposit/bankWithdraw EVENTS
-// stay: they only move RPO between balance and deposit, never cash out.
+// dashboard calls /api/withdraw directly. The in-game bank facility (deposit /
+// withdraw) was deleted the same day; the Game Bank server itself stays — it
+// holds balances and serves the dashboard WD.
 async function bankRestoreSession(){
   let sess = null, wall = null;
   try { sess = localStorage.getItem('rpo_bank_session'); wall = localStorage.getItem('rpo_bank_wallet'); } catch(e){}
@@ -969,15 +969,13 @@ function plotRate(p){
   // House fix (user 1 Des): a house is built ON the plot next to the shop,
   // so its yield ADDS to the land yield instead of replacing it.
   if (p.building === 'house'){
-    const L = p.houseLevel || 1;
-    return LAND[p.tier].yield + HOUSE.baseYield + (L-1)*HOUSE.yieldPerLevel;
+    return LAND[p.tier].yield + HOUSE.baseYield;
   }
   return LAND[p.tier].yield;
 }
 function plotRepRate(p){
   if (p.building === 'house'){
-    const L = p.houseLevel || 1;
-    return HOUSE.baseRep + (L-1)*HOUSE.repPerLevel;
+    return HOUSE.baseRep;
   }
   return 0;
 }
@@ -1102,13 +1100,7 @@ function renderCity(){
           '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
           '<div class="small mt">House adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop. Needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
       } else if (p.building === 'house'){
-        const hl = p.houseLevel||1;
-        const hy = HOUSE.baseYield + (hl-1)*HOUSE.yieldPerLevel;
-        const hr = HOUSE.baseRep + (hl-1)*HOUSE.repPerLevel;
-        bHtml = '<div class="kv"><span>Building</span><b>🏠 House Lv '+hl+'/5 (shop still running)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield+hy)+' RPO/day + '+hr+' REP/day</b></div>' +
-          (hl < HOUSE.maxLevel
-            ? '<button class="btn btn-sm mt" onclick="upgradeHouse(\''+p.id+'\')">⬆️ Upgrade to Lv '+(hl+1)+' — '+fmt(HOUSE.upgradeCost[hl+1])+' RPO</button>'
-            : '<div class="small mt">🏠 Max level reached.</div>');
+        bHtml = '<div class="kv"><span>Building</span><b>🏠 House (shop still running)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield+HOUSE.baseYield)+' RPO/day + '+HOUSE.baseRep+' REP/day</b></div>';
       } else {
         // empty plots exist only in old saves (bought before the package change) — no shop build anymore
         bHtml = '<div class="kv"><span>Building</span><b>Empty plot (bought before the package change)</b></div>' +
@@ -1129,7 +1121,6 @@ function renderCity(){
     '<div class="kv mt"><span>🍲 Meals</span><b>'+S.meals+' × Meal (+40 hunger)</b></div>' +
     '<div class="kv"><span>🍱 Feasts</span><b>'+S.feasts+' × Feast (+100 hunger)</b></div>' +
     '<div class="kv"><span>🐾 Pets</span><b>'+(S.pets.length? S.pets.filter(p=>PETS[p]).map(p=>PETS[p].emoji+' '+PETS[p].name).join(', ') : 'None yet — visit the Pet Shop')+'</b></div>' +
-    '<div class="kv"><span>🏦 Bank deposit</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
     '<div class="row-flex mt"><button class="btn btn-sm" onclick="eatMeal(\'meal\')" '+(S.meals<=0?'disabled':'')+'>🍲 Eat Meal</button><button class="btn btn-sm" onclick="eatMeal(\'feast\')" '+(S.feasts<=0?'disabled':'')+'>🍱 Eat Feast</button></div>';
 }
 
@@ -1201,10 +1192,6 @@ function renderFacilities(){
   '<div class="card"><h3>🏥 Hospital <span class="tag">Heal</span></h3><p class="small">Treat sickness. Healing costs 100 RPO and restores health to 100.</p>' +
     '<div class="kv"><span>Status</span><b>'+(S.sick?'🤒 SICK — heal now!':'✅ Healthy ('+Math.round(S.health)+'/100)')+'</b></div>' +
     '<button class="btn mt" onclick="heal()" '+(S.sick||S.health<100?'':'disabled')+'>Heal — 100 RPO</button></div>' +
-  // Bank
-  '<div class="card"><h3>🏦 Bank <span class="tag">Save</span></h3><p class="small">Deposits are safe storage — no interest, withdraw anytime.</p>' +
-    '<div class="kv"><span>Deposited</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
-    '<div class="row-flex"><button class="btn btn-sm" onclick="bankOp(\'dep\',500)">Deposit 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'wd\',500)">Withdraw 500</button></div></div>' +
   // Park
   '<div class="card"><h3>🌳 Park <span class="tag">Recreation</span></h3><p class="small">Relax and recharge. A quiet walk in the park — just a break, no reward.</p>' +
     '<button class="btn mt" onclick="visitPark()" '+(parkLeft<=0?'':'disabled')+'>'+(parkLeft<=0?'Visit the Park':'Come back in '+Math.ceil(parkLeft/60000)+' min')+'</button></div>' +
@@ -1677,7 +1664,7 @@ function sellPlot(plotId){
   S.land = S.land.filter(x=>x.id!==plotId);
   S.rpo += price + pend.rpo; S.rep += pend.rep;
   save(); render();
-  toast('🏙️ Sold '+L.name+(p.building==='shop'?' ('+L.shopName+')':p.building==='house'?' (House Lv '+(p.houseLevel||1)+')':'')+' back to us for +'+fmt(price)+' RPO (90% of '+fmt(base)+' RPO)'+(pend.rpo?' + '+fmt(pend.rpo)+' RPO pending earnings':'')+(pend.rep?' + '+pend.rep+' REP':'')+'.');
+  toast('🏙️ Sold '+L.name+(p.building==='shop'?' ('+L.shopName+')':p.building==='house'?' (House)':'')+' back to us for +'+fmt(price)+' RPO (90% of '+fmt(base)+' RPO)'+(pend.rpo?' + '+fmt(pend.rpo)+' RPO pending earnings':'')+(pend.rep?' + '+pend.rep+' REP':'')+'.');
 }
 function farmBuildSellback(kind){ return Math.round(matsValue(FARM_BUILD[kind].mats) * 0.9 * 100) / 100; }
 function sellFarmBuild(kind, idx){
@@ -1815,7 +1802,7 @@ function buyLand(tier){
   if (S.rpo < L.price){ toast('Not enough RPO. Need '+fmt(L.price)+' RPO.', true); return; }
   S.rpo -= L.price;
   // package model: the plot is bought WITH its shop already built in.
-  S.land.push({id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier, building:'shop', houseLevel:0, lastCollect:Date.now()});
+  S.land.push({id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier, building:'shop', lastCollect:Date.now()});
   save(); render();
   toast('🌱 You bought '+L.name+' (land + '+L.shopName+' package) for '+fmt(L.price)+' RPO! It earns '+L.yield+' RPO/day.');
 }
@@ -1834,23 +1821,9 @@ function buildHouse(plotId){
   // Re-audit 1 Des (MEDIUM): credit pending at the old rate before resetting
   // lastCollect, or up to 7 days of earnings vanish.
   { const pend = plotPending(p); S.rpo += pend.rpo; S.rep += pend.rep; }
-  p.building = 'house'; p.houseLevel = 1; p.lastCollect = Date.now();
+  p.building = 'house'; p.lastCollect = Date.now();
   save(); render();
-  toast('🏠 House built! Lv 1 adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop. Upgrade it with RPO to earn more — like staking, but not staking.');
-}
-function upgradeHouse(plotId){
-  if (BANK.enabled) return bankEvent('upgradeHouse', {plotId});
-  const p = S.land.find(x=>x.id===plotId); if (!p || p.building!=='house') return;
-  const next = (p.houseLevel||1)+1;
-  if (next > HOUSE.maxLevel){ toast('House is already max level.', true); return; }
-  const cost = HOUSE.upgradeCost[next];
-  if (S.rpo < cost){ toast('Need '+fmt(cost)+' RPO to upgrade.', true); return; }
-  S.rpo -= cost;
-  { const pend = plotPending(p); S.rpo += pend.rpo; S.rep += pend.rep; } // credit at the old level's rate first (re-audit MEDIUM)
-  p.houseLevel = next; p.lastCollect = Date.now();
-  save(); render();
-  const hy = HOUSE.baseYield + (next-1)*HOUSE.yieldPerLevel, hr = HOUSE.baseRep + (next-1)*HOUSE.repPerLevel;
-  toast('🏠 House upgraded to Lv '+next+'! House now adds +'+hy+' RPO/day + '+hr+' REP/day on top of the shop.');
+  toast('🏠 House built! Adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop.');
 }
 function buyMat(k, qty){
   if (BANK.enabled) return bankEvent('buyMat', {k, qty});
@@ -1961,19 +1934,6 @@ function doActivity(k){
   save(); render();
   if (extra) toast(a.emoji+' '+extra+(payCost?' (cost '+fmt(payCost)+' RPO)':''));
   else toast(a.emoji+' '+a.name+' done! +'+fmt(rpo)+' RPO, +'+rep+' REP'+(payCost?' (cost '+fmt(payCost)+' RPO)':'')+'.');
-}
-function bankOp(op, amt){
-  if (BANK.enabled) return bankEvent(op === 'dep' ? 'bankDeposit' : 'bankWithdraw', {amount: amt});
-  if (op==='dep'){
-    if (S.rpo < amt){ toast('Not enough RPO.', true); return; }
-    S.rpo -= amt; S.bank.deposited += amt;
-    toast('🏦 Deposited '+fmt(amt)+' RPO.');
-  } else if (op==='wd'){
-    if (S.bank.deposited < amt){ toast('Not enough deposited.', true); return; }
-    S.bank.deposited -= amt; S.rpo += amt;
-    toast('🏦 Withdrew '+fmt(amt)+' RPO.');
-  }
-  save(); render();
 }
 function visitPark(){
   if (BANK.enabled) return bankEvent('visitPark', {});
@@ -2138,7 +2098,6 @@ function mapInteractables(){
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
-    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Your deposits are safe here.'); }},
     {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
     {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},
@@ -2559,7 +2518,7 @@ function mapDraw(){
       ctx.font='34px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(em, pl.x+pl.w/2, pl.y+pl.h/2-6);
       ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
-      const lbl = p.building==='shop'?L.shopName:(p.building==='house'?'House Lv '+(p.houseLevel||1):L.name);
+      const lbl = p.building==='shop'?L.shopName:(p.building==='house'?'House':L.name);
       ctx.strokeText(lbl, pl.x+pl.w/2, pl.y+pl.h-12);
       ctx.fillStyle='#ffd97a'; ctx.fillText(lbl, pl.x+pl.w/2, pl.y+pl.h-12);
     } else {
