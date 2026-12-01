@@ -43,7 +43,8 @@
 //   session:<token>          {wallet, createdAt} — TTL 7 days
 //   auth:used:<sha256>       spent challenge signature — TTL 10 min
 //   evt:<wallet>:<eventId>   processed event — TTL 7 days (replay guard)
-//   payout:<id>              {id, wallet, amount, status, createdAt}
+//   payout:<id>              {id, wallet, amount, status, createdAt, eventId}
+//   wdEvt:<wallet>:<eventId> payout id — permanent WD replay guard (evt: keys expire after 7 days)
 //   payouts:index            [payout ids, newest first]
 import { ethers } from 'ethers';
 
@@ -156,7 +157,7 @@ function freshAccount(wallet) {
   const today = gameDate();
   return {
     wallet, createdAt: Date.now(), migrated: null,
-    balance: 0, rep: 0, happiness: 50, bankDeposited: 0,
+    balance: 0, rep: 0, happiness: 50, bankDeposited: 0, lastWithdrawAt: 0,
     land: [], inventory: {}, meals: 0, feasts: 0, pets: [], skills: [],
     guild: null, guildRepClaimed: false, visited: {}, parkAt: 0,
     day: freshDay(today),
@@ -1007,9 +1008,10 @@ export default {
       const rows = await allPayouts(kv);
       rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const items = rows.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td><code>${esc(r.wallet)}</code></td><td>${esc(r.amount)} RPO</td><td>${esc(r.status)}</td><td>${r.createdAt ? new Date(r.createdAt).toISOString() : ''}</td><td>${r.txHash ? `<code>${esc(r.txHash)}</code>` : ''}</td><td>${r.status === 'queued' ? `<button data-id="${esc(r.id)}" data-d="paid">Mark paid</button> <button data-id="${esc(r.id)}" data-d="cancelled">Cancel + refund</button>` : ''}</td></tr>`).join('');
+      const isBurst = (r) => r.status === 'queued' && rows.some((o) => o.id !== r.id && o.status === 'queued' && o.wallet === r.wallet && o.amount === r.amount && Math.abs((o.createdAt || 0) - (r.createdAt || 0)) <= 60000);
+      const items = rows.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td><code>${esc(r.wallet)}</code></td><td>${esc(r.amount)} RPO</td><td>${esc(r.status)}</td><td>${r.createdAt ? new Date(r.createdAt).toISOString() : ''}</td><td><code>${esc(r.eventId || '')}</code></td><td>${isBurst(r) ? '<b>⚠️ BURST — review duplicates first</b>' : ''}</td><td>${r.txHash ? `<code>${esc(r.txHash)}</code>` : ''}</td><td>${r.status === 'queued' ? `<button data-id="${esc(r.id)}" data-d="paid">Mark paid</button> <button data-id="${esc(r.id)}" data-d="cancelled">Cancel + refund</button>` : ''}</td></tr>`).join('');
       const queued = rows.filter((r) => r.status === 'queued').reduce((s, r) => s + (r.amount || 0), 0);
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank — payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank — payout queue</h1><p>Queued total: <b>${queued.toLocaleString('en-US')} RPO</b> (${rows.filter((r) => r.status === 'queued').length} payouts). These are RECORDS only — no on-chain payment happens automatically. Pay from the team wallet, then mark paid with the tx hash. Cancelling refunds the RPO to the player's server balance.</p><table><tr><th>ID</th><th>Wallet</th><th>Amount</th><th>Status</th><th>Created</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="7">No payouts yet.</td></tr>'}</table><script>const key=new URLSearchParams(location.search).get('key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx,key})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}location.reload();}));</script></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank — payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank — payout queue</h1><p>Queued total: <b>${queued.toLocaleString('en-US')} RPO</b> (${rows.filter((r) => r.status === 'queued').length} payouts). These are RECORDS only — no on-chain payment happens automatically. Pay from the team wallet, then mark paid with the tx hash. Cancelling refunds the RPO to the player's server balance. ⚠️ BURST rows share wallet+amount within 60s — do not pay the cluster until duplicates are cancelled.</p><table><tr><th>ID</th><th>Wallet</th><th>Amount</th><th>Status</th><th>Created</th><th>Event ID</th><th>Flag</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="9">No payouts yet.</td></tr>'}</table><script>const key=new URLSearchParams(location.search).get('key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx,key})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}location.reload();}));</script></body></html>`;
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
 
@@ -1062,6 +1064,11 @@ export default {
 
     // /api/migrate REMOVED 2026-12-01 (user decision): local saves are client-forgable, migration trusted them.
     // ---- withdrawal: fresh per-action signature, min 1,000 RPO, payout RECORD only ----
+    // WD race mitigation (user 1 Des): 1 WD per 10 min per wallet + permanent eventId
+    // record (wdEvt:) so a replay stays rejected after the 7-day evt: key expires.
+    // NOTE: this does NOT fully close a parallel race with DIFFERENT eventIds —
+    // only a Durable Object per wallet would. The admin queue also blocks
+    // mark-paid on burst duplicates (same wallet+amount within 60s).
     if (path === '/api/withdraw' && method === 'POST') {
       const { wallet, amount, message, signature, eventId } = body;
       if (!wallet || !amount || !message || !signature || !eventId) return json({ error: 'missing fields' }, 400);
@@ -1072,19 +1079,21 @@ export default {
       if (!m || Number(m[1]) !== amt || m[2].toLowerCase() !== wallet.toLowerCase() || m[3] !== eventId) return json({ error: 'bad message' }, 400);
       if (!verifySig(message, signature, wallet)) return json({ error: 'bad signature' }, 401);
       const w = wallet.toLowerCase();
-      const evtKey = 'evt:' + w + ':' + eventId;
-      if (await kv.get(evtKey)) return json({ error: 'withdrawal already processed (replay rejected)' }, 409);
-      await kv.put(evtKey, '1', { expirationTtl: 604800 });
       const acct = await loadAccount(kv, w);
       tickState(acct, Date.now());
-      if (acct.balance < M(amt)) {
-        await kv.delete(evtKey);
-        return json({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
-      }
+      if (acct.balance < M(amt)) return json({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
+      const evtKey = 'evt:' + w + ':' + eventId;
+      if (await kv.get(evtKey)) return json({ error: 'withdrawal already processed (replay rejected)' }, 409);
+      const wdEvtKey = 'wdEvt:' + w + ':' + eventId;
+      if (await kv.get(wdEvtKey)) return json({ error: 'withdrawal already processed (replay rejected)' }, 409);
+      if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < 600000) return json({ error: 'Withdrawals are limited to 1 per 10 minutes. Try again in ' + Math.ceil((600000 - (Date.now() - acct.lastWithdrawAt)) / 60000) + ' minute(s).' }, 400);
+      await kv.put(evtKey, '1', { expirationTtl: 604800 });
       acct.balance -= M(amt);
+      acct.lastWithdrawAt = Date.now();
       const id = uid();
-      const payout = { id, wallet: w, amount: amt, status: 'queued', createdAt: Date.now(), txHash: null };
+      const payout = { id, wallet: w, amount: amt, status: 'queued', createdAt: Date.now(), txHash: null, eventId };
       await kv.put('payout:' + id, JSON.stringify(payout));
+      await kv.put(wdEvtKey, id);
       const idx = (await kv.get('payouts:index', 'json').catch(() => null)) || [];
       idx.unshift(id);
       await kv.put('payouts:index', JSON.stringify(idx.slice(0, 500)));
@@ -1100,6 +1109,11 @@ export default {
       const p = await kv.get('payout:' + payoutId, 'json').catch(() => null);
       if (!p) return json({ error: 'payout not found' }, 404);
       if (p.status !== 'queued') return json({ error: 'payout already ' + p.status }, 409);
+      if (decision === 'paid') {
+        const rows = await allPayouts(kv);
+        const burst = rows.some((r) => r.id !== p.id && r.status === 'queued' && r.wallet === p.wallet && r.amount === p.amount && Math.abs((r.createdAt || 0) - (p.createdAt || 0)) <= 60000);
+        if (burst) return json({ error: 'Burst detected: another queued payout for this wallet+amount was created within 60s — review duplicates first (cancel the extras, do not pay the cluster).' }, 409);
+      }
       p.status = decision;
       if (decision === 'paid' && txHash) p.txHash = String(txHash).slice(0, 100);
       if (decision === 'cancelled') {
