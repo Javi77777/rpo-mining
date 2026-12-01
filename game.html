@@ -920,12 +920,12 @@ function getStock(){
 }
 
 /* ---------- Bank deposit (user 1 Des 23:01) — ACTIVE again ----------
-   0.15%/day SIMPLE interest (no compounding), min deposit 5,000 RPO,
+   0.67%/day SIMPLE interest (no compounding), min deposit 5,000 RPO,
    unlock anytime — withdrawal pays 95% of principal + interest (5% cut).
    The server computes the interest from depositedAt; the client NEVER sends
    an interest amount. Local demo keeps S.bank.deposited in RPO (float);
    the server stores milli-RPO, so bankApplySnapshot divides by 1000. */
-const BANK_MIN_DEPOSIT = 5000, BANK_DAILY_RATE = 0.0015, BANK_WITHDRAW_CUT = 0.05;
+const BANK_MIN_DEPOSIT = 5000, BANK_DAILY_RATE = 0.0067, BANK_WITHDRAW_CUT = 0.05;
 function bankInterestLocal(){
   if (!S.bank || !S.bank.deposited || !S.bank.depositedAt) return 0;
   const days = Math.max(0, (Date.now() - S.bank.depositedAt) / DAY);
@@ -947,7 +947,7 @@ function bankDepositLocal(amount){
   S.bank.depositedAt = Date.now();
   S.rpo -= amount;
   save(); render();
-  toast('🏦 Deposited '+fmt(amount)+' RPO. It earns 0.15%/day ('+fmt(Math.floor(S.bank.deposited*BANK_DAILY_RATE*100)/100)+' RPO/day at the current balance). Unlock anytime — withdrawal pays 95% of principal + interest.');
+  toast('🏦 Deposited '+fmt(amount)+' RPO. It earns 0.67%/day ('+fmt(Math.floor(S.bank.deposited*BANK_DAILY_RATE*100)/100)+' RPO/day at the current balance). Unlock anytime — withdrawal pays 95% of principal + interest.');
 }
 function bankWithdraw(){
   if (BANK.enabled) return bankEvent('bankWithdraw', {});
@@ -1058,7 +1058,7 @@ async function bankSync(){
 }
 // NOTE (user 1 Des): no payout withdrawal inside the game anymore — the web
 // dashboard calls /api/withdraw directly. The in-game BANK DEPOSIT is ACTIVE
-// again since 1 Des 23:01 (0.15%/day, min 5,000 RPO, unlock anytime, 5% cut
+// again since 1 Des 23:01 (0.67%/day, min 5,000 RPO, unlock anytime, 5% cut
 // on withdrawal) — it is a game deposit, NOT the dashboard WD payout.
 async function bankRestoreSession(){
   let sess = null, wall = null;
@@ -1080,7 +1080,7 @@ function bankCardHtml(){
   const queued = BANK.payouts.filter(p=>p.status==='queued');
   return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically.</p><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
 }
-/* Bank Deposit panel (user 1 Des 23:01): 0.15%/day simple interest, min
+/* Bank Deposit panel (user 1 Des 23:01, rate 0.67% user 1 Des 23:15): 0.67%/day simple interest, min
    5,000 RPO, unlock anytime — withdrawal pays 95% (5% cut). The numbers
    shown are an ESTIMATE from the local clock; the server pays the official
    amount when you unlock. In local demo mode the deposit lives in
@@ -1090,7 +1090,7 @@ function bankDepositHtml(){
   const dep = S.bank.deposited || 0;
   const mode = BANK.enabled ? 'Server' : 'Local demo';
   let h = '<div class="card"><h3>🏦 Bank Deposit <span class="tag">' + mode + '</span></h3>' +
-    '<p class="small">Earn <b>0.15%/day</b> (simple interest — no compounding) on your deposit. Minimum deposit <b>5,000 RPO</b>. Unlock anytime — withdrawal pays <b>95% of principal + interest (5% cut)</b>. Interest is counted from the deposit time by the ' + (BANK.enabled ? 'Game Bank server' : 'game') + '; the numbers below are an estimate — the ' + (BANK.enabled ? 'server' : 'game') + ' pays the official amount on unlock.</p>';
+    '<p class="small">Earn <b>0.67%/day</b> (simple interest — no compounding, same as Small land) on your deposit. Minimum deposit <b>5,000 RPO</b>. Unlock anytime — withdrawal pays <b>95% of principal + interest (5% cut)</b>. Interest is counted from the deposit time by the ' + (BANK.enabled ? 'Game Bank server' : 'game') + '; the numbers below are an estimate — the ' + (BANK.enabled ? 'server' : 'game') + ' pays the official amount on unlock.</p>';
   if (dep > 0){
     const interest = bankInterestLocal();
     const total = dep + interest;

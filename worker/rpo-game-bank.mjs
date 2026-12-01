@@ -106,20 +106,21 @@ const FARM_BUILD = {
   bed:     { mats: { wood: 5 } },
 };
 // ---- Bank deposit (user 1 Des 23:01 WIB — RE-ACTIVATED, replaces the
-// deleted bank). Simple interest 0.15%/day on the deposited principal,
+// deleted bank; rate raised to 0.67%/day user 1 Des 23:15, same as Small
+// land). Simple interest 0.67%/day on the deposited principal,
 // min deposit 5,000 RPO, unlock (withdraw) ANYTIME. Withdrawal pays
 // (principal + interest) x 95% — the 5% cut is the same as the land /
 // animal / crop sell-back, so the Bank behaves "like buying land".
 // Safety: interest is computed SERVER-side from depositedAt (the client
 // never sends an amount), simple interest only (no compounding), the whole
 // flow runs under the wallet DO lock + eventId idempotency (no replay /
-// double-claim), and the 5% withdrawal cut means deposits held < ~35 days
-// are NET PROFITABLE for the house (0.15% x 35d = 5.25% interest vs 5% cut).
-// Long holds cost the house at most 0.15%/day — cheaper than land yield
+// double-claim), and the 5% withdrawal cut means deposits held < ~7.5 days
+// are NET PROFITABLE for the house (0.67% x 7.5d = 5% interest vs 5% cut).
+// Long holds cost the house at most 0.67%/day — the same as Small land yield
 // (0.67-0.91%/day) — and the amount is bounded by the player's balance.
 // A deposit is ONE slot per player; a top-up first rolls the accrued
 // interest into the principal, then adds the new amount and resets the clock.
-const BANK_DAILY_RATE = 0.0015; // 0.15%/day
+const BANK_DAILY_RATE = 0.0067; // 0.67%/day — same as Small land (135/20,250), user 1 Des 23:15
 const BANK_MIN_DEPOSIT = 5000;
 const BANK_WITHDRAW_CUT = 0.05; // 5%
 function bankInterest(depositedMilli, depositedAt, now) {
@@ -842,7 +843,7 @@ const EVENTS = {
     acct.balance -= M(amt);
     acct.bank.deposited = (acct.bank.deposited || 0) + accrued + M(amt);
     acct.bank.depositedAt = now;
-    return { message: '🏦 Deposited ' + fmtRpo(M(amt)) + ' RPO. It earns 0.15%/day (' + fmtRpo(M(Math.floor(R(acct.bank.deposited) * BANK_DAILY_RATE))) + ' RPO/day at the current balance). Unlock anytime — withdrawal pays 95% of principal + interest.' };
+    return { message: '🏦 Deposited ' + fmtRpo(M(amt)) + ' RPO. It earns 0.67%/day (' + fmtRpo(M(Math.floor(R(acct.bank.deposited) * BANK_DAILY_RATE))) + ' RPO/day at the current balance). Unlock anytime — withdrawal pays 95% of principal + interest.' };
   },
   bankWithdraw(acct, p, now) {
     if (!acct.bank) acct.bank = { deposited: 0, depositedAt: 0 };

@@ -23516,7 +23516,7 @@ var FARM_BUILD = {
   barn: { mats: { wood: 5, stone: 2 } },
   bed: { mats: { wood: 5 } }
 };
-var BANK_DAILY_RATE = 15e-4;
+var BANK_DAILY_RATE = 67e-4;
 var BANK_MIN_DEPOSIT = 5e3;
 var BANK_WITHDRAW_CUT = 0.05;
 function bankInterest(depositedMilli, depositedAt, now) {
@@ -24291,7 +24291,7 @@ var EVENTS = {
     acct.balance -= M(amt);
     acct.bank.deposited = (acct.bank.deposited || 0) + accrued + M(amt);
     acct.bank.depositedAt = now;
-    return { message: "\u{1F3E6} Deposited " + fmtRpo(M(amt)) + " RPO. It earns 0.15%/day (" + fmtRpo(M(Math.floor(R(acct.bank.deposited) * BANK_DAILY_RATE))) + " RPO/day at the current balance). Unlock anytime \u2014 withdrawal pays 95% of principal + interest." };
+    return { message: "\u{1F3E6} Deposited " + fmtRpo(M(amt)) + " RPO. It earns 0.67%/day (" + fmtRpo(M(Math.floor(R(acct.bank.deposited) * BANK_DAILY_RATE))) + " RPO/day at the current balance). Unlock anytime \u2014 withdrawal pays 95% of principal + interest." };
   },
   bankWithdraw(acct, p, now) {
     if (!acct.bank) acct.bank = { deposited: 0, depositedAt: 0 };
