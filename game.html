@@ -486,12 +486,17 @@ const FISH_TIERS = {
 function buyFishPass(tier){
   const t = FISH_TIERS[tier];
   if (!t) return;
+  const d = todayStr();
+  if (!S.actDaily || S.actDaily.date !== d){ S.actDaily = {date:d, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
+  // safety cap: max 3 paid passes a day, so even a bug can't drain us — 1 free + 9 paid = 10 casts/day max
+  if ((S.actDaily.fishPasses||0) >= 3){ toast('🎣 Max 3 fishing passes a day. Come back tomorrow!', true); return; }
   if (S.rpo < t.price){ toast('Not enough RPO. A '+t.label+' pass costs '+t.price+' RPO.', true); return; }
   S.rpo -= t.price;
   S.fishTier = tier;
   S.fishCasts = (S.fishCasts||0) + t.casts;
+  S.actDaily.fishPasses = (S.actDaily.fishPasses||0) + 1;
   save(); render();
-  toast('🎣 Rented '+t.label+' ('+t.price+' RPO) — +'+t.casts+' fishing casts. Better bait, better odds of a heavy fish!');
+  toast('🎣 Rented '+t.label+' ('+t.price+' RPO) — +'+t.casts+' fishing casts. Better bait, better odds of a heavy fish! ('+S.actDaily.fishPasses+'/3 passes today)');
 }
 /* Neglect: crops wither 24h after they are ready (warn when <6h left);
    animals get sick if produce is left uncollected >1 day (treat 50 RPO),
@@ -890,10 +895,14 @@ function renderActivities(){
     if (k==='farming' && S.skills.includes('agri')) reward += ' · +10% school';
     let extra = '';
     if (k==='fishing'){
-      const freeLeft = (S.actDaily && S.actDaily.date===todayStr()) ? Math.max(0, 1-(S.actDaily.fishing||0)) : 1;
-      extra = '<div class="kv"><span>🎣 Free today</span><b>'+freeLeft+' cast'+(freeLeft===1?'':'s')+' left</b></div>' +
+      const fishedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishing||0) : 0;
+      const passesToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishPasses||0) : 0;
+      const freeLeft = Math.max(0, 1-fishedToday);
+      extra = '<div class="kv"><span>🎣 Casts today</span><b>'+fishedToday+'/10 (1 free + max 9 paid)</b></div>' +
+        '<div class="kv"><span>🎣 Free today</span><b>'+freeLeft+' cast'+(freeLeft===1?'':'s')+' left</b></div>' +
         '<div class="kv"><span>🎣 Rented casts</span><b>'+(S.fishCasts||0)+' left'+(S.fishTier?' ('+FISH_TIERS[S.fishTier].label+')':'')+'</b></div>' +
-        '<p class="small">Rent bait + rod (3 casts each — better bait, better odds):</p>' +
+        '<div class="kv"><span>🎣 Passes today</span><b>'+passesToday+'/3</b></div>' +
+        '<p class="small">Rent bait + rod (3 casts each — better bait, better odds). Max 3 passes a day.</p>' +
         '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass(5)">🎣 Basic — 5 RPO</button><button class="btn btn-sm" onclick="buyFishPass(10)">🎣 Good — 10 RPO</button><button class="btn btn-sm" onclick="buyFishPass(15)">🎣 Prime — 15 RPO</button></div>';
     }
     return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+cdTxt+'</span></h3>' +
@@ -1426,7 +1435,9 @@ function doActivity(k){
   let fishTier = 5; // default (basic) ratios for the free cast
   if (k==='fishing'){
     const t = todayStr();
-    if (!S.actDaily || S.actDaily.date !== t) S.actDaily = {date:t, fishing:0, mining:0};
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; } // unused rented casts expire at midnight
+    // hard daily cap: 1 free + 9 paid = 10 casts/day max (safety vs bugs/exploits)
+    if ((S.actDaily.fishing||0) >= 10){ toast('🎣 Daily fishing limit reached (10 casts). Come back tomorrow!', true); return; }
     if ((S.actDaily.fishing||0) < 1){ payCost = 0; } // first cast of the day is free
     else if ((S.fishCasts||0) > 0){ payCost = 0; fishTier = S.fishTier || 5; } // use a rented cast
     else { toast('🎣 No fishing casts left. Rent bait + rod first: 5 RPO = 3 casts, 10 RPO = 3 casts (better odds), 15 RPO = 3 casts (best odds).', true); return; }
