@@ -412,7 +412,7 @@ const ACTIVITIES = {
   delivery:{name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city.', cost:0, rpo:40, rep:2, cd:3*MIN},
   crafting:{name:'Crafting', emoji:'🔨', desc:'Craft furniture and tools from materials.', cost:50, rpo:80, rep:3, cd:5*MIN},
   job:     {name:'Daily Job', emoji:'💼', desc:'Work a shift at the offices. Paid once a day.', cost:0, rpo:100, rep:5, cd:24*HOUR},
-  petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pet. Needs a pet first.', cost:5, rpo:15, rep:1, cd:2*MIN, needsPet:true},
+  petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pet (1x a day). Food costs 5 RPO, pet pays 10 RPO. Max 1 pet per player.', cost:5, rpo:10, rep:1, cd:2*MIN, needsPet:true},
 };
 const COURSES = {
   agri:  {name:'Agriculture 101', price:500,  desc:'+10% farming reward.', rep:10},
@@ -420,8 +420,8 @@ const COURSES = {
   build: {name:'Construction 101', price:1200, desc:'+5% shop yield.', rep:10},
 };
 const PETS = {
-  cat:{name:'Cat', emoji:'🐱', price:200, desc:'+5 happiness. Pet Care earns +5 RPO.'},
-  dog:{name:'Dog', emoji:'🐶', price:300, desc:'+5 happiness. Pet Care earns +5 RPO.'},
+  cat:{name:'Cat', emoji:'🐱', price:200, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
+  dog:{name:'Dog', emoji:'🐶', price:300, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
   bird:{name:'Bird', emoji:'🐦', price:150, desc:'+5 happiness. Pet Care earns +5 RPO.'},
 };
 const BOTS = [
@@ -887,7 +887,10 @@ function renderActivities(){
       const minedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.mining||0) : 0;
       reward = 'Ore gacha: 5 / 10 / 15 / 25 RPO (max 25) +1 REP · '+minedToday+'/3 digs today';
     }
-    if (k==='petcare' && S.pets.length) reward = '+'+(a.rpo+5)+' RPO +'+a.rep+' REP (pet bonus)';
+    if (k==='petcare'){
+      const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
+      reward = '+10 RPO +1 REP · food 5 RPO · net +5/day · '+caredToday+'/1 today';
+    }
     if (k==='farming'){
       const farmedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.farming||0) : 0;
       reward += ' · '+farmedToday+'/10 clicks today · counts toward Harvest Festival';
@@ -948,7 +951,7 @@ function renderFacilities(){
     '<div class="kv"><span>Happiness</span><b>'+Math.round(S.happiness)+'/100</b></div>' +
     '<button class="btn mt" onclick="visitPark()" '+(parkLeft<=0?'':'disabled')+'>'+(parkLeft<=0?'Visit the Park':'Come back in '+Math.ceil(parkLeft/60000)+' min')+'</button></div>' +
   // Pet shop
-  '<div class="card"><h3>🐾 Pet Shop <span class="tag">Pets</span></h3><p class="small">Pets make Pet Care pay +5 RPO and give +5 happiness each.</p>' +
+  '<div class="card"><h3>🐾 Pet Shop <span class="tag">Pets</span></h3><p class="small">Pets pay 10 RPO a day from Pet Care (food costs 5 RPO). Max 1 pet per player..</p>' +
     Object.keys(PETS).map(k=>{ const p=PETS[k], owned=S.pets.includes(k);
       return '<div class="kv"><span>'+p.emoji+' '+p.name+' — '+p.desc+'</span><b>'+(owned?'✅ Owned':'<button class="btn btn-sm" onclick="buyPet(\''+k+'\')" '+(S.rpo>=p.price?'':'disabled')+'>'+fmt(p.price)+' RPO</button>')+'</b></div>';
     }).join('') + '</div>' +
@@ -1461,6 +1464,12 @@ function doActivity(k){
     // safety cap: max 10 farming clicks/day — otherwise the pool drains too fast
     if ((S.actDaily.farming||0) >= 10){ toast('🌾 Daily farming limit reached (10 clicks). Come back tomorrow!', true); return; }
   }
+  if (k==='petcare'){
+    const t = todayStr();
+    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0, petcare:0}; S.fishCasts = 0; }
+    // pet care is a daily system: 1x a day only (food 5 RPO, pays 10 RPO, net +5/day)
+    if ((S.actDaily.petcare||0) >= 1){ toast('🐾 Pet already cared for today. Come back tomorrow!', true); return; }
+  }
   if (k==='cooking'){
     const t = todayStr();
     if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0, cooking:0, cookingSlots:[]}; S.fishCasts = 0; }
@@ -1478,7 +1487,6 @@ function doActivity(k){
   let rpo = a.rpo, rep = a.rep;
   if (k==='farming' && S.skills.includes('agri')) rpo = Math.round(rpo*1.1);
   if (k==='trading' && S.skills.includes('biz')) rpo = Math.round(rpo*1.1);
-  if (k==='petcare' && S.pets.length) rpo += 5;
   let extra = '';
   if (k==='fishing'){
     // fish by WEIGHT (one gacha for everyone): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast
@@ -1509,6 +1517,7 @@ function doActivity(k){
   if (k==='mining') S.actDaily.mining = (S.actDaily.mining||0) + 1;
   if (k==='farming') S.actDaily.farming = (S.actDaily.farming||0) + 1;
   if (k==='cooking'){ S.actDaily.cooking = (S.actDaily.cooking||0) + 1; (S.actDaily.cookingSlots = S.actDaily.cookingSlots||[]).push(S._cookingSlot); }
+  if (k==='petcare') S.actDaily.petcare = (S.actDaily.petcare||0) + 1;
   S.missions.activities = Math.min(2, (S.missions.activities||0)+1);
   if (k==='farming') S.eventFarms++;
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
@@ -1556,11 +1565,13 @@ function visitPark(){
 function buyPet(k){
   const p = PETS[k];
   if (S.pets.includes(k)) return;
+  // max 1 pet per player (cat OR dog, not both)
+  if (S.pets.length >= 1){ toast('🐾 You already have a pet! Max 1 pet per player.', true); return; }
   if (S.rpo < p.price){ toast('Not enough RPO.', true); return; }
   S.rpo -= p.price; S.pets.push(k);
   S.happiness = Math.min(100, S.happiness+5);
   save(); render();
-  toast(p.emoji+' You adopted a '+p.name+'! +5 happiness. Pet Care now pays +5 RPO.');
+  toast(p.emoji+' You adopted a '+p.name+'! +5 happiness. Pet Care pays 10 RPO a day (food costs 5 RPO).');
 }
 function claimMission(id){
   const m = S.missions;
