@@ -23588,7 +23588,7 @@ function freshDay(date) {
 function freshFarm() {
   const animals = {};
   Object.keys(ANIMALS).forEach((k) => {
-    animals[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0 };
+    animals[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0, fedLog: [] };
   });
   return { owned: false, plots: 0, robots: [], crops: [], animals, workers: [], workerLast: Date.now(), built: { cottage: false, barn: false, beds: [] } };
 }
@@ -23638,7 +23638,8 @@ function ensureFarmShape(acct) {
   if (!f2.built) f2.built = { cottage: false, barn: false, beds: [] };
   if (!f2.animals) f2.animals = {};
   Object.keys(ANIMALS).forEach((k) => {
-    if (!f2.animals[k]) f2.animals[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0 };
+    if (!f2.animals[k]) f2.animals[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0, fedLog: [] };
+    if (!Array.isArray(f2.animals[k].fedLog)) f2.animals[k].fedLog = f2.animals[k].lastFed ? [f2.animals[k].lastFed] : [];
     if (!Array.isArray(f2.animals[k].born)) f2.animals[k].born = Array(f2.animals[k].count || 0).fill(f2.animals[k].lastCollect || Date.now());
   });
   const bedCap = (f2.plots || 0) * FARM_BEDS_PER_PLOT;
@@ -23647,6 +23648,7 @@ function ensureFarmShape(acct) {
     f2.built.beds = Array.from({ length: bedCap }, (_, i) => !!old[i]);
   }
   if (!f2.workerLast) f2.workerLast = Date.now();
+  for (const w of f2.workers) if (!w.hiredAt) w.hiredAt = f2.workerLast;
   f2.owned = (f2.plots || 0) > 0;
 }
 function farmPlots(acct) {
@@ -23697,6 +23699,31 @@ function pendingEarnings(acct, now) {
   }
   return { rpo: Math.floor(rpo), rep: Math.floor(rep) };
 }
+function fedDays(st, start, refTime) {
+  const log = (Array.isArray(st.fedLog) ? st.fedLog : []).slice().sort((a, b2) => a - b2);
+  let total = 0, curS = -1, curE = -1;
+  const flush = () => {
+    if (curE > curS) total += (curE - curS) / DAY;
+    curS = -1;
+    curE = -1;
+  };
+  for (const f2 of log) {
+    const ws = Math.max(f2, start), we = Math.min(f2 + DAY, refTime);
+    if (we <= ws) continue;
+    if (curS < 0) {
+      curS = ws;
+      curE = we;
+    } else if (ws <= curE) {
+      if (we > curE) curE = we;
+    } else {
+      flush();
+      curS = ws;
+      curE = we;
+    }
+  }
+  flush();
+  return total;
+}
 function animalPending(acct, k, refTime) {
   const a = ANIMALS[k];
   const st = acct.farm.animals[k];
@@ -23705,7 +23732,7 @@ function animalPending(acct, k, refTime) {
   let totalDays = 0;
   for (const b2 of st.born) {
     const start = Math.max(b2, st.lastCollect || b2);
-    const d = Math.min(ANIMAL_SICK_AFTER / DAY, (refTime - start) / DAY);
+    const d = Math.min(ANIMAL_SICK_AFTER / DAY, fedDays(st, start, refTime));
     if (d > 0) totalDays += d;
   }
   return Math.floor(a.perDay * totalDays);
@@ -23741,9 +23768,12 @@ function workingWorkers(acct) {
   return acct.farm.workers.filter((w) => !w.sick);
 }
 function pendingWorkerRPO(acct, now) {
-  const days = Math.min(7, (now - acct.farm.workerLast) / DAY);
-  if (days <= 0) return 0;
-  return Math.floor(workingWorkers(acct).length * WORKER_PAY * days);
+  let total = 0;
+  for (const w of workingWorkers(acct)) {
+    const days = Math.min(7, (now - Math.max(w.hiredAt || acct.farm.workerLast, acct.farm.workerLast)) / DAY);
+    if (days > 0) total += WORKER_PAY * days;
+  }
+  return Math.floor(total);
 }
 function need(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -23752,9 +23782,6 @@ function pay(acct, milli, what) {
   need(Number.isInteger(milli) && milli >= 0, "bad amount");
   need(acct.balance >= milli, "Not enough RPO. " + (what || "") + " Need " + fmtRpo(milli) + " RPO.");
   acct.balance -= milli;
-}
-function levelFromREP(rep) {
-  return Math.min(20, Math.floor(rep / 50) + 1);
 }
 function robotTick(acct, now) {
   const bots = activeRobots(acct, now);
@@ -23771,7 +23798,13 @@ function robotTick(acct, now) {
   }
   if (types.length && acct.balance >= cost) {
     acct.balance -= cost;
-    for (const k of types) acct.farm.animals[k].lastFed = now;
+    for (const k of types) {
+      const st = acct.farm.animals[k];
+      st.lastFed = now;
+      if (!Array.isArray(st.fedLog)) st.fedLog = [];
+      st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
+      st.fedLog.push(now);
+    }
   }
   for (const g of [...acct.farm.crops || []]) {
     if (g.withered || !CROPS[g.crop]) continue;
@@ -23812,6 +23845,7 @@ function farmTick(acct, now) {
       st.born = [];
       st.lastFed = 0;
       st.treatedAt = 0;
+      st.fedLog = [];
       continue;
     }
     if (st.sick) {
@@ -23823,6 +23857,7 @@ function farmTick(acct, now) {
         st.born = [];
         st.lastFed = 0;
         st.treatedAt = 0;
+        st.fedLog = [];
       }
     } else if (now - lastFed >= ANIMAL_FEED_SICK_AFTER && now - (st.treatedAt || 0) >= TREAT_FEED_GRACE) {
       st.sick = true;
@@ -23907,7 +23942,6 @@ var EVENTS = {
   buyLand(acct, p, now) {
     const L = LAND[p.tier];
     need(L, "Unknown land tier.");
-    need(levelFromREP(acct.rep) >= L.level, "\u{1F512} Needs Level " + L.level + ". You are Level " + levelFromREP(acct.rep) + ".");
     pay(acct, M(L.price), "Land costs " + fmtRpo(M(L.price)) + " RPO.");
     acct.land.push({ id: "land-" + uid(), tier: p.tier, building: "shop", houseLevel: 0, lastCollect: now });
     return { message: "\u{1F331} Bought land + shop package for " + fmtRpo(M(L.price)) + " RPO! It earns " + L.yield + " RPO/day." };
@@ -24156,7 +24190,10 @@ var EVENTS = {
     const cost = M(feedEach(p.k)) * st.count;
     pay(acct, cost, "Feeding " + st.count + " animal(s) costs " + fmtRpo(cost) + " RPO.");
     st.lastFed = now;
-    return { message: "\u{1F37D}\uFE0F Fed " + st.count + " animal(s) \u2014 " + fmtRpo(cost) + " RPO." };
+    if (!Array.isArray(st.fedLog)) st.fedLog = [];
+    st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
+    st.fedLog.push(now);
+    return { message: "\u{1F37D}\uFE0F Fed " + st.count + " animal(s) \u2014 " + fmtRpo(cost) + " RPO. They produce for the next 24h." };
   },
   treatAnimal(acct, p, now) {
     const st = acct.farm.animals[p.k];
@@ -24235,6 +24272,18 @@ var EVENTS = {
     w.hunger = 50;
     w.hungerAt = now;
     return { message: "\u{1F3E5} " + w.name + " is healed and back to work!" };
+  },
+  fireWorker(acct, p, now) {
+    const w = acct.farm.workers.find((x) => x.id === p.id);
+    need(w, "No worker with that id.");
+    let share = 0;
+    if (!w.sick) {
+      const days = Math.min(7, (now - Math.max(w.hiredAt || acct.farm.workerLast, acct.farm.workerLast)) / DAY);
+      if (days > 0) share = Math.floor(WORKER_PAY * days);
+    }
+    if (share > 0) acct.balance += M(share);
+    acct.farm.workers = acct.farm.workers.filter((x) => x.id !== p.id);
+    return { message: "\u{1F3E0} " + w.name + " was sent home (dirumahkan)." + (share > 0 ? " Final pay " + fmtRpo(M(share)) + " RPO settled." : " No pay was owed.") + " No more wages or meals." };
   },
   // ---- in-game bank (deposit / withdraw between balance and deposit — NO interest, pending user decision) ----
   bankDeposit(acct, p, now) {
