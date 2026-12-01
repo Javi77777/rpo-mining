@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>REPO City — Build Your City, Earn RPO</title>
-<meta name="description" content="REPO City: a virtual city game. Register, buy land, build shops and houses, run life activities — all in RPO.">
+<meta name="description" content="REPO City: a virtual city game. Register, buy land with its building included, build houses, run life activities — all in RPO.">
 <style>
 :root{
   --bg:#0b0e13; --card:#141926; --card2:#1a2130; --line:#263046;
@@ -142,7 +142,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
   <section id="screen-register" style="display:none">
     <div class="hero">
       <h1>Welcome to <b>REPO City</b> 🏙️</h1>
-      <p> A virtual city where you buy land, build shops and houses, run a business and live a second life — everything paid in <b>RPO</b> ($0.0007). Registration is open to everyone. One player, one character.</p>
+      <p> A virtual city where you buy land with its building included, build houses, run a business and live a second life — everything paid in <b>RPO</b> ($0.0007). Registration is open to everyone. One player, one character.</p>
       <p class="small">No starter bonus — you begin with 0 RPO. Earn your first RPO by mining with the Free rig, daily check-in, quiz and quests on the Mining page, or buy RPO on Trade / Swap. Earnings come from the shared 700M RPO earn pool (mining + game). The pool is not locked.</p>
     </div>
     <div class="card">
@@ -351,17 +351,18 @@ const LS_KEY = 'rpo_city_v1';
 const DAY = 86400000, HOUR = 3600000, MIN = 60000;
 
 /* ---------- static data ---------- */
+// PACKAGE MODEL (user 1 Des ~16:37, FINAL): city land is sold WITH its building
+// in one package — no separate shop build. price = 3x bare land price,
+// yield = 3x bare land yield, payback decreases 150 -> 110 days.
+// Small 67,500/450 (150d); Medium 337,500/2,400 (~140.6d); Large 1,350,000/10,140
+// (~133.1d); Prime 6,750,000/55,800 (~121.0d); District 33,750,000/306,900 (~110.0d).
+// The old separate-shop numbers (flat-120d shop yields) are CANCELLED.
 const LAND = {
-  kecil:  {name:'Small Land',  emoji:'🌱', level:1,  price:22500,    yield:150,   shopYield:562.5,   shopCost:45000,     shopName:'Small Shop',
-           mats:{wood:450, stone:225}},
-  sedang: {name:'Medium Land', emoji:'🌿', level:5,  price:112500,   yield:750,   shopYield:2812.5,  shopCost:225000,    shopName:'Medium Shop',
-           mats:{wood:450, stone:450, brick:450, cement:450}},
-  besar:  {name:'Large Land',  emoji:'🌳', level:10, price:450000,   yield:3000,  shopYield:11250,   shopCost:900000,    shopName:'Big Shop',
-           mats:{wood:900, stone:900, brick:900, cement:900, glass:900, steel:450, sand:450, paint:450, pipe:225}},
-  prime:  {name:'Prime Land',  emoji:'🌴', level:15, price:2250000,  yield:15000, shopYield:56250,   shopCost:4500000,   shopName:'Mall',
-           mats:{wood:2250, stone:2250, brick:2250, cement:2250, glass:2250, steel:2250, sand:2250, paint:2250, pipe:2250, iron:2250, copper:1125, marble:495}},
-  distrik:{name:'District Land',emoji:'🏙️', level:20, price:11250000, yield:75000, shopYield:281250,  shopCost:22500000,  shopName:'Commercial District',
-           mats:{wood:11250, stone:11250, brick:11250, cement:11250, glass:11250, steel:11250, sand:11250, paint:11250, pipe:11250, iron:11250, copper:5625, marble:2475}},
+  kecil:  {name:'Small Land',  emoji:'🌱', level:1,  price:67500,    yield:450,    shopName:'Small Shop'},
+  sedang: {name:'Medium Land', emoji:'🌿', level:5,  price:337500,   yield:2400,   shopName:'Medium Shop'},
+  besar:  {name:'Large Land',  emoji:'🌳', level:10, price:1350000,  yield:10140,  shopName:'Big Shop'},
+  prime:  {name:'Prime Land',  emoji:'🌴', level:15, price:6750000,  yield:55800,  shopName:'Mall'},
+  distrik:{name:'District Land',emoji:'🏙️', level:20, price:33750000, yield:306900, shopName:'Commercial District'},
 };
 const SHOP_EMOJI = {kecil:'🏪', sedang:'🏬', besar:'🏢', prime:'🛍️', distrik:'🌆'};
 const MATS = {
@@ -431,9 +432,9 @@ const BOTS = [
   {name:'Mason', rep:90, rpo:4000, emoji:'🚚'},
 ];
 const DEMO_LISTINGS = [
-  {id:'dl1', seller:'Sophia', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:20250, desc:'Small Land — below market price!'},
-  {id:'dl2', seller:'Oliver', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:270000, desc:'Medium Shop — ready to earn 2,812.5 RPO/day.'},
-  {id:'dl3', seller:'Harper', sellerEmoji:'🎣', kind:'land', tier:'besar', price:405000, desc:'Large Land — 10% off the 450,000 RPO price.'},
+  {id:'dl1', seller:'Sophia', sellerEmoji:'👩‍🌾', kind:'land', tier:'kecil', price:60750, desc:'Small Land — below market price!'},
+  {id:'dl2', seller:'Oliver', sellerEmoji:'🧑‍🍳', kind:'shop', tier:'sedang', price:270000, desc:'Medium Shop — ready to earn 2,400 RPO/day.'},
+  {id:'dl3', seller:'Harper', sellerEmoji:'🎣', kind:'land', tier:'besar', price:1215000, desc:'Large Land — 10% off the 1,350,000 RPO price.'},
 ];
 const FRIENDS = [
   {id:'fr1', name:'Sophia', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
@@ -712,7 +713,8 @@ function yieldMult(){
   return m;
 }
 function plotRate(p){
-  if (p.building === 'shop') return LAND[p.tier].shopYield;
+  // package model: LAND.yield IS the package yield for every plot (shop or
+  // empty). Only houses differ (their own yield formula + REP).
   if (p.building === 'house'){
     const L = p.houseLevel || 1;
     return HOUSE.baseYield + (L-1)*HOUSE.yieldPerLevel;
@@ -828,7 +830,7 @@ function renderCity(){
   $('#pending-earn').textContent = pend.rpo>0 ? 'Pending: '+fmt(pend.rpo)+' RPO'+(pend.rep>0?' + '+pend.rep+' REP':'')+' — collect now!' : 'Nothing pending yet. Earnings accrue in real time.';
   const box = $('#city-plots');
   if (!S.land.length){
-    box.innerHTML = '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 22,500 RPO (Level 1) and earns 150 RPO/day even before you build anything.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
+    box.innerHTML = '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 67,500 RPO (Level 1) and earns 450 RPO/day — land + building in one package.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
   } else {
     box.innerHTML = S.land.map(p=>{
       const L = LAND[p.tier];
@@ -836,7 +838,7 @@ function renderCity(){
       const pendP = Math.floor(plotRate(p)*days*yieldMult());
       let bHtml = '';
       if (p.building === 'shop'){
-        bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+'</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.shopYield)+' RPO/day (replaces land yield)</b></div>';
+        bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+' (included in package)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield)+' RPO/day</b></div>';
       } else if (p.building === 'house'){
         const hl = p.houseLevel||1;
         const hy = HOUSE.baseYield + (hl-1)*HOUSE.yieldPerLevel;
@@ -846,10 +848,10 @@ function renderCity(){
             ? '<button class="btn btn-sm mt" onclick="upgradeHouse(\''+p.id+'\')">⬆️ Upgrade to Lv '+(hl+1)+' — '+fmt(HOUSE.upgradeCost[hl+1])+' RPO</button>'
             : '<div class="small mt">🏠 Max level reached.</div>');
       } else {
-        bHtml = '<div class="kv"><span>Building</span><b>Empty — build a shop or a house</b></div>' +
-          '<div class="row-flex mt"><button class="btn btn-sm" onclick="buildShop(\''+p.id+'\')">'+SHOP_EMOJI[p.tier]+' Build '+L.shopName+' — '+fmt(L.shopCost)+' RPO</button>' +
-          '<button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
-          '<div class="small mt">Build cost = materials bought from the team: '+esc(matsText(L.mats))+' ('+fmt(L.shopCost)+' RPO). House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
+        // empty plots exist only in old saves (bought before the package change) — no shop build anymore
+        bHtml = '<div class="kv"><span>Building</span><b>Empty plot (bought before the package change)</b></div>' +
+          '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
+          '<div class="small mt">House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
       }
       const listed = S.listings.find(l=>l.plotId===p.id);
       return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+ · '+fmt(L.price)+' RPO</span></h3>' +
@@ -877,11 +879,9 @@ function renderMarket(){
   $('#market-land').innerHTML = Object.keys(LAND).map(k=>{
     const L = LAND[k], ok = lvl >= L.level, afford = S.rpo >= L.price;
     return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+</span></h3>' +
-      '<div class="kv"><span>Price</span><b>'+fmt(L.price)+' RPO</b></div>' +
-      '<div class="kv"><span>Yield (bare land)</span><b>'+L.yield+' RPO/day</b></div>' +
-      '<div class="kv"><span>Shop on it</span><b>'+L.shopName+' — '+fmt(L.shopCost)+' RPO → '+fmt(L.shopYield)+' RPO/day</b></div>' +
-      '<div class="kv"><span>Total capital</span><b>'+fmt(L.price+L.shopCost)+' RPO</b></div>' +
-      '<div class="small">Break-even '+Math.round((L.price+L.shopCost)/L.shopYield)+' days (100% of capital back). Shop yield replaces land yield.</div>' +
+      '<div class="kv"><span>Price (land + building)</span><b>'+fmt(L.price)+' RPO</b></div>' +
+      '<div class="kv"><span>Yield</span><b>'+L.yield+' RPO/day</b></div>' +
+      '<div class="small">Break-even '+Math.round(L.price/L.yield)+' days. Land + '+L.shopName+' in one package — no separate build.</div>' +
       '<button class="btn btn-block mt" onclick="buyLand(\''+k+'\')" '+((ok&&afford)?'':'disabled')+'>'+(ok?(afford?'Buy Land':'Not enough RPO'):'🔒 Needs Level '+L.level)+'</button></div>';
   }).join('');
   $('#market-mats').innerHTML = Object.keys(MATS).map(k=>{
@@ -1364,10 +1364,12 @@ function sellAnimal(k){
 /* ---------- sell-back to the house: land plots + farm buildings (90%) ----------
    Land plots and farm buildings sell back at 90% of the buy price (10%
    haircut — different from livestock's 25%). A plot is sold as a unit:
-   price = 90% x (land price + building value). Building value: shop =
-   LAND.shopCost, house = HOUSE.buildCost (1,500). House UPGRADE costs are
-   NOT counted — same as the P2P suggested price (land + buildCost only);
-   the upgrade RPO is sunk on sale (open item for the user to change).
+   price = 90% x (package price + house value if it has a house).
+   The package price already includes the shop, so a shop plot sells back
+   at 90% of LAND.price. House value = HOUSE.buildCost (1,500). House
+   UPGRADE costs are NOT counted — same as the P2P suggested price (package
+   + buildCost only); the upgrade RPO is sunk on sale (open item for the
+   user to change).
    Pending plot earnings are collected automatically at sale (same formula
    as collectAll for that plot — land has no collect gate, so this is not a
    bypass). A plot with an active P2P listing cannot be sold to the house
@@ -1377,8 +1379,7 @@ function sellAnimal(k){
 function plotBaseValue(p){
   const L = LAND[p.tier];
   let v = L.price;
-  if (p.building === 'shop') v += L.shopCost;
-  else if (p.building === 'house') v += HOUSE.buildCost;
+  if (p.building === 'house') v += HOUSE.buildCost;
   return v;
 }
 function plotSellbackValue(p){ return Math.round(plotBaseValue(p) * 0.9 * 100) / 100; }
@@ -1514,25 +1515,10 @@ function buyLand(tier){
   if (lvl < L.level){ toast('🔒 Needs Level '+L.level+'. You are Level '+lvl+'.', true); return; }
   if (S.rpo < L.price){ toast('Not enough RPO. Need '+fmt(L.price)+' RPO.', true); return; }
   S.rpo -= L.price;
-  S.land.push({id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier, building:null, houseLevel:0, lastCollect:Date.now()});
+  // package model: the plot is bought WITH its shop already built in.
+  S.land.push({id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier, building:'shop', houseLevel:0, lastCollect:Date.now()});
   save(); render();
-  toast('🌱 You bought '+L.name+' for '+fmt(L.price)+' RPO! It earns '+L.yield+' RPO/day. Build a shop on it to earn more.');
-}
-function buildShop(plotId){
-  const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
-  const L = LAND[p.tier];
-  const miss = missingMats(L.mats);
-  const missCost = matsValue(miss);
-  if (Object.keys(miss).length){
-    if (S.rpo < missCost){ toast('Missing materials worth '+fmt(missCost)+' RPO — not enough RPO to buy them.', true); return; }
-    S.rpo -= missCost;
-    for (const k in miss) S.inventory[k] = (S.inventory[k]||0) + miss[k];
-    toast('🛒 Bought missing materials for '+fmt(missCost)+' RPO.');
-  }
-  useMats(L.mats);
-  p.building = 'shop'; p.lastCollect = Date.now();
-  save(); render();
-  toast(SHOP_EMOJI[p.tier]+' '+L.shopName+' built! Now earns '+fmt(L.shopYield)+' RPO/day (replaces land yield).');
+  toast('🌱 You bought '+L.name+' (land + '+L.shopName+' package) for '+fmt(L.price)+' RPO! It earns '+L.yield+' RPO/day.');
 }
 function buildHouse(plotId){
   const p = S.land.find(x=>x.id===plotId); if (!p || p.building) return;
@@ -1574,7 +1560,7 @@ function buyDemoListing(id){
   const d = DEMO_LISTINGS.find(x=>x.id===id); if (!d) return;
   if (S.rpo < d.price){ toast('Not enough RPO.', true); return; }
   S.rpo -= d.price;
-  const plot = {id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier:d.tier, building:(d.kind==='shop'?'shop':null), houseLevel:0, lastCollect:Date.now()};
+  const plot = {id:'land-'+Date.now()+'-'+Math.floor(Math.random()*999), tier:d.tier, building:'shop', houseLevel:0, lastCollect:Date.now()};
   S.land.push(plot);
   S.demoBought.push(id);
   save(); render();
@@ -1583,7 +1569,7 @@ function buyDemoListing(id){
 function listForSale(plotId){
   const p = S.land.find(x=>x.id===plotId); if (!p) return;
   const L = LAND[p.tier];
-  const def = (p.building==='shop' ? L.price + L.shopCost : p.building==='house' ? L.price + HOUSE.buildCost : L.price);
+  const def = (p.building==='house' ? L.price + HOUSE.buildCost : L.price);
   const price = parseInt(prompt('Set your sale price in RPO (suggested: '+fmt(def)+' RPO). Team fee 2% on sale. Buyer must be another player — no system buyback.', String(def)), 10);
   if (!price || price <= 0) return;
   S.listings.push({id:'list-'+Date.now(), plotId, price, at:Date.now()});
@@ -1944,7 +1930,7 @@ const NPC_LINES = {
   ],
   Emma: [
     'The Market sells land and materials — everything in RPO.',
-    'Small Land is only 22,500 RPO. That is the cheapest way into the city.',
+    'Small Land is only 67,500 RPO — land + building in one package. That is the cheapest way into the city.',
     'You can sell your land to other players (P2P) or back to us for 90% of the price.',
     'Shops replace land yield and earn much more. Save up and build one!',
   ],
