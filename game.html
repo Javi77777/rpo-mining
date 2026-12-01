@@ -224,10 +224,18 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="panel" id="panel-market">
       <h2>🛒 Market</h2>
       <p class="small">Everything is paid in RPO. Buy land and materials from the team, and sell your land back to the team anytime — you get 90% of the price back (10% cut). There is no trading between players.</p>
-      <h3 class="mt">Buy Land</h3>
-      <div class="grid" id="market-land"></div>
-      <h3 class="mt">Building Materials <span class="pill">sold by the team</span></h3>
-      <div class="grid" id="market-mats"></div>
+      <div class="tabs" id="market-tabs">
+        <button class="tab active" data-mtab="land" onclick="setMarketTab('land')">🏝️ Land Market</button>
+        <button class="tab" data-mtab="mats" onclick="setMarketTab('mats')">🧱 Material Market</button>
+      </div>
+      <div id="market-land-wrap">
+        <h3 class="mt">Buy Land</h3>
+        <div class="grid" id="market-land"></div>
+      </div>
+      <div id="market-mats-wrap" style="display:none">
+        <h3 class="mt">Building Materials <span class="pill">sold by the team</span></h3>
+        <div class="grid" id="market-mats"></div>
+      </div>
     </div>
 
     <div class="panel" id="panel-activities">
@@ -1164,7 +1172,15 @@ function renderCity(){
 }
 
 /* ---------- render: market ---------- */
+let marketTab = 'land';
+function setMarketTab(name){
+  marketTab = name;
+  $$('#market-tabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.mtab===name));
+  $('#market-land-wrap').style.display = name==='land' ? '' : 'none';
+  $('#market-mats-wrap').style.display = name==='mats' ? '' : 'none';
+}
 function renderMarket(){
+  setMarketTab(marketTab);
   $('#market-land').innerHTML = Object.keys(LAND).map(k=>{
     const L = LAND[k], afford = S.rpo >= L.price;
     return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">'+fmt(L.price)+' RPO</span></h3>' +
@@ -1263,17 +1279,8 @@ function renderSocial(){
     mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
   $('#social-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
     '<p class="small">Come back every day. Each login day adds +2 REP to your streak.</p>';
-  const g = S.guild ? GUILDS.find(x=>x.id===S.guild) : null;
-  $('#social-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3>' +
-    (g ? '<p><b>'+esc(g.name)+'</b> · '+g.members+' members · +5% yield for members.</p><button class="btn btn-ghost btn-sm" onclick="leaveGuild()">Leave guild</button>'
-       : '<p class="small">Join a guild to build the city together. Members get +5% yield.</p>' +
-         GUILDS.map(x=>'<div class="kv"><span>'+esc(x.name)+' — '+x.members+' members<br><span class="small">'+esc(x.desc)+'</span></span><b><button class="btn btn-sm" onclick="joinGuild(\''+x.id+'\')">Join</button></b></div>').join('') +
-         '<label for="guild-name">Or create your own guild (free)</label><input type="text" id="guild-name" maxlength="20" placeholder="Guild name"><button class="btn btn-sm mt" onclick="createGuild()">Create Guild</button>');
-  $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">Visit once a day per friend: +1 REP. See how other players build.</p>' +
-    FRIENDS.map(f=>{
-      const done = (S.visited[t]||[]).includes(f.id);
-      return '<div class="kv"><span>'+f.emoji+' <b>'+esc(f.name)+'</b><br><span class="small">'+esc(f.city)+'</span></span><b>'+(done?'✅ Visited':'<button class="btn btn-sm" onclick="visitFriend(\''+f.id+'\')">Visit</button>')+'</b></div>';
-    }).join('');
+  $('#social-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3><p class="small">🚧 Coming soon — build the city together with your guild.</p>';
+  $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">🚧 Coming soon — visit other players’ cities and earn REP.</p>';
   const rows = BOTS.map(b=>({name:b.name, emoji:b.emoji, rep:b.rep, rpo:b.rpo, me:false}));
   rows.push({name:S.player.name, emoji:S.player.charEmoji, rep:S.rep, rpo:S.rpo, me:true});
   rows.sort((a,b)=>b.rep-a.rep);
