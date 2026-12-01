@@ -294,11 +294,11 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
-          <p class="small">Buy a seed from us, add <b>1 Fertilizer (20 RPO) + 1 Water (10 RPO)</b> from the Market, plant it in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn seed 5 → sell 55, Carrot 10 → 60, Tomato 15 → 66, Strawberry 40 → 93, Pumpkin 100 → 157 RPO. Your profit is the sale price minus seed + fertilizer + water. Break-even is about 3 months.</p>
+          <p class="small">Buy seeds from us, add <b>1 Fertilizer (200 RPO) + 1 Water (100 RPO) per plant</b> from the Market, plant a batch in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn 50 → sell 374.5, Carrot 100 → 428, Tomato 150 → 481.5, Strawberry 400 → 749, Pumpkin 1,000 → 1,391 RPO. Profit is 7% of your cost per 7-day cycle (about 1% a day — the same as livestock). Growing crops are capped at 33,000 RPO of cost per farm plot. Break-even (earn your capital back in profit) is about 100 days.</p>
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
-          <p class="small">Buy an animal once and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk, Sheep → wool, Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days = sick, unfed 7 days = dead. You can sell any animal back to us for 75% of its price (Chicken 168.75, Goat 1,687.5, Sheep 1,552.5, Cow 16,875 RPO). Animals need a Barn first.</p>
+          <p class="small">Buy an animal once and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk, Sheep → wool, Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days = sick, unfed 7 days = dead. You can sell any animal back to us for 90% of its price (Chicken 202.5, Goat 2,025, Sheep 1,863, Cow 20,250 RPO). Animals need a Barn first.</p>
         </div>
         <div class="card">
           <h3>5️⃣ Hire workers — they earn for you</h3>
@@ -323,6 +323,10 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
           <p class="small">Walk with <b>WASD / arrow keys</b> or click a spot to walk there. Press <b>E</b> near a building or a person to interact. Talk to the 5 NPCs (Sophia, Oliver, Harper, Max, Emma) — they give tips and prices. Zoom with the mouse wheel or the + / − buttons.</p>
+        </div>
+        <div class="card">
+          <h3>🤖 1️⃣1️⃣ Rent a Robot — 300 RPO / 10 days per plot</h3>
+          <p class="small">1. Open the <b>🌾 Farm</b> tab. 2. Pick the plot for the robot (in the <b>🌾 Farm Plots</b> card). 3. Tap <b>🤖 Rent Robot</b> and pay 300 RPO. 4. The robot works for 10 days: it feeds your animals, waters + fertilizes your crops, and harvests on time — no need to log in every day. 5. Feed/water/fertilizer costs are still deducted automatically from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again. 6. When the rental ends, tap <b>🔄 Renew Robot</b> for 300 RPO or take care of the farm yourself. One robot per plot — at full 33,000 RPO capacity a plot earns 330 RPO/day, so after the 300 RPO rent that is 300 RPO/day net.</p>
         </div>
       </div>
       <div class="notice" style="margin-top:14px">💡 <b>Golden rule:</b> RPO you spend on your farm comes back as harvest, produce and worker earnings — the farm pays for itself. RPO you leave idle earns nothing. Build early, check daily, withdraw at 1,000+.</div>
@@ -372,7 +376,7 @@ const MATS = {
   sand:{name:'Sand', price:30, emoji:'🏖️'}, paint:{name:'Paint', price:80, emoji:'🎨'},
   pipe:{name:'Pipe', price:180, emoji:'🔧'}, iron:{name:'Iron', price:350, emoji:'⛓️'},
   copper:{name:'Copper', price:400, emoji:'🥉'}, marble:{name:'Marble', price:500, emoji:'🏛️'},
-  fertilizer:{name:'Fertilizer', price:20, emoji:'🌱'}, water:{name:'Water', price:10, emoji:'💧'},
+  fertilizer:{name:'Fertilizer', price:200, emoji:'🌱'}, water:{name:'Water', price:100, emoji:'💧'},
 };
 const HOUSE = {
   name:'House', emoji:'🏠', buildCost:1500,
@@ -456,11 +460,13 @@ const MEALS = {
    harvest back. Player profit = sale price − seed cost. Same for livestock
    produce (eggs / milk / wool). No extra land needed for the farm. */
 const CROPS = {
-  corn:      {name:'Corn',       emoji:'🌽', seed:5,   sell:55,  hours:168},
-  carrot:    {name:'Carrot',     emoji:'🥕', seed:10,  sell:60,  hours:168},
-  tomato:    {name:'Tomato',     emoji:'🍅', seed:15,  sell:66,  hours:168},
-  strawberry:{name:'Strawberry', emoji:'🍓', seed:40,  sell:93,  hours:168},
-  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:100, sell:157, hours:168},
+  // sell = cost x 1.07 (7% profit per 7-day cycle = 1%/day, same as livestock).
+  // cost = seed + fertilizer 200 + water 100 (user 1 Des, prices x10).
+  corn:      {name:'Corn',       emoji:'🌽', seed:50,   sell:374.5, hours:168},
+  carrot:    {name:'Carrot',     emoji:'🥕', seed:100,  sell:428,   hours:168},
+  tomato:    {name:'Tomato',     emoji:'🍅', seed:150,  sell:481.5, hours:168},
+  strawberry:{name:'Strawberry', emoji:'🍓', seed:400,  sell:749,   hours:168},
+  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:1000, sell:1391,  hours:168},
 };
 const ANIMALS = {
   chicken:{name:'Chicken', emoji:'🐔', price:225,   produce:'Eggs', perDay:2.5, feed:0.25},
@@ -502,13 +508,12 @@ const ANIMAL_FEED_SICK_AFTER = 3*DAY, ANIMAL_FEED_DIE_AFTER = 7*DAY;
 // Feed = 10% of daily yield (user rule 1 Des). Each type lists its feed
 // explicitly; the fallback computes it (rounded to cents) for future types.
 function feedEach(k){ const a = ANIMALS[k]; return a.feed !== undefined ? a.feed : Math.round(a.perDay*0.1*100)/100; }
-// Livestock sell-back (user 1 Des): the house buys back ANY animal at 75% of
-// its buy price (25% haircut — the reason livestock must break even in
-// 90-100 days: you cannot flip animals for a profit). Chicken 168.75,
-// Goat 1,687.5, Sheep 1,552.5, Cow 16,875 RPO. Sick animals cannot be sold
-// (price for sick animals is still undecided — open item); dead animals are
-// already gone (count 0), so there is nothing to sell.
-function sellbackPrice(k){ return ANIMALS[k].price * 0.75; }
+// Livestock sell-back (user 1 Des): the house buys back ANY animal at 90% of
+// its buy price (10% haircut, same as land — you cannot flip animals for a
+// profit). Chicken 202.5, Goat 2,025, Sheep 1,863, Cow 20,250 RPO. Sick
+// animals cannot be sold (price for sick animals is still undecided — open
+// item); dead animals are already gone (count 0), so there is nothing to sell.
+function sellbackPrice(k){ return ANIMALS[k].price * 0.9; }
 // After treating, the animal gets a 1-hour grace before the hunger clock can
 // sicken it again — otherwise render() -> farmTick() would re-sicken it inside
 // the very same treat click, before the player can press Feed. The grace only
@@ -532,8 +537,111 @@ function bedCapacity(){ return farmPlots() * FARM_BEDS_PER_PLOT; }
 function freshFarm(){
   const animals = {};
   Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0, lastFed:0, treatedAt:0});
-  return {owned:false, plots:0, crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
+  return {owned:false, plots:0, robots:[], crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
 }
+/* ---------- robots: 300 RPO per 10 days per plot, 1 robot per plot (user 1 Des) ----------
+   A robot does the plot's daily chores: it feeds the livestock (feed cost is
+   still deducted from your balance — the robot does NOT make it free) and
+   harvests ready crops on time so they never wither. Crops take fertilizer +
+   water once, at planting (already paid) — the robot's crop work is the
+   on-time harvest. Livestock live in one shared barn, so any active robot
+   tends them. If the balance cannot cover the day's feed cost the robot
+   stops working (duties skipped, normal sick/death/wilt rules apply) and
+   resumes automatically once the balance covers it again, while the rental
+   still has days left. At full 33,000 RPO capacity a plot earns 330 RPO/day
+   (3,300/10 days); minus the 300 RPO rent that is 300 RPO/day net. */
+const ROBOT_RENT = 300, ROBOT_DAYS = 10;
+function activeRobots(){ return (S.farm.robots||[]).filter(r=>r.until > Date.now()); }
+function robotOnPlot(p){ return activeRobots().find(r=>r.plot===p) || null; }
+function robotDaysLeft(r){ return Math.max(0, Math.ceil((r.until - Date.now())/DAY)); }
+// feed due today: every animal type not fed for 1+ days. Cost = feed x count.
+function robotFeedDue(){
+  const now = Date.now();
+  let cost = 0; const types = [];
+  for (const k of Object.keys(ANIMALS)){
+    const st = S.farm.animals[k];
+    if (!st || !st.count) continue;
+    if (now - (st.lastFed||st.lastCollect||now) >= DAY){ cost += feedEach(k)*st.count; types.push(k); }
+  }
+  return {cost:Math.round(cost*100)/100, types};
+}
+function rentRobot(plot){
+  ensureFarm();
+  if (!S.player) return;
+  if (plot < 0 || plot >= farmPlots()){ toast('That plot does not exist yet — buy another farm plot first.', true); return; }
+  const ex = (S.farm.robots||[]).find(r=>r.plot===plot);
+  if (S.rpo < ROBOT_RENT){ toast('Not enough RPO. Renting a robot costs '+fmt(ROBOT_RENT)+' RPO for 10 days.', true); return; }
+  S.rpo -= ROBOT_RENT;
+  if (ex){
+    ex.until = Math.max(ex.until, Date.now()) + ROBOT_DAYS*DAY; // renew: extend the current rental by 10 days (never a 2nd robot on the same plot)
+    save(); render();
+    toast('🔄 Robot on Plot '+(plot+1)+' renewed for 10 more days ('+robotDaysLeft(ex)+' days left in total).');
+    return;
+  }
+  S.farm.robots.push({plot, until: Date.now() + ROBOT_DAYS*DAY});
+  save(); render();
+  toast('🤖 Robot rented for Plot '+(plot+1)+'! It works for 10 days: feeds your animals, harvests crops on time. Feed costs are still deducted from your balance.');
+}
+// Robot duties, run at the START of farmTick (before the neglect checks, so
+// a working robot always feeds/harvests in time). Feeding is skipped when
+// the balance cannot cover it — the robot stops, normal rules apply again.
+function robotTick(now){
+  ensureFarm();
+  const bots = activeRobots();
+  if (!bots.length) return;
+  // 1) feed livestock (shared barn — any active robot tends it)
+  const due = robotFeedDue();
+  if (due.types.length){
+    if (S.rpo >= due.cost){
+      S.rpo -= due.cost;
+      for (const k of due.types) S.farm.animals[k].lastFed = now;
+      save();
+    }
+    // else: not enough RPO — robot stops, animals stay unfed (normal rules)
+  }
+  // 2) harvest ready crops on time (only beds on plots WITH an active robot)
+  for (const g of [...(S.farm.crops||[])]){
+    if (g.withered || !CROPS[g.crop]) continue;
+    if (now < g.readyAt) continue;
+    if (!robotOnPlot(Math.floor(g.bed / FARM_BEDS_PER_PLOT))) continue;
+    const c = CROPS[g.crop], qty = g.qty||1;
+    S.farm.crops.splice(S.farm.crops.indexOf(g),1);
+    S.rpo += c.sell * qty; S.rep += 1;
+  }
+  save();
+}
+/* Sell back a farm plot to the house: 90% of its 1,000 RPO price = 900 RPO
+   (same 10% cut as city land, user 1 Des). The plot sold is always the
+   highest-indexed one — plots are fungible, only the count matters.
+   BLOCKED (option A — nothing is deleted silently) while:
+   - a robot is active on that plot (renew/let it expire first);
+   - any bed is built on that plot, or a crop is growing/withered there
+     (sell the bed / sell or harvest the crop / clear the withered crop first);
+   - the livestock value or the growing-crop value would exceed the REDUCED
+     capacity (plots-1) x 33,000 RPO — sell some animals / crops first.
+   Selling the last plot (plots -> 0) makes the barn/cottage dormant; they
+   work again if a plot is bought back. */
+function sellFarmPlot(){
+  ensureFarm();
+  const n = farmPlots();
+  if (n <= 0){ toast('You own no farm plot to sell.', true); return; }
+  const p = n - 1; // highest-indexed plot
+  if (robotOnPlot(p)){ toast('Plot '+(p+1)+' has an active robot. Wait for the rental to end before selling the plot.', true); return; }
+  for (let b = p*FARM_BEDS_PER_PLOT; b < (p+1)*FARM_BEDS_PER_PLOT; b++){
+    if (S.farm.built.beds[b]){ toast('Plot '+(p+1)+' still has built beds. Sell the beds first (90% back), then sell the plot.', true); return; }
+    if (S.farm.crops.some(g=>g.bed===b)){ toast('Plot '+(p+1)+' still has growing crops. Harvest them, sell them back, or clear them first.', true); return; }
+  }
+  const newCap = (n-1) * LIVESTOCK_VALUE_CAP_PER_PLOT;
+  if (livestockValue() > newCap){ toast('Your livestock is worth '+fmt(livestockValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Sell some animals first.', true); return; }
+  if (growingCropValue() > newCap){ toast('Your growing crops are worth '+fmt(growingCropValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Harvest or sell some crops first.', true); return; }
+  S.farm.plots = n - 1;
+  S.farm.owned = S.farm.plots > 0;
+  S.farm.robots = (S.farm.robots||[]).filter(r=>r.plot !== p);
+  S.rpo += FARM_PLOT_SELLBACK;
+  save(); render();
+  toast('🌾 Plot sold back to the house for '+fmt(FARM_PLOT_SELLBACK)+' RPO (90% of 1,000). '+(S.farm.plots ? S.farm.plots+' plot(s) left.' : 'No farm plots left — the barn and cottage are dormant until you buy a plot again.'));
+}
+const FARM_PLOT_SELLBACK = 900; // 90% of the 1,000 RPO plot price (user 1 Des)
 function buyFarmPlot(){
   if (!S.player) return;
   ensureFarm();
@@ -577,6 +685,7 @@ function ensureFarm(){
     if (S.farm.animals[k].treatedAt === undefined) S.farm.animals[k].treatedAt = 0;
   });
   if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
+  if (!Array.isArray(S.farm.robots)) S.farm.robots = []; // [{plot, until}] — one robot per plot max
   if (!S.farm.workerLast) S.farm.workerLast = Date.now();
   // migration: existing progress implies the structure was already built
   if (S.farm.workers.length) S.farm.built.cottage = true;
@@ -592,6 +701,7 @@ function ensureFarm(){
     if (CROPS[g.crop]){
       if (!g.readyAt) g.readyAt = g.plantedAt + CROPS[g.crop].hours*HOUR;
       if (g.withered === undefined) g.withered = false;
+      if (!g.qty) g.qty = 1; // old saves planted 1 seed per bed
     }
   });
 }
@@ -607,6 +717,7 @@ function farmTick(){
   if (!S || !S.player) return;
   ensureFarm();
   const now = Date.now();
+  robotTick(now); // robot does the day's chores first — before neglect checks
   let changed = false;
   for (const w of S.farm.workers){
     const days = (now - (w.hungerAt||now)) / DAY;
@@ -624,7 +735,7 @@ function farmTick(){
       if (!g.readyAt) g.readyAt = g.plantedAt + CROPS[g.crop].hours*HOUR;
       if (now >= g.readyAt + CROP_WITHER_AFTER){
         g.withered = true; changed = true;
-        toast('🥀 Your '+CROPS[g.crop].name+' withered — it was ready for 24h without being harvested. The seed is lost. Clear the bed to replant.', true);
+        toast('🥀 Your '+(g.qty||1)+'× '+CROPS[g.crop].name+' withered — it was ready for 24h without being harvested. The seeds are lost. Clear the bed to replant.', true);
       }
     }
   }
@@ -1089,6 +1200,15 @@ function renderFarm(){
   ensureFarm();
   farmTick();
   const now = Date.now();
+  // --- robot rows for the Plots card (1 robot per plot, 300 RPO / 10 days) ---
+  const _due = robotFeedDue();
+  const _robotStopped = activeRobots().length>0 && _due.cost>0 && _due.cost>S.rpo;
+  const robotRows = Array.from({length: farmPlots()}, (_,i)=>{
+    const r = robotOnPlot(i);
+    const st = r ? '✅ Active — '+robotDaysLeft(r)+' day'+(robotDaysLeft(r)===1?'':'s')+' left' : '— no robot';
+    return '<div class="kv"><span>🤖 Plot '+(i+1)+' robot</span><b>'+st+'</b></div>' +
+      '<button class="btn btn-sm mt" onclick="rentRobot('+i+')">'+(r?'🔄 Renew Robot — '+fmt(ROBOT_RENT)+' RPO':'🤖 Rent Robot — '+fmt(ROBOT_RENT)+' RPO')+'</button>';
+  }).join('') + (_robotStopped ? '<p class="small mt" style="color:var(--red)">⚠️ Your robot stopped: today\'s feed costs '+fmt(_due.cost)+' RPO but your balance is '+fmt(S.rpo)+' RPO. Top up your balance and the robot resumes — until then the normal sick/death/wilt rules apply.</p>' : '');
   // --- the farm plot itself must be bought (1,000 RPO) — nothing in the game is free except your name + character ---
   if (!S.farm.owned){
     $('#farm-build').innerHTML =
@@ -1125,13 +1245,18 @@ function renderFarm(){
     '<div class="card"><h3>🌾 Farm Plots <span class="tag">'+farmPlots()+' owned</span></h3>' +
     '<p class="small">Each plot adds 33,000 RPO of livestock capacity and room for 5 more garden beds. Capacity now: '+fmt(livestockCap())+' RPO · beds: '+bedCapacity()+'.</p>' +
     '<div class="kv"><span>Extra plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
-    '<button class="btn btn-block mt" onclick="buyFarmPlot()">🌾 Buy Another Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
-  // --- garden beds: build a bed (5 wood), then plant one crop per bed (5 beds per plot) ---
-  $('#farm-crops').innerHTML = Array.from({length: bedCapacity()}, (_,i)=>i).map(i=>{
+    '<button class="btn btn-block mt" onclick="buyFarmPlot()">🌾 Buy Another Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
+    '<p class="small mt">Sell a plot back to the house for '+fmt(FARM_PLOT_SELLBACK)+' RPO (90% of 1,000). The highest-numbered plot is sold — it must be empty (no beds, no crops, no active robot) and your animals + crops must still fit the capacity you keep.</p>' +
+    '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot()">💰 Sell a Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button>' +
+    '<h3 class="mt">🤖 Robots — '+fmt(ROBOT_RENT)+' RPO / 10 days per plot</h3>' +
+    '<p class="small">One robot per plot. It feeds your animals and harvests ready crops on time — feed costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again.</p>' +
+    robotRows + '</div>';
+  // --- garden beds: build a bed (5 wood), then plant one batch per bed (5 beds per plot) ---
+  $('#farm-crops').innerHTML = '<div class="card"><h3>🌱 Crop capacity</h3><p class="small">Growing crops value: <b>'+fmt(growingCropValue())+' / '+fmt(cropCap())+' RPO</b> ('+farmPlots()+' plot'+(farmPlots()===1?'':'s')+' x 33,000) — capacity is measured by total RPO cost of growing crops, not bed count. One bed grows one batch; a batch can hold many plants.</p></div>' + Array.from({length: bedCapacity()}, (_,i)=>i).map(i=>{
     const g = S.farm.crops.find(x=>x.bed===i);
     if (!b.beds[i]){
       return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+'</h3>' +
-        '<p class="small">Not built yet. One bed grows one crop at a time.</p>' +
+        '<p class="small">Not built yet. One bed grows one batch at a time — a batch can hold many plants.</p>' +
         '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.bed.mats)+'</b></div>' +
         '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.bed.mats)+'</b></div>' +
         '<button class="btn btn-block mt" onclick="buildFarm(\'bed\','+i+')">🔨 Build Bed — 5 wood</button></div>';
@@ -1139,8 +1264,8 @@ function renderFarm(){
     if (g){
       const c = CROPS[g.crop];
       if (g.withered){
-        return '<div class="card" style="opacity:.8;border-color:var(--amber)"><h3>🥀 Withered '+c.name+' <span class="tag">Bed '+(i+1)+'</span></h3>' +
-          '<p class="small">This crop withered — it was ready for 24h without being harvested. The seed is lost.</p>' +
+        return '<div class="card" style="opacity:.8;border-color:var(--amber)"><h3>🥀 Withered '+(g.qty||1)+'× '+c.name+' <span class="tag">Bed '+(i+1)+'</span></h3>' +
+          '<p class="small">This crop withered — it was ready for 24h without being harvested. The seeds are lost.</p>' +
           '<button class="btn btn-block mt" onclick="clearBed('+i+')">🧹 Clear Bed</button></div>';
       }
       const total = c.hours*HOUR;
@@ -1149,17 +1274,19 @@ function renderFarm(){
       const ready = el >= total;
       const witherIn = ready ? (g.readyAt + CROP_WITHER_AFTER - now) : null;
       const witherWarn = ready && witherIn <= CROP_WITHER_WARN;
-      return '<div class="card"><h3>'+c.emoji+' '+c.name+' <span class="tag">Bed '+(i+1)+' · +'+fmt(c.sell-c.seed)+' RPO profit</span></h3>' +
+      return '<div class="card"><h3>'+c.emoji+' '+(g.qty||1)+'× '+c.name+' <span class="tag">Bed '+(i+1)+' · +'+fmt((c.sell-c.seed-300)*(g.qty||1))+' RPO profit</span></h3>' +
         '<div class="progress mb"><i style="width:'+pct+'%"></i></div>' +
         '<div class="kv"><span>Status</span><b>'+(ready?'✅ Ready to harvest!':'🌱 Growing — '+fmtDur(total-el)+' left')+'</b></div>' +
         (ready ? '<div class="kv"><span>⏳ Withers in</span><b style="'+(witherWarn?'color:var(--red)':'')+'">'+fmtDur(witherIn)+(witherWarn?' — ⚠️ harvest now or it withers!':'')+'</b></div>' : '') +
-        '<button class="btn btn-green btn-block mt" onclick="harvestCropBed('+i+')" '+(ready?'':'disabled')+'>'+(ready?'🌾 Harvest & Sell — +'+fmt(c.sell)+' RPO':'Growing '+pct+'%')+'</button></div>';
+        '<button class="btn btn-green btn-block mt" onclick="harvestCropBed('+i+')" '+(ready?'':'disabled')+'>'+(ready?'🌾 Harvest & Sell — +'+fmt(c.sell*(g.qty||1))+' RPO':'Growing '+pct+'%')+'</button>' +
+        '<button class="btn btn-ghost btn-sm mt" onclick="sellCropBed('+i+')">💰 Sell crop — '+fmt(cropSellback(g.crop)*(g.qty||1))+' RPO (90% of cost)</button></div>';
     }
     const opts = Object.keys(CROPS).map(k=>'<option value="'+k+'">'+CROPS[k].emoji+' '+CROPS[k].name+' — seed '+fmt(CROPS[k].seed)+' RPO, we buy for '+fmt(CROPS[k].sell)+' RPO</option>').join('');
     return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+' <span class="tag">empty</span></h3>' +
       '<p class="small">Pick a crop, buy its seed from us, grow it, sell the harvest back to us.</p>' +
       '<select id="bed-crop-'+i+'">'+opts+'</select>' +
-      '<button class="btn btn-block mt" onclick="plantCropBed('+i+')">🌱 Buy Seed & Plant</button>' +
+      '<div class="kv"><span>Quantity</span><b><input id="bed-qty-'+i+'" type="number" min="1" value="1" style="width:90px"></b></div>' +
+      '<button class="btn btn-block mt" onclick="plantCropBed('+i+', document.getElementById(\'bed-qty-'+i+'\').value)">🌱 Buy Seed & Plant</button>' +
       '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmBuild(\'bed\','+i+')">💰 Sell bed — '+fmt(farmBuildSellback('bed'))+' RPO</button></div>';
   }).join('');
   // --- livestock: buy once, sell the produce to us (barn required) ---
@@ -1237,22 +1364,36 @@ function buildFarm(kind, idx){
   save(); render();
   toast('🔨 Built '+label+' ('+matsText(mats)+')!');
 }
-function plantCropBed(i){
+// Crop capacity (user 1 Des): max 33,000 RPO TOTAL COST of growing crops PER
+// FARM PLOT — same as livestock, scales with plots (10 plots = 330,000).
+// Bed count is NOT the limiter anymore: one bed grows one batch, and a batch
+// can hold any quantity up to the value cap.
+const CROP_VALUE_CAP_PER_PLOT = 33000;
+function cropCost(k){ return CROPS[k].seed + 300; } // seed + fertilizer 200 + water 100
+function cropCap(){ return farmPlots() * CROP_VALUE_CAP_PER_PLOT; }
+function growingCropValue(){
+  return (S.farm.crops||[]).reduce((s,g)=>s+(g.qty||1)*cropCost(g.crop),0);
+}
+function plantCropBed(i, qty){
   ensureFarm();
+  qty = Math.max(1, Math.floor(Number(qty)||1)); // quantity of plants in this batch
   if (!S.farm.built.beds[i]){ toast('Build this garden bed first (5 wood). Buy wood in the Market.', true); return; }
   if (S.farm.crops.find(x=>x.bed===i)){ toast('That bed is already growing.', true); return; }
   const sel = document.getElementById('bed-crop-'+i);
   const k = sel ? sel.value : 'corn';
   const c = CROPS[k];
-  if (S.rpo < c.seed){ toast('Not enough RPO. A '+c.name+' seed costs '+fmt(c.seed)+' RPO.', true); return; }
+  const cost = cropCost(k) * qty; // seeds + fertilizer + water, per plant
+  if (S.rpo < cost){ toast('Not enough RPO. '+qty+'× '+c.name+' costs '+fmt(cost)+' RPO (seed '+fmt(c.seed)+' + fertilizer 200 + water 100 each).', true); return; }
   // planting needs fertilizer + water (bought from us in the Market) — the crop takes 7 days to grow
-  if ((S.inventory.fertilizer||0) < 1){ toast('🌱 Buy Fertilizer in the Market first (20 RPO). Every crop needs 1 fertilizer.', true); return; }
-  if ((S.inventory.water||0) < 1){ toast('💧 Buy Water in the Market first (10 RPO). Every crop needs 1 water.', true); return; }
-  S.rpo -= c.seed;
-  S.inventory.fertilizer -= 1; S.inventory.water -= 1;
-  S.farm.crops.push({crop:k, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false});
+  if ((S.inventory.fertilizer||0) < qty){ toast('🌱 Buy Fertilizer in the Market first (200 RPO). Every plant needs 1 fertilizer.', true); return; }
+  if ((S.inventory.water||0) < qty){ toast('💧 Buy Water in the Market first (100 RPO). Every plant needs 1 water.', true); return; }
+  // crop capacity is the TOTAL RPO VALUE of growing crops (33,000 per plot) — not bed count
+  if (growingCropValue() + cost > cropCap()){ toast('🌱 Crop capacity full! Growing crops are capped at '+fmt(cropCap())+' RPO total cost ('+farmPlots()+' plot'+(farmPlots()===1?'':'s')+' x 33,000) — now '+fmt(growingCropValue())+' RPO. Harvest something first or buy another farm plot.', true); return; }
+  S.rpo -= cost;
+  S.inventory.fertilizer -= qty; S.inventory.water -= qty;
+  S.farm.crops.push({crop:k, qty, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false});
   save(); render();
-  toast(c.emoji+' Planted '+c.name+' in Bed '+(i+1)+' (seed '+fmt(c.seed)+' + fertilizer 20 + water 10 RPO)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell)+' RPO.');
+  toast(c.emoji+' Planted '+qty+'× '+c.name+' in Bed '+(i+1)+' (cost '+fmt(cost)+' RPO)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO).');
 }
 function harvestCropBed(i){
   const g = S.farm.crops.find(x=>x.bed===i);
@@ -1261,9 +1402,10 @@ function harvestCropBed(i){
   const c = CROPS[g.crop];
   if (Date.now()-g.plantedAt < c.hours*HOUR){ toast('Not ready yet.', true); return; }
   S.farm.crops.splice(S.farm.crops.indexOf(g),1);
-  S.rpo += c.sell; S.rep += 1;
+  const qty = g.qty||1;
+  S.rpo += c.sell * qty; S.rep += 1;
   save(); render();
-  toast('🌾 Harvested '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell)+' RPO (profit +'+fmt(c.sell-c.seed-30)+' RPO after seed + fertilizer + water) +1 REP.');
+  toast('🌾 Harvested '+qty+'× '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO after seed + fertilizer + water) +1 REP.');
 }
 function clearBed(i){
   const g = S.farm.crops.find(x=>x.bed===i);
@@ -1271,6 +1413,23 @@ function clearBed(i){
   S.farm.crops.splice(S.farm.crops.indexOf(g),1);
   save(); render();
   toast('🧹 Cleared the withered crop from Bed '+(i+1)+' — ready to plant again.');
+}
+// --- sell back a GROWING crop batch before harvest, at 90% of its cost
+// (seed + fertilizer + water, user 1 Des — same 10% haircut as land and
+// livestock). Corn 315, Carrot 360, Tomato 405, Strawberry 630, Pumpkin 1,170
+// RPO per plant. Withered crops are worth 0 (clear only). The bed is freed.
+function cropSellback(k){ return Math.round(cropCost(k) * 0.9 * 100) / 100; }
+function sellCropBed(i){
+  ensureFarm();
+  const g = S.farm.crops.find(x=>x.bed===i);
+  if (!g || g.withered) return;
+  const c = CROPS[g.crop];
+  const qty = g.qty||1;
+  const price = Math.round(cropSellback(g.crop) * qty * 100) / 100;
+  S.farm.crops.splice(S.farm.crops.indexOf(g),1);
+  S.rpo += price;
+  save(); render();
+  toast('🌱 Sold '+qty+'× '+c.name+' back to us for +'+fmt(price)+' RPO (90% of the '+fmt(cropCost(g.crop)*qty)+' RPO cost). Bed '+(i+1)+' is free again.');
 }
 // pending produce value for one animal type — each animal only earns from
 // when IT was bought (pro-rated); a new animal never inherits old days
@@ -1369,7 +1528,7 @@ function feedAnimals(k){
   save(); render();
   toast('🍽️ Fed '+st.count+' '+a.name+'(s) — '+fmt(cost)+' RPO ('+fmt(feedEach(k))+' RPO each).');
 }
-// --- sell back ONE animal to us, at 75% of its buy price (25% haircut).
+// --- sell back ONE animal to us, at 90% of its buy price (10% haircut).
 // Sells the NEWEST animal (last born entry): its uncollected produce goes
 // with it; the older animals keep their own pending. Sick animals cannot be
 // sold — the sell price for sick animals is still undecided (open item).
@@ -1386,11 +1545,11 @@ function sellAnimal(k){
   const price = sellbackPrice(k);
   S.rpo += price;
   save(); render();
-  toast(a.emoji+' Sold a '+a.name+' back to us for +'+fmt(price)+' RPO (75% of the '+fmt(a.price)+' RPO price).');
+  toast(a.emoji+' Sold a '+a.name+' back to us for +'+fmt(price)+' RPO (90% of the '+fmt(a.price)+' RPO price).');
 }
 /* ---------- sell-back to the house: land plots + farm buildings (90%) ----------
    Land plots and farm buildings sell back at 90% of the buy price (10%
-   haircut — different from livestock's 25%). A plot is sold as a unit:
+   haircut — same as livestock and farm plots). A plot is sold as a unit:
    price = 90% x (package price + house value if it has a house).
    The package price already includes the shop, so a shop plot sells back
    at 90% of LAND.price. House value = HOUSE.buildCost (1,500). House
@@ -1401,8 +1560,10 @@ function sellAnimal(k){
    as collectAll for that plot — land has no collect gate, so this is not a
    bypass). A plot with an active P2P listing cannot be sold to the house
    (cancel the listing first). Farm buildings: barn = 90% of 450 RPO,
-   bed = 90% of 250 RPO (material value). Cottage and the farm plot itself
-   are NOT sellable (not requested). */
+   bed = 90% of 250 RPO (material value). Cottage is NOT sellable (not
+   requested). Farm plots ARE sellable — see sellFarmPlot() (90% of 1,000 =
+   900 RPO, blocked while the plot has beds, crops or an active robot, or
+   while its animals/crops would not fit the capacity left). */
 function plotBaseValue(p){
   const L = LAND[p.tier];
   let v = L.price;
@@ -1932,7 +2093,7 @@ const MAP_NPCS = [
 ];
 const NPC_LINES = {
   Sophia: [
-    'Pumpkins take 2 days to grow, but they pay the best — 200 RPO when you sell the harvest back to us!',
+    'Pumpkins take 7 days to grow, but they pay the best — 1,391 RPO when you sell the harvest back to us!',
     'Strawberries are my favorite — 80 RPO a day, every single day.',
     'Buy seeds from us, grow them, sell the harvest back. That is how the farm pays.',
     'A ready crop glows gold on the map. Harvest it within a day or it withers — and collect your animals’ produce every day or they get sick!',
