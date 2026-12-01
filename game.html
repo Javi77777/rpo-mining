@@ -350,7 +350,6 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
    - Sales are P2P only — no system buyback. Team fee 2% on P2P sales.
 ====================================================================== */
 const LS_KEY = 'rpo_city_v1';
-const RPO_USD = 0.0007;
 const DAY = 86400000, HOUR = 3600000, MIN = 60000;
 
 /* ---------- static data ---------- */
@@ -422,7 +421,6 @@ const COURSES = {
 const PETS = {
   cat:{name:'Cat', emoji:'🐱', price:200, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
   dog:{name:'Dog', emoji:'🐶', price:300, desc:'+5 happiness. Pet Care pays 10 RPO/day (food 5 RPO). Max 1 pet.'},
-  bird:{name:'Bird', emoji:'🐦', price:150, desc:'+5 happiness. Pet Care earns +5 RPO.'},
 };
 const BOTS = [
   {name:'Sophia', rep:1200, rpo:45000, emoji:'👩‍🌾'},
@@ -597,7 +595,7 @@ function farmTick(){
     if (st.sick){
       if (now - (st.sickSince||now) >= ANIMAL_DIE_AFTER){
         const n = st.count;
-        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0;
+        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = [];
         changed = true;
         toast('💀 Your '+ANIMALS[k].name+'(s) died — left sick and untreated for 7 days. You will need to buy new ones.', true);
       }
@@ -622,7 +620,6 @@ function fmtDur(ms){
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const fmt = n => Math.floor(n).toLocaleString('en-US');
-const usd = r => '$' + (r * RPO_USD).toFixed(2);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const todayStr = () => new Date().toISOString().slice(0,10);
 const levelFromREP = rep => Math.min(20, Math.floor(rep/50) + 1);
@@ -645,7 +642,7 @@ function freshState(){
     lastSeen:Date.now(), lastLogin:null, streak:0,
     land:[], inventory:{}, meals:0, feasts:0, pets:[],
     bank:{deposited:0, loan:0},
-    skills:[], guild:null, passPremium:false, passClaimed:[],
+    skills:[], guild:null, guildRepClaimed:false, passPremium:false, passClaimed:[],
     act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
     tradeOrder:null, deliveryJob:null, craftOrder:null,
     eventFarms:0, eventClaimed:false,
@@ -656,7 +653,11 @@ function freshState(){
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){
-  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); ensureFarm(); return; } }catch(e){}
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); ensureFarm();
+    // migrate old saves: guild REP was already paid if already in a guild; drop removed Bird pet
+    if (S.guild && S.guildRepClaimed === undefined) S.guildRepClaimed = true;
+    if (Array.isArray(S.pets)) S.pets = S.pets.filter(p=>PETS[p]);
+    return; } }catch(e){}
   S = freshState();
 }
 
@@ -721,27 +722,17 @@ function tick(){
     if (S.health <= 0) S.health = 0;
   }
   S.lastSeen = now;
-  // daily login streak
+  // daily login streak (counter only — no RPO payout: login bonus is not in the final economy)
   const t = todayStr();
   if (S.lastLogin !== t){
     const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
     S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
-    const bonus = Math.min(200, 20*S.streak);
-    S.rpo += bonus; S.rep += 2;
+    S.rep += 2;
     S.lastLogin = t;
-    setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! +'+fmt(bonus)+' RPO, +2 REP'), 600);
+    setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! +2 REP'), 600);
   }
   // missions reset
   if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
-  // rentals: listed > 1h ago get a renter (demo simulation)
-  for (const r of S.rentals){
-    if (!r.rented && now - r.listedAt > HOUR){
-      r.rented = true; r.rentedUntil = now + 10*DAY;
-      const fee = Math.round(r.price*0.05);
-      S.rpo += r.price - fee;
-      toast('🏠 Your '+r.label+' was rented for 10 days! +'+fmt(r.price-fee)+' RPO (5% team fee)');
-    }
-  }
   save();
 }
 
@@ -769,7 +760,7 @@ function register(){
 function renderTop(){
   const lvl = levelFromREP(S.rep);
   $('#top-stats').innerHTML =
-    '<span class="chip"><span class="lbl">🪙 RPO</span><b>'+fmt(S.rpo)+'</b> <span class="small">('+usd(S.rpo)+')</span></span>' +
+    '<span class="chip"><span class="lbl">🪙 RPO</span><b>'+fmt(S.rpo)+'</b></span>' +
     '<span class="chip"><span class="lbl">⭐ REP</span><b>'+fmt(S.rep)+'</b></span>' +
     '<span class="chip"><span class="lbl">🎖️ Level</span><b>'+lvl+'</b>/20</span>' +
     '<span class="chip"><span class="lbl">😋 Hunger</span><b>'+Math.round(S.hunger)+'</b></span>' +
@@ -818,15 +809,12 @@ function renderCity(){
           '<div class="small mt">Build cost = materials bought from the team: '+esc(matsText(L.mats))+' ('+fmt(L.shopCost)+' RPO). House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
       }
       const listed = S.listings.find(l=>l.plotId===p.id);
-      const rented = S.rentals.find(r=>r.plotId===p.id && r.rented);
       return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+ · '+fmt(L.price)+' RPO</span></h3>' +
         '<div class="kv"><span>Yield now</span><b>'+fmt(plotRate(p))+' RPO/day'+(plotRepRate(p)?' + '+plotRepRate(p)+' REP/day':'')+'</b></div>' +
         '<div class="kv"><span>Pending</span><b>'+fmt(pendP)+' RPO</b></div>' + bHtml +
         '<div class="row-flex mt">' +
           (listed ? '<span class="pill amber">Listed for sale: '+fmt(listed.price)+' RPO — waiting for a buyer</span><button class="btn btn-ghost btn-sm" onclick="cancelListing(\''+listed.id+'\')">Cancel listing</button>'
                   : '<button class="btn btn-ghost btn-sm" onclick="listForSale(\''+p.id+'\')">💰 Sell (P2P)</button>') +
-          (rented ? '<span class="pill green">Rented until '+new Date(rented.rentedUntil).toLocaleDateString()+'</span>'
-                  : '<button class="btn btn-ghost btn-sm" onclick="listForRent(\''+p.id+'\')">🔑 Rent out</button>') +
         '</div></div>';
     }).join('');
   }
@@ -835,8 +823,8 @@ function renderCity(){
     (inv.length ? inv.map(k=>'<span class="chip">'+MATS[k].emoji+' '+MATS[k].name+' <b>×'+S.inventory[k]+'</b></span> ').join('') : '<span class="small">No materials yet. Buy them in the Market.</span>') +
     '<div class="kv mt"><span>🍲 Meals</span><b>'+S.meals+' × Meal (+40 hunger)</b></div>' +
     '<div class="kv"><span>🍱 Feasts</span><b>'+S.feasts+' × Feast (+100 hunger, +5 happiness)</b></div>' +
-    '<div class="kv"><span>🐾 Pets</span><b>'+(S.pets.length? S.pets.map(p=>PETS[p].emoji+' '+PETS[p].name).join(', ') : 'None yet — visit the Pet Shop')+'</b></div>' +
-    '<div class="kv"><span>🏦 Bank deposit</span><b>'+fmt(S.bank.deposited)+' RPO'+(S.bank.loan?' · Loan: '+fmt(S.bank.loan)+' RPO (repay '+fmt(Math.round(S.bank.loan*1.1))+' RPO)':'')+'</b></div>' +
+    '<div class="kv"><span>🐾 Pets</span><b>'+(S.pets.length? S.pets.filter(p=>PETS[p]).map(p=>PETS[p].emoji+' '+PETS[p].name).join(', ') : 'None yet — visit the Pet Shop')+'</b></div>' +
+    '<div class="kv"><span>🏦 Bank deposit</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
     '<div class="row-flex mt"><button class="btn btn-sm" onclick="eatMeal(\'meal\')" '+(S.meals<=0?'disabled':'')+'>🍲 Eat Meal</button><button class="btn btn-sm" onclick="eatMeal(\'feast\')" '+(S.feasts<=0?'disabled':'')+'>🍱 Eat Feast</button></div>';
 }
 
@@ -846,10 +834,10 @@ function renderMarket(){
   $('#market-land').innerHTML = Object.keys(LAND).map(k=>{
     const L = LAND[k], ok = lvl >= L.level, afford = S.rpo >= L.price;
     return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">Lv '+L.level+'+</span></h3>' +
-      '<div class="kv"><span>Price</span><b>'+fmt(L.price)+' RPO ('+usd(L.price)+')</b></div>' +
+      '<div class="kv"><span>Price</span><b>'+fmt(L.price)+' RPO</b></div>' +
       '<div class="kv"><span>Yield (bare land)</span><b>'+L.yield+' RPO/day</b></div>' +
       '<div class="kv"><span>Shop on it</span><b>'+L.shopName+' — '+fmt(L.shopCost)+' RPO → '+fmt(L.shopYield)+' RPO/day</b></div>' +
-      '<div class="kv"><span>Total capital</span><b>'+fmt(L.price+L.shopCost)+' RPO ('+usd(L.price+L.shopCost)+')</b></div>' +
+      '<div class="kv"><span>Total capital</span><b>'+fmt(L.price+L.shopCost)+' RPO</b></div>' +
       '<div class="small">Break-even 90 days (100% of capital back). Shop yield replaces land yield.</div>' +
       '<button class="btn btn-block mt" onclick="buyLand(\''+k+'\')" '+((ok&&afford)?'':'disabled')+'>'+(ok?(afford?'Buy Land':'Not enough RPO'):'🔒 Needs Level '+L.level)+'</button></div>';
   }).join('');
@@ -979,11 +967,9 @@ function renderFacilities(){
     '<div class="kv"><span>Status</span><b>'+(S.sick?'🤒 SICK — heal now!':'✅ Healthy ('+Math.round(S.health)+'/100)')+'</b></div>' +
     '<button class="btn mt" onclick="heal()" '+(S.sick||S.health<100?'':'disabled')+'>Heal — 100 RPO</button></div>' +
   // Bank
-  '<div class="card"><h3>🏦 Bank <span class="tag">Save · Borrow</span></h3><p class="small">Deposits earn 0.5% interest per day. Loans up to 1,000 RPO, repay +10%.</p>' +
+  '<div class="card"><h3>🏦 Bank <span class="tag">Save</span></h3><p class="small">Deposits earn 0.5% interest per day (collected with your earnings, max 7 days at a time).</p>' +
     '<div class="kv"><span>Deposited</span><b>'+fmt(S.bank.deposited)+' RPO</b></div>' +
-    '<div class="kv"><span>Loan</span><b>'+(S.bank.loan?fmt(S.bank.loan)+' RPO (repay '+fmt(Math.round(S.bank.loan*1.1))+' RPO)':'None')+'</b></div>' +
-    '<div class="row-flex"><button class="btn btn-sm" onclick="bankOp(\'dep\',500)">Deposit 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'wd\',500)">Withdraw 500</button></div>' +
-    '<div class="row-flex mt"><button class="btn btn-sm" onclick="bankOp(\'loan\',500)">Borrow 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'repay\',0)">Repay loan</button></div></div>' +
+    '<div class="row-flex"><button class="btn btn-sm" onclick="bankOp(\'dep\',500)">Deposit 500</button><button class="btn btn-ghost btn-sm" onclick="bankOp(\'wd\',500)">Withdraw 500</button></div></div>' +
   // School
   '<div class="card"><h3>🎓 School <span class="tag">Skills</span></h3><p class="small">Learn once, keep the bonus forever. Each course also gives +10 REP.</p>' +
     Object.keys(COURSES).map(k=>{ const c=COURSES[k], done=S.skills.includes(k);
@@ -1023,7 +1009,7 @@ function renderSocial(){
   $('#social-missions').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
     mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
   $('#social-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
-    '<p class="small">Come back every day. Streak bonus: 20 RPO × streak (max 200) + 2 REP, paid automatically on login.</p>';
+    '<p class="small">Come back every day. Each login day adds +2 REP to your streak.</p>';
   $('#social-event').innerHTML = '<h3>🎃 Seasonal Event — Harvest Festival</h3><p class="small">Limited-time event. Do the Farming activity 5 times to claim the reward.</p>' +
     '<div class="progress mb"><i style="width:'+Math.min(100,S.eventFarms/5*100)+'%"></i></div>' +
     '<div class="kv"><span>Progress</span><b>'+S.eventFarms+'/5 farms</b></div>' +
@@ -1136,8 +1122,7 @@ function renderFarm(){
     const sick = !!st.sick;
     // a sick animal stops producing — pending is frozen at what it made before getting sick
     const refTime = sick ? (st.sickSince||now) : now;
-    const days = st.count>0 ? Math.min(ANIMAL_SICK_AFTER/DAY, (refTime-(st.lastCollect||now))/DAY) : 0;
-    const pend = Math.floor(st.count * a.perDay * days);
+    const pend = animalPending(k, refTime);
     const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
     const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
     return '<div class="card"'+(sick?' style="border-color:var(--red)"':'')+'><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span>'+(sick?' <span class="pill red">🤒 Sick</span>':'')+'</h3>' +
@@ -1231,6 +1216,21 @@ function clearBed(i){
   save(); render();
   toast('🧹 Cleared the withered crop from Bed '+(i+1)+' — ready to plant again.');
 }
+// pending produce value for one animal type — each animal only earns from
+// when IT was bought (pro-rated); a new animal never inherits old days
+function animalPending(k, refTime){
+  const a = ANIMALS[k];
+  const st = S.farm.animals[k];
+  if (!st || !st.count) return 0;
+  if (!Array.isArray(st.born)) st.born = Array(st.count).fill(st.lastCollect||refTime);
+  let totalDays = 0;
+  for (const b of st.born){
+    const start = Math.max(b, st.lastCollect||b);
+    const d = Math.min(ANIMAL_SICK_AFTER/DAY, (refTime-start)/DAY);
+    if (d > 0) totalDays += d;
+  }
+  return Math.floor(a.perDay * totalDays);
+}
 function buyAnimal(k){
   ensureFarm();
   if (!S.farm.built.barn){ toast('Build the barn first (5 wood + 2 stone). Buy materials in the Market.', true); return; }
@@ -1241,7 +1241,9 @@ function buyAnimal(k){
   if (S.rpo < a.price){ toast('Not enough RPO. A '+a.name+' costs '+fmt(a.price)+' RPO.', true); return; }
   S.rpo -= a.price;
   const st = S.farm.animals[k];
+  if (!Array.isArray(st.born)) st.born = Array(st.count||0).fill(st.lastCollect||Date.now());
   if (st.count===0) st.lastCollect = Date.now();
+  st.born.push(Date.now());
   st.count++;
   save(); render();
   toast(a.emoji+' Bought a '+a.name+'! It produces '+a.produce+' — we buy it for '+a.perDay+' RPO/day.');
@@ -1259,8 +1261,7 @@ function collectAnimal(k){
   }
   // a sick animal stops producing — only what it made before getting sick can be sold
   const refTime = st.sick ? (st.sickSince||Date.now()) : Date.now();
-  const days = Math.min(ANIMAL_SICK_AFTER/DAY, (refTime-(st.lastCollect||refTime))/DAY);
-  const amt = Math.floor(st.count * a.perDay * days);
+  const amt = animalPending(k, refTime);
   if (amt<=0){ toast('Nothing to collect yet — produce accrues daily.', true); return; }
   st.lastCollect = Date.now();
   S.rpo += amt;
@@ -1273,8 +1274,7 @@ function treatAnimal(k){
   if (!st || !st.sick || !st.count) return;
   if (S.rpo < ANIMAL_TREAT){ toast('Need '+fmt(ANIMAL_TREAT)+' RPO to treat.', true); return; }
   // collect the produce it made before getting sick first, so nothing is lost
-  const days = Math.min(ANIMAL_SICK_AFTER/DAY, ((st.sickSince||Date.now())-(st.lastCollect||Date.now()))/DAY);
-  const pend = Math.floor(st.count * ANIMALS[k].perDay * days);
+  const pend = animalPending(k, st.sickSince||Date.now());
   S.rpo -= ANIMAL_TREAT;
   if (pend > 0) S.rpo += pend;
   st.sick = false; st.sickSince = 0; st.lastCollect = Date.now();
@@ -1453,16 +1453,6 @@ function listForSale(plotId){
 function cancelListing(id){
   S.listings = S.listings.filter(l=>l.id!==id);
   save(); render(); toast('Listing cancelled.');
-}
-function listForRent(plotId){
-  const p = S.land.find(x=>x.id===plotId); if (!p) return;
-  const L = LAND[p.tier];
-  const def = Math.round(plotRate(p)*10);
-  const price = parseInt(prompt('Set rent price per 10 days in RPO (suggested: '+fmt(def)+' RPO = 10 days of yield). Team fee 5%. A renter will take it within about an hour (demo).', String(def)), 10);
-  if (!price || price <= 0) return;
-  S.rentals.push({id:'rent-'+Date.now(), plotId, price, label:L.name+(p.building==='shop'?' + '+L.shopName:p.building==='house'?' + House':''), listedAt:Date.now(), rented:false, rentedUntil:0});
-  save(); render();
-  toast('🔑 Listed for rent at '+fmt(price)+' RPO / 10 days. Waiting for a renter…');
 }
 function buyFood(kind){
   const m = MEALS[kind];
@@ -1672,16 +1662,6 @@ function bankOp(op, amt){
     if (S.bank.deposited < amt){ toast('Not enough deposited.', true); return; }
     S.bank.deposited -= amt; S.rpo += amt;
     toast('🏦 Withdrew '+fmt(amt)+' RPO.');
-  } else if (op==='loan'){
-    if (S.bank.loan>0){ toast('You already have a loan. Repay it first.', true); return; }
-    S.bank.loan = amt; S.rpo += amt;
-    toast('🏦 Borrowed '+fmt(amt)+' RPO. Repay '+fmt(Math.round(amt*1.1))+' RPO.');
-  } else if (op==='repay'){
-    if (!S.bank.loan){ toast('No loan to repay.', true); return; }
-    const due = Math.round(S.bank.loan*1.1);
-    if (S.rpo < due){ toast('Need '+fmt(due)+' RPO to repay.', true); return; }
-    S.rpo -= due; S.bank.loan = 0;
-    toast('🏦 Loan repaid. Thank you!');
   }
   save(); render();
 }
@@ -1702,6 +1682,7 @@ function visitPark(){
 }
 function buyPet(k){
   const p = PETS[k];
+  if (!p) return; // unknown pet (e.g. removed Bird in an old save)
   if (S.pets.includes(k)) return;
   // max 1 pet per player (cat OR dog, not both)
   if (S.pets.length >= 1){ toast('🐾 You already have a pet! Max 1 pet per player.', true); return; }
@@ -1728,17 +1709,22 @@ function claimEvent(){
 }
 function joinGuild(id){
   const g = GUILDS.find(x=>x.id===id); if (!g) return;
-  S.guild = id; S.rep += 10;
+  // guild REP is a one-time welcome bonus — never repeatable (join/leave spam fix)
+  const first = !S.guildRepClaimed;
+  S.guild = id;
+  if (first){ S.rep += 10; S.guildRepClaimed = true; }
   save(); render();
-  toast('🛡️ Joined '+g.name+'! +10 REP. Members get +5% yield.');
+  toast('🛡️ Joined '+g.name+'!'+(first?' +10 REP.':'')+' Members get +5% yield.');
 }
 function leaveGuild(){ S.guild = null; save(); render(); toast('Left the guild.'); }
 function createGuild(){
   const name = ($('#guild-name')||{}).value;
   if (!name || !name.trim()){ toast('Enter a guild name first.', true); return; }
-  S.guild = 'custom:'+name.trim(); S.rep += 10;
+  const first = !S.guildRepClaimed;
+  S.guild = 'custom:'+name.trim();
+  if (first){ S.rep += 10; S.guildRepClaimed = true; }
   save(); render();
-  toast('🛡️ Guild "'+name.trim()+'" created! +10 REP. Members get +5% yield.');
+  toast('🛡️ Guild "'+name.trim()+'" created!'+(first?' +10 REP.':'')+' Members get +5% yield.');
 }
 function buyPremiumPass(){
   if (S.passPremium || S.rpo < 500) return;
