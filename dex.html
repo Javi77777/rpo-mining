@@ -277,7 +277,7 @@
   <div class="wrap">
     <span class="demo-badge">Demo — no real liquidity yet</span>
     <h1>Swap <span>RPO</span> and USDT</h1>
-    <p>Trade RPO against USDT on the RPO network. Simple swap, 0.3% fee paid in RPO, no order book. Minimum swap: 1,000 RPO. Liquidity is coming soon — for now, try the demo.</p>
+    <p>Trade RPO against USDT on the RPO network. Simple swap, 0.3% fee paid in RPO, no order book. Minimum swap: 1,000 RPO. Maximum swap: 150,000 RPO. Liquidity is coming soon — for now, try the demo.</p>
     <div class="stats">
       <div class="stat"><b id="statTvl">$0</b><span>Total value locked</span></div>
       <div class="stat"><b id="statVol">$0.00</b><span>24h volume (demo)</span></div>
@@ -298,7 +298,7 @@
           <input id="payAmount" type="number" min="0" step="any" placeholder="0.0" autocomplete="off">
           <span class="token-pill" id="payTokenPill">RPO</span>
         </div>
-        <div class="min-hint">Minimum swap: 1,000 RPO</div>
+        <div class="min-hint">Minimum swap: 1,000 RPO · Maximum: 150,000 RPO</div>
         <div class="pool-balance" style="margin-top: 10px;">
           <span>Your balance (demo)</span>
           <span><b class="rpo" id="swapRpoBal">—</b> · <b class="usdt" id="swapUsdtBal">—</b></span>
@@ -426,6 +426,7 @@
   var DEMO_RATE = 0.0007; // demo: 1 RPO = 0.0007 USDT (example only — live rate follows the pool)
   var FEE = 0.003;      // 0.3% swap fee
   var MIN_RPO = 1000;   // minimum swap: 1,000 RPO
+  var MAX_RPO = 150000; // maximum swap: 150,000 RPO (user 2 Des)
   var SLIPPAGE = 0.005; // 0.5% slippage tolerance (demo)
 
   // ---- Toast ----
@@ -683,8 +684,10 @@
     if (!(pay > 0)) { showToast('Enter an amount to swap.'); return; }
     if (payToken === 'RPO') {
       if (pay < MIN_RPO) { showToast('Minimum swap is 1,000 RPO.'); return; }
+      if (pay > MAX_RPO) { showToast('Maximum swap is 150,000 RPO.'); return; }
     } else {
       if (pay < MIN_RPO * DEMO_RATE) { showToast('Minimum swap is 1,000 RPO (≈ $0.70 USDT).'); return; }
+      if (pay > MAX_RPO * DEMO_RATE) { showToast('Maximum swap is 150,000 RPO (≈ $105.00 USDT).'); return; }
     }
     var q = quote(pay, payToken);
     var recvToken = payToken === 'RPO' ? 'USDT' : 'RPO';

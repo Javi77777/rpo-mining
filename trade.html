@@ -370,8 +370,8 @@
           </div>
           <div class="field">
             <label for="offerAmount">Amount (RPO)</label>
-            <input id="offerAmount" class="sell-amt" type="number" min="1000" step="1" placeholder="e.g. 1000">
-            <div class="min-hint">Minimum order: 1,000 RPO</div>
+            <input id="offerAmount" class="sell-amt" type="number" min="1000" max="150000" step="1" placeholder="e.g. 1000">
+            <div class="min-hint">Minimum order: 1,000 RPO · Maximum: 150,000 RPO</div>
           </div>
           <div class="pct-row" id="pctRow">
             <button type="button" data-pct="25">25%</button>
@@ -385,7 +385,7 @@
           <div class="total-line"><span>Total</span><b id="offerTotal">0 USDT</b></div>
           <div class="fee-line"><span>Fee</span><b id="feeLine">0 RPO (maker — no fee)</b></div>
           <button class="btn" id="createOfferBtn" style="width:100%;">Post Sell Offer</button>
-          <p class="form-note">Demo only. Posting an offer moves no crypto — on-chain escrow is coming soon. Minimum order: 1,000 RPO. The taker pays a 0.3% fee in RPO on completion; makers pay no fee.</p>
+          <p class="form-note">Demo only. Posting an offer moves no crypto — on-chain escrow is coming soon. Minimum order: 1,000 RPO. Maximum order: 150,000 RPO. The taker pays a 0.3% fee in RPO on completion; makers pay no fee.</p>
         </div>
       </div>
     </div>
@@ -900,11 +900,11 @@
     if (orderMode === 'market') btn.textContent = formSide === 'buy' ? 'Buy RPO (Market)' : 'Sell RPO (Market)';
     else btn.textContent = formSide === 'buy' ? 'Post Buy Offer' : 'Post Sell Offer';
   }
-  // Amount text: red when below the 1,000 RPO minimum (kurang), else side color (buy = green, sell = red)
+  // Amount text: red when below the 1,000 RPO minimum or above the 150,000 RPO maximum, else side color (buy = green, sell = red)
   function syncAmountColor() {
     var a = parseFloat(document.getElementById('offerAmount').value) || 0;
     var el = document.getElementById('offerAmount');
-    if (a > 0 && a < 1000) el.className = 'sell-amt';
+    if ((a > 0 && a < 1000) || a > 150000) el.className = 'sell-amt';
     else el.className = formSide === 'buy' ? 'buy-amt' : 'sell-amt';
   }
   function updateTotal() {
@@ -1029,6 +1029,7 @@
     if (!p || p <= 0) { showToast('Enter a price above 0 USDT per RPO.'); return; }
     if (!a || a <= 0) { showToast('Enter an amount above 0 RPO.'); return; }
     if (a < 1000) { showToast('Minimum order is 1,000 RPO.'); return; }
+    if (a > 150000) { showToast('Maximum order is 150,000 RPO.'); return; }
     // AUDIT 1 Des (round 4): an offer MUST be backed by escrow. Before this
     // fix anyone could post a sell of 1,000,000 RPO with a 0 balance. A sell
     // deducts the RPO now (escrowRpo); a buy deducts price x amount USDT now
