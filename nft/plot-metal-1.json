@@ -1,0 +1,31 @@
+{
+  "name": "REPO Metal Plot #1",
+  "description": "A farm metal plot in REPO City. Holds pickaxes. Minted on the RPO L1 chain (Cosmos).",
+  "image": "https://javi77777.github.io/rpo-mining/nft/img/plot-metal.svg",
+  "attributes": [
+    {
+      "trait_type": "Class",
+      "value": "plot-metal"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Plot"
+    },
+    {
+      "trait_type": "Variant",
+      "value": "metal"
+    },
+    {
+      "trait_type": "Price (RPO)",
+      "value": 1000
+    },
+    {
+      "trait_type": "Fee (RPO)",
+      "value": 30
+    },
+    {
+      "trait_type": "Origin",
+      "value": "purchase"
+    }
+  ]
+}

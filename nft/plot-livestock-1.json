@@ -1,0 +1,35 @@
+{
+  "name": "REPO Livestock Plot #1",
+  "description": "A farm livestock plot in REPO City. Raises animals. Minted on the RPO L1 chain (Cosmos).",
+  "image": "https://javi77777.github.io/rpo-mining/nft/img/plot-livestock.svg",
+  "attributes": [
+    {
+      "trait_type": "Class",
+      "value": "plot-livestock"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Plot"
+    },
+    {
+      "trait_type": "Variant",
+      "value": "livestock"
+    },
+    {
+      "trait_type": "Price (RPO)",
+      "value": 1000
+    },
+    {
+      "trait_type": "Fee (RPO)",
+      "value": 30
+    },
+    {
+      "trait_type": "Origin",
+      "value": "retroactive"
+    },
+    {
+      "trait_type": "Ref",
+      "value": "armada-test-001"
+    }
+  ]
+}

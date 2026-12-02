@@ -1,0 +1,31 @@
+{
+  "name": "REPO Small Land #1",
+  "description": "Small city land in REPO City. Minted on the RPO L1 chain (Cosmos).",
+  "image": "https://javi77777.github.io/rpo-mining/nft/img/land-small.svg",
+  "attributes": [
+    {
+      "trait_type": "Class",
+      "value": "land-small"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Land"
+    },
+    {
+      "trait_type": "Variant",
+      "value": "small"
+    },
+    {
+      "trait_type": "Price (RPO)",
+      "value": 20250
+    },
+    {
+      "trait_type": "Fee (RPO)",
+      "value": 607.5
+    },
+    {
+      "trait_type": "Origin",
+      "value": "purchase"
+    }
+  ]
+}

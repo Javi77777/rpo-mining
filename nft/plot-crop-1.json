@@ -1,0 +1,31 @@
+{
+  "name": "REPO Crop Plot #1",
+  "description": "A farm crop plot in REPO City. Owns 5 garden beds. Minted on the RPO L1 chain (Cosmos).",
+  "image": "https://javi77777.github.io/rpo-mining/nft/img/plot-crop.svg",
+  "attributes": [
+    {
+      "trait_type": "Class",
+      "value": "plot-crop"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Plot"
+    },
+    {
+      "trait_type": "Variant",
+      "value": "crop"
+    },
+    {
+      "trait_type": "Price (RPO)",
+      "value": 1000
+    },
+    {
+      "trait_type": "Fee (RPO)",
+      "value": 30
+    },
+    {
+      "trait_type": "Origin",
+      "value": "purchase"
+    }
+  ]
+}
