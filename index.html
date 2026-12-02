@@ -478,8 +478,9 @@
       <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
+        <button class="btn btn-ghost" id="depositBtn">Deposit BNB / USDT / RPO</button>
         <button class="btn btn-ghost" id="connectBankBtn">Connect Game Bank</button>
-        <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet.</span>
+        <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet. Deposit: send BNB, USDT or RPO to the deposit contract and it is credited to your Game Bank in RPO (min 100 RPO credited) — spend it on plots, land, livestock and seeds.</span>
       </div>
       <div id="pendingPayouts"></div>
     </div>
@@ -1972,6 +1973,74 @@
       // the payout stays queued with its claim — retry from the pending list.
       if (j.payout && j.payout.vaultClaim) claimVaultPayout(j.payout.vaultClaim, j.payout.id);
     } catch (e) { showToast('Withdraw failed: ' + (e.message || e)); }
+  });
+
+  // Deposit (REAL — user 2 Des): send BNB / USDT / RPO to the deposit
+  // contract on BSC, then submit the tx hash. The Worker verifies the Deposit
+  // event on-chain and credits the Game Bank in RPO (RPO 1:1, USDT at
+  // $0.0007, BNB at oracle price / $0.0007). One tx credits exactly once.
+  var DEPOSIT_SELECTOR_BNB = '0x42220f34';
+  var DEPOSIT_SELECTOR_TOKEN = '0x338b5dea';
+  var APPROVE_SELECTOR = '0x095ea7b3';
+  async function waitForReceipt(txHash) {
+    for (var i = 0; i < 20; i++) {
+      await new Promise(function (r) { setTimeout(r, 3000); });
+      try {
+        var rc = await window.ethereum.request({ method: 'eth_getTransactionReceipt', params: [txHash] });
+        if (rc && rc.blockNumber) return rc;
+      } catch (e) { /* keep polling */ }
+    }
+    return null;
+  }
+  document.getElementById('depositBtn').addEventListener('click', async function () {
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    var infoRes;
+    try {
+      infoRes = await fetch(GAME_BANK_URL + '/api/deposit/info');
+    } catch (e) { showToast('Deposit service unreachable — try again in a moment.'); return; }
+    var info = await infoRes.json();
+    if (!info.ok) { showToast('Deposits are not configured yet.'); return; }
+    var chainId = info.chainId || 97;
+    if (!(await ensureVaultChain(chainId))) return; // same chain-switch helper as the vault claim
+    var tokenChoice = prompt('Deposit to your Game Bank (min 100 RPO credited).\nRates: RPO 1:1 · 1 USDT = 1,428 RPO · BNB at market price / $0.0007.\nWhich token? Type BNB, USDT or RPO:', 'RPO');
+    if (tokenChoice === null) return;
+    tokenChoice = String(tokenChoice).trim().toUpperCase();
+    if (tokenChoice !== 'BNB' && tokenChoice !== 'USDT' && tokenChoice !== 'RPO') { showToast('Choose BNB, USDT or RPO.'); return; }
+    var raw = prompt('Amount of ' + tokenChoice + ' to deposit:', tokenChoice === 'RPO' ? '1000' : tokenChoice === 'USDT' ? '1' : '0.01');
+    if (raw === null) return;
+    var amount = Number(raw);
+    if (!amount || amount <= 0) { showToast('Enter an amount greater than 0.'); return; }
+    var amountWei = BigInt(Math.round(amount * 1e18));
+    // Rough credit estimate (BNB uses the live oracle server-side, so this is a guide only).
+    var est = tokenChoice === 'RPO' ? amount : tokenChoice === 'USDT' ? amount / 0.0007 : null;
+    if (est !== null && est < 100) { showToast('That deposits only ~' + fmt(est, 2) + ' RPO — minimum credit is 100 RPO.'); return; }
+    if (!confirm('Deposit ' + fmt(amount, 4) + ' ' + tokenChoice + ' to the deposit contract?' + (est !== null ? ' You will be credited ~' + fmt(est, 2) + ' RPO.' : ' BNB is converted at the market price — the Worker tells you the exact credit after.') + ' You pay the gas.')) return;
+    try {
+      var txHash;
+      if (tokenChoice === 'BNB') {
+        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: info.deposit, value: '0x' + amountWei.toString(16), data: DEPOSIT_SELECTOR_BNB }] });
+      } else {
+        var tokenAddr = tokenChoice === 'USDT' ? info.tokens.usdt : info.tokens.rpo;
+        var approveData = APPROVE_SELECTOR + hexPad32(info.deposit) + hexPad32(amountWei.toString(16));
+        var approveTx = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: tokenAddr, data: approveData }] });
+        showToast('✅ Approval sent (' + approveTx.slice(0, 18) + '…) — waiting for confirmation, then the deposit…');
+        var approveRc = await waitForReceipt(approveTx);
+        if (!approveRc || (approveRc.status !== '0x1' && approveRc.status !== '1')) { showToast('Approval failed on-chain — deposit cancelled.'); return; }
+        var depositData = DEPOSIT_SELECTOR_TOKEN + hexPad32(tokenAddr) + hexPad32(amountWei.toString(16));
+        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: info.deposit, data: depositData }] });
+      }
+      showToast('💰 Deposit sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
+      var rc = await waitForReceipt(txHash);
+      if (!rc) { showToast('Deposit sent (' + txHash.slice(0, 18) + '…) but still confirming — submit the tx hash again in a moment if it is not credited.'); return; }
+      if (rc.status !== '0x1' && rc.status !== '1') { showToast('Deposit failed on-chain (tx ' + txHash.slice(0, 18) + '…). Nothing was credited.'); return; }
+      var message = 'RPO Game Bank deposit: ' + txHash;
+      var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
+      var res = await fetch(GAME_BANK_URL + '/api/deposit/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, txHash: txHash, message: message, signature: signature }) });
+      var j = await res.json();
+      if (!res.ok) { showToast('Deposit on-chain OK (' + txHash.slice(0, 18) + '…), but the server could not credit it: ' + (j.error || res.status) + ' — try submitting the tx hash again.'); return; }
+      showToast('✅ ' + (j.message || 'Deposit credited.'));
+      syncGameBalance();
+    } catch (e) { showToast('Deposit failed: ' + (e.message || e)); }
   });
 
   // ---- Hero stats: armada (777 wallets, 207,512 RPO/day) ----
