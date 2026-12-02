@@ -1855,11 +1855,12 @@ async function loadAccount(kv, wallet) {
 }
 async function saveAccount(kv, acct) {
   const ctx = revCtx.get(acct.wallet);
-  if (ctx) {
-    acct.rev = ctx.expected + 1;
-    ctx.saved = acct.rev;
-  }
+  if (ctx) acct.rev = ctx.expected + 1;
   await kv.put('acct:' + acct.wallet, JSON.stringify(acct));
+  // Report the revision as saved ONLY after the KV write lands. If the put
+  // throws, the DO must not advance its rev past the persisted copy, or the
+  // next loadAccount would fail closed on a stale revision (audit 22:22).
+  if (ctx) ctx.saved = acct.rev;
 }
 async function getSessionWallet(kv, token) {
   if (!token || typeof token !== 'string') return null;
@@ -2061,19 +2062,36 @@ export default {
             await kv.delete(evtKey); // failed validation burns nothing — the client may retry with a fresh eventId
             return J({ error: e.message || 'event rejected' }, 400);
           }
-          // NFT mint request (Item 3): persist the queue entry BEFORE the
-          // account save, so a KV failure charges nothing — the deduction
-          // is only saved together with the queued request. A failure here
-          // deletes the event key so the client can retry with a fresh id.
-          if (out.extra && out.extra.nftMintRequest) {
+          // NFT mint request (Item 3, audit 22:22): persist the payment
+          // FIRST, then queue the request — a failed save can never leave
+          // a queued-but-unpaid request (a free mint for the operator).
+          // If the queue write then fails, refund the payment + drop the
+          // request from the account (and clear any referral keys already
+          // credited) so the client can retry with a fresh event id.
+          const nftReq = (out.extra && out.extra.nftMintRequest) || null;
+          if (nftReq) {
             try {
-              await kv.put('nftmint:' + out.extra.nftMintRequest.id, JSON.stringify(out.extra.nftMintRequest));
+              await saveAccount(kv, acct);
             } catch {
+              await kv.delete(evtKey);
+              return J({ error: 'Wallet is busy — try again in a few seconds (nothing was charged).' }, 503);
+            }
+            try {
+              await kv.put('nftmint:' + nftReq.id, JSON.stringify(nftReq));
+            } catch {
+              acct.balance += M(nftReq.price);
+              if (Array.isArray(acct.nftMintRequests)) acct.nftMintRequests = acct.nftMintRequests.filter((x) => x.id !== nftReq.id);
+              let refunded = false;
+              try { await saveAccount(kv, acct); refunded = true; } catch { /* double KV failure — the request stays in the account (visible in /api/state) for manual recovery */ }
+              // The referral credit was already persisted by the refund save;
+              // clear its keys only then, or it would be credited twice.
+              if (refunded && refQ.keys.length) { try { await clearRefKeys(kv, refQ.keys); } catch { /* keys retry next call */ } }
               await kv.delete(evtKey);
               return J({ error: 'Mint queue unavailable — try again in a few seconds (nothing was charged).' }, 503);
             }
+          } else {
+            await saveAccount(kv, acct);
           }
-          await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           // Jalur B referral: Free-rig accrual pays the referrer on top (5% first
           // 25 referees, 1% after — pct fixed at registration). One KV key per
@@ -2203,10 +2221,15 @@ export default {
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
     }
     // ---- admin: NFT mint queue (Item 3) ----
-    // GET /api/admin/nft-queue — list every queued/minted mint request
+    // GET /api/admin/nft-queue — list every queued/minted/failed mint request
     // (KV prefix nftmint:). POST /api/admin/nft-queue/done — mark one
-    // minted after the operator's RetroactiveMintBatch tx lands on L1.
-    // The operator script (worker/process-nft-queue.mjs) drives both.
+    // minted after the operator's RetroactiveMintBatch tx lands on L1 (the
+    // tokenId must be confirmed via TokensByOwner — a null tokenId means the
+    // mint was NOT verified, audit 22:22 finding 1). POST
+    // /api/admin/nft-queue/fail — mark one failed when the on-chain mint
+    // could not be verified, so the paid request is kept for re-mint/refund
+    // instead of vanishing as minted. The operator script
+    // (worker/process-nft-queue.mjs) drives all three.
     if (path === '/api/admin/nft-queue' && method === 'GET') {
       if (!isAdmin(request, env, body)) return J({ error: 'unauthorized' }, 401);
       const list = await kv.list({ prefix: 'nftmint:' });
@@ -2216,20 +2239,42 @@ export default {
         if (v) items.push(v);
       }
       items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      return J({ ok: true, queued: items.filter((x) => x.status === 'queued').length, items });
+      return J({ ok: true, queued: items.filter((x) => x.status === 'queued').length, failed: items.filter((x) => x.status === 'failed').length, items });
     }
     if (path === '/api/admin/nft-queue/done' && method === 'POST') {
       if (!isAdmin(request, env, body)) return J({ error: 'unauthorized' }, 401);
       const { id, tokenId, txHash } = body;
       if (!id || typeof id !== 'string') return J({ error: 'bad id' }, 400);
+      // A mint is only confirmed by a real token id from TokensByOwner —
+      // a null/empty tokenId means the on-chain mint was NOT verified, so
+      // the request must stay out of the minted state (audit 22:22).
+      if (!tokenId || typeof tokenId !== 'string' || !tokenId.trim()) return J({ error: 'tokenId is required — the mint was not verified on-chain' }, 400);
       const key = 'nftmint:' + id;
       const req = await kv.get(key, 'json').catch(() => null);
       if (!req) return J({ error: 'request not found' }, 404);
       if (req.status === 'minted') return J({ ok: true, already: true, request: req });
       req.status = 'minted';
-      req.tokenId = tokenId || null;
+      req.tokenId = tokenId.trim();
       req.txHash = txHash || null;
       req.mintedAt = Date.now();
+      // A request that failed verification once can still be completed
+      // after the operator re-verifies it — clear the failure record.
+      delete req.failedReason;
+      delete req.failedAt;
+      await kv.put(key, JSON.stringify(req));
+      return J({ ok: true, request: req });
+    }
+    if (path === '/api/admin/nft-queue/fail' && method === 'POST') {
+      if (!isAdmin(request, env, body)) return J({ error: 'unauthorized' }, 401);
+      const { id, reason } = body;
+      if (!id || typeof id !== 'string') return J({ error: 'bad id' }, 400);
+      const key = 'nftmint:' + id;
+      const req = await kv.get(key, 'json').catch(() => null);
+      if (!req) return J({ error: 'request not found' }, 404);
+      if (req.status === 'minted') return J({ ok: true, already: true, request: req });
+      req.status = 'failed';
+      req.failedReason = (typeof reason === 'string' && reason.trim()) ? reason.trim().slice(0, 300) : null;
+      req.failedAt = Date.now();
       await kv.put(key, JSON.stringify(req));
       return J({ ok: true, request: req });
     }

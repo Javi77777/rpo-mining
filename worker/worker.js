@@ -25214,11 +25214,9 @@ async function loadAccount(kv, wallet) {
 }
 async function saveAccount(kv, acct) {
   const ctx = revCtx.get(acct.wallet);
-  if (ctx) {
-    acct.rev = ctx.expected + 1;
-    ctx.saved = acct.rev;
-  }
+  if (ctx) acct.rev = ctx.expected + 1;
   await kv.put("acct:" + acct.wallet, JSON.stringify(acct));
+  if (ctx) ctx.saved = acct.rev;
 }
 async function getSessionWallet(kv, token) {
   if (!token || typeof token !== "string") return null;
@@ -25396,15 +25394,37 @@ var rpo_game_bank_default = {
             await kv.delete(evtKey);
             return J({ error: e.message || "event rejected" }, 400);
           }
-          if (out.extra && out.extra.nftMintRequest) {
+          const nftReq = out.extra && out.extra.nftMintRequest || null;
+          if (nftReq) {
             try {
-              await kv.put("nftmint:" + out.extra.nftMintRequest.id, JSON.stringify(out.extra.nftMintRequest));
+              await saveAccount(kv, acct);
             } catch {
+              await kv.delete(evtKey);
+              return J({ error: "Wallet is busy \u2014 try again in a few seconds (nothing was charged)." }, 503);
+            }
+            try {
+              await kv.put("nftmint:" + nftReq.id, JSON.stringify(nftReq));
+            } catch {
+              acct.balance += M(nftReq.price);
+              if (Array.isArray(acct.nftMintRequests)) acct.nftMintRequests = acct.nftMintRequests.filter((x) => x.id !== nftReq.id);
+              let refunded = false;
+              try {
+                await saveAccount(kv, acct);
+                refunded = true;
+              } catch {
+              }
+              if (refunded && refQ.keys.length) {
+                try {
+                  await clearRefKeys(kv, refQ.keys);
+                } catch {
+                }
+              }
               await kv.delete(evtKey);
               return J({ error: "Mint queue unavailable \u2014 try again in a few seconds (nothing was charged)." }, 503);
             }
+          } else {
+            await saveAccount(kv, acct);
           }
-          await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           if (out.extra && out.extra.freeAccrualMilli > 0 && acct.referredBy) {
             const link = await kv.get("reflink:" + wallet, "json").catch(() => null);
@@ -25537,20 +25557,37 @@ var rpo_game_bank_default = {
         if (v) items.push(v);
       }
       items.sort((a, b2) => (a.createdAt || 0) - (b2.createdAt || 0));
-      return J({ ok: true, queued: items.filter((x) => x.status === "queued").length, items });
+      return J({ ok: true, queued: items.filter((x) => x.status === "queued").length, failed: items.filter((x) => x.status === "failed").length, items });
     }
     if (path === "/api/admin/nft-queue/done" && method === "POST") {
       if (!isAdmin(request, env, body)) return J({ error: "unauthorized" }, 401);
       const { id: id2, tokenId, txHash } = body;
       if (!id2 || typeof id2 !== "string") return J({ error: "bad id" }, 400);
+      if (!tokenId || typeof tokenId !== "string" || !tokenId.trim()) return J({ error: "tokenId is required \u2014 the mint was not verified on-chain" }, 400);
       const key = "nftmint:" + id2;
       const req = await kv.get(key, "json").catch(() => null);
       if (!req) return J({ error: "request not found" }, 404);
       if (req.status === "minted") return J({ ok: true, already: true, request: req });
       req.status = "minted";
-      req.tokenId = tokenId || null;
+      req.tokenId = tokenId.trim();
       req.txHash = txHash || null;
       req.mintedAt = Date.now();
+      delete req.failedReason;
+      delete req.failedAt;
+      await kv.put(key, JSON.stringify(req));
+      return J({ ok: true, request: req });
+    }
+    if (path === "/api/admin/nft-queue/fail" && method === "POST") {
+      if (!isAdmin(request, env, body)) return J({ error: "unauthorized" }, 401);
+      const { id: id2, reason } = body;
+      if (!id2 || typeof id2 !== "string") return J({ error: "bad id" }, 400);
+      const key = "nftmint:" + id2;
+      const req = await kv.get(key, "json").catch(() => null);
+      if (!req) return J({ error: "request not found" }, 404);
+      if (req.status === "minted") return J({ ok: true, already: true, request: req });
+      req.status = "failed";
+      req.failedReason = typeof reason === "string" && reason.trim() ? reason.trim().slice(0, 300) : null;
+      req.failedAt = Date.now();
       await kv.put(key, JSON.stringify(req));
       return J({ ok: true, request: req });
     }

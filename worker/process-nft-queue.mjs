@@ -80,7 +80,10 @@ for (let i = 0; i < 30; i++) {
 }
 console.log('tx query code:', code);
 if (code !== 0) console.log('tx query inconclusive — verifying via TokensByOwner instead.');
-// Confirm each mint on-chain (TokensByOwner, match by ref) and mark done.
+// Confirm each mint on-chain (TokensByOwner, match by ref). Only a
+// confirmed tokenId marks the request done (audit 22:22, finding 1) — an
+// unverified mint is marked FAILED in the queue instead, so the paid
+// request is never lost and the operator can re-mint or refund it.
 let done = 0, failed = 0;
 for (const q of batch) {
   let tokenId = null;
@@ -89,13 +92,25 @@ for (const q of batch) {
     const tok = (owned.tokens || []).find((t) => t.ref === q.ref);
     if (tok) tokenId = tok.class_id + '-' + tok.token_id;
   } catch (e) { console.error('  verify failed for', q.id, e.message.slice(0, 120)); }
+  if (!tokenId) {
+    // Verification failed (the tx may have failed, or the query missed it) —
+    // do NOT mark done. Record the failure so the operator can retry.
+    const res = await (await fetch(WORKER + '/api/admin/nft-queue/fail', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-key': secret },
+      body: JSON.stringify({ id: q.id, reason: `token not confirmed in TokensByOwner after tx ${txHash}` }),
+    })).json();
+    failed++;
+    console.error(`  ✗ ${q.id}: token not confirmed on-chain — marked failed in queue (admin reply: ${JSON.stringify(res).slice(0, 120)})`);
+    continue;
+  }
   const res = await (await fetch(WORKER + '/api/admin/nft-queue/done', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-admin-key': secret },
     body: JSON.stringify({ id: q.id, tokenId, txHash }),
   })).json();
-  if (res.ok && tokenId) { done++; console.log(`  ✓ ${q.id}: ${tokenId} minted (tx ${txHash.slice(0, 12)}…)`); }
-  else { failed++; console.error(`  ✗ ${q.id}: minted on-chain but token not confirmed (tokenId=${tokenId}) — admin reply: ${JSON.stringify(res).slice(0, 120)}`); }
+  if (res.ok) { done++; console.log(`  ✓ ${q.id}: ${tokenId} minted (tx ${txHash.slice(0, 12)}…)`); }
+  else { failed++; console.error(`  ✗ ${q.id}: ${tokenId} confirmed on-chain but /done rejected — admin reply: ${JSON.stringify(res).slice(0, 120)}`); }
 }
 console.log(`RESULT: ${done} minted + marked done, ${failed} need attention, out of ${batch.length} queued.`);
 process.exit(failed ? 1 : 0);
