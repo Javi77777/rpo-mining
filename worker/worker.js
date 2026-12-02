@@ -23577,6 +23577,26 @@ var MEALS = { meal: { price: 5, hunger: 40, name: "Meal" }, feast: { price: 10, 
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
+var RIG_RATES = { free: 6.7, h1: 11.7, h5: 60, junior: 50, mini: 88.6, lite: 168.6, pro: 278.6, max: 342.9 };
+var RIG_REP = { free: 0, h1: 3, h5: 7, junior: 25, mini: 50, lite: 90, pro: 135, max: 170 };
+var RIG_CONTRACT_MS = 10 * DAY;
+var FREE_SESSION_MS = 12 * HOUR;
+var RIG_RENT_USDT = { junior: 0.25, mini: 0.42, lite: 0.78, pro: 1.25, max: 1.5 };
+var RENT_RECEIVER_TESTNET = "0x46D874325F2009F4C10199f466e257324b6a2a09";
+var RENT_TRANSFER_SIG = "Transfer(address,address,uint256)";
+var EARN_QUESTS = ["bnbchain", "binance", "arbitrum", "telegram"];
+var QUIZ_BANK = [
+  { q: "What is RPO?", opts: ["The token your rigs mine", "A stablecoin", "A wallet app", "A blockchain"], a: 0 },
+  { q: "How long does a rig rental last?", opts: ["7 days", "15 days", "10 days", "1 day"], a: 2 },
+  { q: "Which rig costs $0?", opts: ["Junior", "Mini", "Free Miner", "Max"], a: 2 },
+  { q: "How much is the Junior rig for 10 days?", opts: ["$0.25", "$1", "$3", "$5"], a: 0 },
+  { q: "How do you get the H5 rig for free?", opts: ["Hold 5x the Junior amounts of any holder token in one wallet", "Invite 10 friends", "Check in 10 days in a row", "Buy the Max rig"], a: 0 },
+  { q: "What is the total supply of RPO?", opts: ["100,000,000", "500,000,000", "1,000,000,000", "77,777,777"], a: 2 },
+  { q: "What share of RPO goes to mining?", opts: ["10%", "30%", "50%", "70%"], a: 3 },
+  { q: "What do you pay rent with?", opts: ["BNB", "USDC", "USDT on BNB Chain", "RPO"], a: 2 },
+  { q: "How much commission does a referrer earn?", opts: ["5%", "10%", "15%", "20%"], a: 1 },
+  { q: "How often do you tap the Free Miner?", opts: ["Once an hour", "Once every 12 hours", "Once a day", "Once a week"], a: 1 }
+];
 var ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
   "https://javi77777.github.io",
   "https://rpo-game-bank.aura-spirits-game.workers.dev"
@@ -23741,7 +23761,24 @@ function gameDate(ts = Date.now()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ts));
 }
 function freshDay(date) {
-  return { date, fishing: 0, mining: 0, farming: 0, cooking: 0, cookingSlots: [], petcare: 0, fishPasses: 0, trading: 0, delivery: 0, fishCasts: 0 };
+  return {
+    date,
+    fishing: 0,
+    mining: 0,
+    farming: 0,
+    cooking: 0,
+    cookingSlots: [],
+    petcare: 0,
+    fishPasses: 0,
+    trading: 0,
+    delivery: 0,
+    fishCasts: 0,
+    // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
+    earnCheckin: false,
+    quizAnswered: [],
+    quizCorrect: 0,
+    quests: {}
+  };
 }
 function freshFarm() {
   const animals = {};
@@ -23790,8 +23827,15 @@ function freshAccount(wallet) {
     farm: freshFarm(),
     streak: 0,
     lastLogin: null,
-    bank: { deposited: 0, depositedAt: 0 }
+    bank: { deposited: 0, depositedAt: 0 },
     // Bank deposit (user 1 Des 23:01) — milli-RPO + server timestamp; 0 = no active deposit
+    // Jalur B (mining + earn, user 2 Des): rig rentals + referral link + earn streak.
+    // rigs: { [tier]: { start, end, lastClaim, until?, isFree, totalClaimedMilli } }
+    rigs: {},
+    referredBy: null,
+    referredByCode: null,
+    earnStreak: 0,
+    earnLastCheckin: null
   };
 }
 function ensureFarmShape(acct) {
@@ -24192,6 +24236,84 @@ function tickState(acct, now) {
   }
   farmTick(acct, now);
 }
+function rigPendingMilli(rig, tier, now) {
+  if (!rig || RIG_RATES[tier] === void 0) return { milli: 0, to: now };
+  const from = Math.max(rig.lastClaim || rig.start || now, rig.start || now);
+  let to = Math.min(now, rig.end || now);
+  if (tier === "free") to = Math.min(to, rig.until || 0);
+  if (to <= from) return { milli: 0, to: from };
+  const milli = Math.floor(RIG_RATES[tier] * 1e3 * (to - from) / DAY);
+  return { milli, to };
+}
+function accrueRig(acct, tier, now) {
+  const rig = (acct.rigs || {})[tier];
+  if (!rig) return 0;
+  const { milli, to } = rigPendingMilli(rig, tier, now);
+  if (milli > 0) {
+    acct.balance += milli;
+    rig.totalClaimedMilli = (rig.totalClaimedMilli || 0) + milli;
+  }
+  rig.lastClaim = to;
+  return milli;
+}
+async function readRefQueue(kv, wallet) {
+  const prefix = "refq:" + String(wallet).toLowerCase() + ":";
+  let list = null;
+  try {
+    list = await kv.list({ prefix });
+  } catch {
+    return { total: 0, keys: [] };
+  }
+  const keys = (list && list.keys || []).map((k) => k.name).filter((n2) => n2.startsWith(prefix));
+  let total = 0;
+  for (const k of keys) {
+    const e = await kv.get(k, "json").catch(() => null);
+    if (e && Number.isFinite(e.milli) && e.milli > 0) total += Math.floor(e.milli);
+  }
+  return { total, keys };
+}
+async function clearRefKeys(kv, keys) {
+  for (const k of keys) {
+    try {
+      await kv.delete(k);
+    } catch {
+    }
+  }
+}
+function rentConfig(env) {
+  const receiver = (env.RPO_RENT_RECEIVER || RENT_RECEIVER_TESTNET).trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(receiver)) return null;
+  const usdt = (env.RPO_DEPOSIT_USDT || DEPOSIT_USDT_TESTNET).trim();
+  const chainId = Number(env.RPO_VAULT_CHAIN_ID || 97);
+  return { receiver, usdt, chainId };
+}
+function rentBscProvider(env) {
+  const cfg = rentConfig(env);
+  if (!cfg) return null;
+  const rpc = (env.RPO_BSC_RPC_URL || "https://bsc-testnet-dataseed.bnbchain.org").trim();
+  return { provider: new ethers_exports.JsonRpcProvider(rpc, cfg.chainId), ...cfg };
+}
+async function verifyRentReceipt(env, wallet, txHash, tier) {
+  const bp = rentBscProvider(env);
+  if (!bp) return false;
+  const rentUsd = RIG_RENT_USDT[tier];
+  if (rentUsd === void 0) return false;
+  const wantWei = BigInt(Math.round(rentUsd * 100)) * 10n ** 16n;
+  let receipt;
+  try {
+    receipt = await bp.provider.getTransactionReceipt(txHash);
+  } catch {
+    return false;
+  }
+  if (!receipt || receipt.status !== 1) return false;
+  if ((receipt.to || "").toLowerCase() !== bp.usdt.toLowerCase()) return false;
+  const sig = ethers_exports.id(RENT_TRANSFER_SIG);
+  const wantFrom = ethers_exports.zeroPadValue(wallet.toLowerCase(), 32).toLowerCase();
+  const wantTo = ethers_exports.zeroPadValue(bp.receiver.toLowerCase(), 32).toLowerCase();
+  return (receipt.logs || []).some(
+    (log) => (log.address || "").toLowerCase() === bp.usdt.toLowerCase() && (log.topics || [])[0] === sig && (log.topics[1] || "").toLowerCase() === wantFrom && (log.topics[2] || "").toLowerCase() === wantTo && BigInt(log.data || "0x0") === wantWei
+  );
+}
 function snapshot(acct) {
   return {
     wallet: acct.wallet,
@@ -24223,8 +24345,32 @@ function snapshot(acct) {
     streak: acct.streak,
     lastLogin: acct.lastLogin,
     migrated: acct.migrated || null,
-    bank: acct.bank || { deposited: 0, depositedAt: 0 }
+    bank: acct.bank || { deposited: 0, depositedAt: 0 },
+    // Jalur B: server rigs + read-only pending mining (same math as collectMining,
+    // no state change) so the dashboard can render rig status + a Collect button.
+    rigs: acct.rigs || {},
+    miningPendingRpo: (() => {
+      let total = 0;
+      for (const tier in acct.rigs || {}) total += rigPendingMilli(acct.rigs[tier], tier, Date.now()).milli;
+      return R(total);
+    })(),
+    earnStreak: acct.earnStreak || 0
   };
+}
+function questStatusKey(questId, xName, link) {
+  const name = String(xName || "").trim();
+  const url = String(link || "").trim();
+  if (questId === "telegram") {
+    need(/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(name), "Enter a valid Telegram username, e.g. @yourname (5\u201332 letters, numbers or _).");
+    const tm = url.match(/^https?:\/\/t\.me\/([A-Za-z0-9_][A-Za-z0-9_\-\/]*)$/i);
+    need(tm, "Enter the link of your Telegram share (t.me/...).");
+    return "tg:" + tm[1].toLowerCase().replace(/\/+$/, "");
+  }
+  need(/^@[A-Za-z0-9_]{1,15}$/.test(name), "Enter a valid X handle, e.g. @yourname (1\u201315 letters, numbers or _).");
+  const qm = url.match(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/(\d{6,})(?:[/?#].*)?$/i);
+  need(qm, "Enter the link of your own quote post (x.com/yourname/status/...).");
+  need(("@" + qm[1]).toLowerCase() === name.toLowerCase(), "The post link must be from the same X handle you entered (" + name + ").");
+  return qm[1].toLowerCase() + "/" + qm[2];
 }
 var EVENTS = {
   // ---- land / city ----
@@ -24703,6 +24849,81 @@ Object.assign(EVENTS, {
     m.claimed[p.id] = true;
     return { message: "\u{1F3AF} Mission complete! +" + rw[0] + " RPO, +" + rw[1] + " REP." };
   },
+  // ---- Jalur B: web earn (check-in / quiz / quests) — caps enforced server-side ----
+  earnCheckin(acct, p, now) {
+    need(!acct.day.earnCheckin, "\u2705 Already checked in today. Come back tomorrow!");
+    const yday = gameDate(now - DAY);
+    acct.earnStreak = acct.earnLastCheckin === yday ? (acct.earnStreak || 0) + 1 : 1;
+    acct.earnLastCheckin = gameDate(now);
+    const reward = acct.earnStreak % 7 === 0 ? 2 : 1;
+    acct.balance += M(reward);
+    acct.rep += reward;
+    acct.day.earnCheckin = true;
+    return { message: reward === 2 ? "\u{1F389} Day 7 streak bonus! +2 RPO +2 REP claimed." : "\u2705 Checked in! +" + reward + " RPO +" + reward + " REP. Streak: " + acct.earnStreak + " day" + (acct.earnStreak > 1 ? "s" : "") + "." };
+  },
+  earnQuiz(acct, p, now) {
+    const answers = p.answers;
+    need(Array.isArray(answers) && answers.length >= 1 && answers.length <= 5, "Submit 1\u20135 answers.");
+    const day = acct.day;
+    if (!Array.isArray(day.quizAnswered)) day.quizAnswered = [];
+    need(day.quizAnswered.length + answers.length <= 5, "\u{1F4DD} Quiz limit reached for today (5 questions). Come back tomorrow!");
+    let correct = 0;
+    for (const a of answers) {
+      need(Number.isInteger(a.q) && a.q >= 0 && a.q < QUIZ_BANK.length, "Unknown question.");
+      need(Number.isInteger(a.a) && a.a >= 0 && a.a < 4, "Bad answer.");
+      need(!day.quizAnswered.includes(a.q), "Question already answered today.");
+      day.quizAnswered.push(a.q);
+      if (a.a === QUIZ_BANK[a.q].a) correct++;
+    }
+    day.quizCorrect = (day.quizCorrect || 0) + correct;
+    if (correct > 0) {
+      acct.balance += M(correct);
+      acct.rep += correct;
+    }
+    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + correct + " RPO +" + correct + " REP." : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
+  },
+  earnQuest(acct, p, now) {
+    const questId = p.questId;
+    need(EARN_QUESTS.includes(questId), "Unknown quest.");
+    const day = acct.day;
+    if (!day.quests) day.quests = {};
+    need(!day.quests[questId], "\u2705 Quest already done today. Come back tomorrow!");
+    const statusKey = questStatusKey(questId, p.xName, p.link);
+    for (const k in day.quests) {
+      need(day.quests[k].statusKey !== statusKey, "That post was already used for another quest \u2014 each quest needs its own post.");
+    }
+    day.quests[questId] = { xName: String(p.xName).trim(), link: String(p.link).trim(), statusKey, at: now };
+    acct.balance += M(5);
+    acct.rep += 1;
+    return { message: "\u{1F4E3} Quest submitted! +5 RPO +1 REP." };
+  },
+  // ---- Jalur B: mining rigs — server-side accrual, collectable into the Game Bank ----
+  startFreeRig(acct, p, now) {
+    if (!acct.rigs) acct.rigs = {};
+    const old = acct.rigs.free;
+    let banked = 0;
+    if (old) {
+      need((old.until || 0) <= now, "\u26CF\uFE0F Free Miner is already running \u2014 tap again when it stops.");
+      banked = accrueRig(acct, "free", now);
+    }
+    acct.rigs.free = { start: now, end: now + RIG_CONTRACT_MS, until: now + FREE_SESSION_MS, lastClaim: now, isFree: true, totalClaimedMilli: old && old.totalClaimedMilli || 0 };
+    return { message: "\u26CF\uFE0F Free Miner started \u2014 mining ~6.7 RPO/day for 12 hours. Tap again in 12 hours to keep it going." + (banked > 0 ? " Banked " + fmtRpo(banked) + " RPO from the last session." : ""), extra: { freeAccrualMilli: banked } };
+  },
+  collectMining(acct, p, now) {
+    if (!acct.rigs) acct.rigs = {};
+    const breakdown = {};
+    let total = 0, freeMilli = 0;
+    for (const tier in acct.rigs) {
+      const got = accrueRig(acct, tier, now);
+      if (got > 0) {
+        breakdown[tier] = R(got);
+        total += got;
+        if (tier === "free") freeMilli = got;
+      }
+    }
+    need(total > 0, "\u26CF\uFE0F Nothing to collect yet. Your rigs accrue in real time \u2014 check back later.");
+    return { message: "\u26CF\uFE0F Collected " + fmtRpo(total) + " RPO from your rigs!", extra: { mining: breakdown, freeAccrualMilli: freeMilli } };
+  },
   // ---- pets / school / food / heal / park / social ----
   buyPet(acct, p, now) {
     const price = PETS[p.k];
@@ -24987,8 +25208,11 @@ var rpo_game_bank_default = {
       try {
         return await withWalletLock(env, wallet, async () => {
           const acct = await loadAccount(kv, wallet);
+          const refQ = await readRefQueue(kv, wallet);
+          if (refQ.total > 0) acct.balance += refQ.total;
           tickState(acct, Date.now());
           await saveAccount(kv, acct);
+          if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           const payouts = await payoutsFor(kv, wallet);
           const stock = await loadStock(kv);
           return J({ ...snapshot(acct), payouts, stock });
@@ -25077,6 +25301,8 @@ var rpo_game_bank_default = {
           if (await kv.get(evtKey)) return J({ error: "event already processed (replay rejected)" }, 409);
           await kv.put(evtKey, "1", { expirationTtl: 604800 });
           const acct = await loadAccount(kv, wallet);
+          const refQ = await readRefQueue(kv, wallet);
+          if (refQ.total > 0) acct.balance += refQ.total;
           tickState(acct, Date.now());
           const stock = await loadStock(kv);
           const ctx = { stock };
@@ -25088,6 +25314,16 @@ var rpo_game_bank_default = {
             return J({ error: e.message || "event rejected" }, 400);
           }
           await saveAccount(kv, acct);
+          if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
+          if (out.extra && out.extra.freeAccrualMilli > 0 && acct.referredBy) {
+            const link = await kv.get("reflink:" + wallet, "json").catch(() => null);
+            const pct = link && link.pct || 5;
+            const milli = Math.floor(out.extra.freeAccrualMilli * pct / 100);
+            if (milli > 0) {
+              const referrer = String(link && link.referrer || acct.referredBy).toLowerCase();
+              await kv.put("refq:" + referrer + ":" + eventId, JSON.stringify({ from: wallet, milli, at: Date.now() }));
+            }
+          }
           if (["buyLand", "sellPlot", "buyAnimal", "sellAnimal", "plantCrop"].includes(type)) await saveStock(kv, stock);
           return J({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct), stock });
         });
@@ -25140,6 +25376,107 @@ var rpo_game_bank_default = {
         return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
     }
+    if (path === "/api/rent/submit" && method === "POST") {
+      const { wallet, tier, txHash, message, signature } = body;
+      if (!wallet || !tier || !txHash || !message || !signature) return J({ error: "missing fields" }, 400);
+      if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return J({ error: "bad wallet" }, 400);
+      if (RIG_RENT_USDT[tier] === void 0) return J({ error: "Unknown rig tier (paid rigs: junior, mini, lite, pro, max)." }, 400);
+      if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) return J({ error: "bad tx hash" }, 400);
+      const m = /^RPO Game Bank rent: (junior|mini|lite|pro|max) (0x[0-9a-fA-F]{64})$/.exec(message);
+      if (!m || m[1] !== tier || m[2].toLowerCase() !== txHash.toLowerCase()) return J({ error: "bad message" }, 400);
+      if (!verifySig(message, signature, wallet)) return J({ error: "bad signature" }, 401);
+      const cfg = rentConfig(env);
+      if (!cfg) return J({ error: "rentals not configured" }, 503);
+      const w = wallet.toLowerCase();
+      const rentKey = "rent:" + txHash.toLowerCase();
+      try {
+        return await withWalletLock(env, w, async () => {
+          if (await kv.get(rentKey)) return J({ error: "rental already credited (replay rejected)" }, 409);
+          const ok = await verifyRentReceipt(env, w, txHash, tier);
+          if (!ok) return J({ error: "Rent payment not found on-chain (wrong tx, failed tx, wrong amount, or RPC unreachable) \u2014 check the tx hash and try again." }, 400);
+          const acct = await loadAccount(kv, w);
+          tickState(acct, Date.now());
+          const refQ = await readRefQueue(kv, w);
+          if (refQ.total > 0) acct.balance += refQ.total;
+          const rig = (acct.rigs || {})[tier];
+          if (rig && rig.end > Date.now()) return J({ error: "You already have an active " + tier + " rental." }, 400);
+          if (!acct.rigs) acct.rigs = {};
+          const now = Date.now();
+          acct.rigs[tier] = { start: now, end: now + RIG_CONTRACT_MS, lastClaim: now, isFree: false, totalClaimedMilli: 0 };
+          acct.rep += RIG_REP[tier];
+          await kv.put(rentKey, JSON.stringify({ wallet: w, tier, at: now }));
+          await saveAccount(kv, acct);
+          if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
+          return J({ ok: true, tier, rentUsd: RIG_RENT_USDT[tier], dailyRpo: RIG_RATES[tier], endsAt: now + RIG_CONTRACT_MS, balance: R(acct.balance), state: snapshot(acct), message: "\u26CF\uFE0F " + tier + " rented for 10 days \u2014 mining ~" + RIG_RATES[tier] + " RPO/day into your Game Bank. Collect anytime from the dashboard." });
+        });
+      } catch {
+        return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+      }
+    }
+    if (path === "/api/admin/activate-rig" && method === "POST") {
+      if (!isAdmin(request, env, body)) return J({ error: "unauthorized" }, 401);
+      const { wallet, tier, startAt } = body;
+      if (!wallet || !/^0x[0-9a-fA-F]{40}$/.test(wallet)) return J({ error: "bad wallet" }, 400);
+      if (tier !== "h1" && tier !== "h5") return J({ error: "Only holder tiers (h1, h5) are activated here \u2014 paid rigs go through /api/rent/submit." }, 400);
+      const w = wallet.toLowerCase();
+      const start = Number.isFinite(Number(startAt)) ? Number(startAt) : Date.now();
+      if (start > Date.now() || start < Date.now() - RIG_CONTRACT_MS) return J({ error: "bad startAt (must be within the last 10 days)" }, 400);
+      try {
+        return await withWalletLock(env, w, async () => {
+          const acct = await loadAccount(kv, w);
+          tickState(acct, Date.now());
+          const rig = (acct.rigs || {})[tier];
+          if (rig && rig.end > Date.now()) return J({ error: "Active " + tier + " rental already exists." }, 409);
+          if (!acct.rigs) acct.rigs = {};
+          acct.rigs[tier] = { start, end: start + RIG_CONTRACT_MS, lastClaim: start, isFree: true, totalClaimedMilli: 0, source: "oracle" };
+          acct.rep += RIG_REP[tier];
+          await saveAccount(kv, acct);
+          return J({ ok: true, tier, dailyRpo: RIG_RATES[tier], endsAt: start + RIG_CONTRACT_MS, state: snapshot(acct), message: "\u26CF\uFE0F Free " + tier.toUpperCase() + " activated for 10 days \u2014 mining ~" + RIG_RATES[tier] + " RPO/day into your Game Bank." });
+        });
+      } catch {
+        return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+      }
+    }
+    if (path === "/api/referral/register" && method === "POST") {
+      const { session, code, referredBy } = body;
+      const wallet = await getSessionWallet(kv, session);
+      if (!wallet) return J({ error: "invalid session \u2014 connect your wallet again" }, 401);
+      const c = String(code || "").trim();
+      if (!/^[A-Za-z0-9-]{4,20}$/.test(c)) return J({ error: "bad referral code" }, 400);
+      try {
+        return await withWalletLock(env, wallet, async () => {
+          const existing = await kv.get("ref:" + c, "json").catch(() => null);
+          if (existing && String(existing).toLowerCase() !== wallet) return J({ error: "Referral code already taken." }, 409);
+          await kv.put("ref:" + c, JSON.stringify(wallet));
+          const acct = await loadAccount(kv, wallet);
+          tickState(acct, Date.now());
+          let referrer = null, pct = null;
+          const rb = String(referredBy || "").trim();
+          if (rb && rb !== c) {
+            const refWallet = await kv.get("ref:" + rb, "json").catch(() => null);
+            if (refWallet && String(refWallet).toLowerCase() !== wallet) {
+              referrer = String(refWallet).toLowerCase();
+              if (!acct.referredBy) {
+                const count = await kv.get("refcount:" + referrer, "json").catch(() => null) || 0;
+                pct = count < 25 ? 5 : 1;
+                await kv.put("reflink:" + wallet, JSON.stringify({ referrer, pct }));
+                await kv.put("refcount:" + referrer, JSON.stringify(count + 1));
+                acct.referredBy = referrer;
+              } else {
+                const link = await kv.get("reflink:" + wallet, "json").catch(() => null);
+                pct = link && link.pct || 5;
+                referrer = acct.referredBy;
+              }
+            }
+            acct.referredByCode = rb;
+          }
+          await saveAccount(kv, acct);
+          return J({ ok: true, code: c, referredBy: referrer, pct, message: referrer ? "Referral linked \u2014 your referrer earns " + pct + "% of your Free-rig mining on top." : "Referral code registered." });
+        });
+      } catch {
+        return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
+      }
+    }
     if (path === "/api/withdraw" && method === "POST") {
       const { wallet, amount, message, signature, eventId } = body;
       if (!wallet || !amount || !message || !signature || !eventId) return J({ error: "missing fields" }, 400);
@@ -25155,6 +25492,8 @@ var rpo_game_bank_default = {
       try {
         return await withWalletLock(env, w, async () => {
           const acct = await loadAccount(kv, w);
+          const refQ = await readRefQueue(kv, w);
+          if (refQ.total > 0) acct.balance += refQ.total;
           tickState(acct, Date.now());
           if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
@@ -25177,6 +25516,7 @@ var rpo_game_bank_default = {
           idx.unshift(id2);
           await kv.put("payouts:index", JSON.stringify(idx.slice(0, 500)));
           await saveAccount(kv, acct);
+          if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           const msg = vaultClaim ? "Withdrawal authorized: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Submit the vault claim from the dashboard to receive it on-chain \u2014 no team review needed." : "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card.";
           return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: msg });
         });

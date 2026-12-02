@@ -478,10 +478,12 @@
       <p class="empty-note" id="emptyNote">You don't own any rigs yet. Buy one above and it will show up here.</p>
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
+        <button class="btn btn-ghost" id="collectMiningBtn">Collect Mining</button>
         <button class="btn btn-ghost" id="depositBtn">Deposit BNB / USDT / RPO</button>
         <button class="btn btn-ghost" id="connectBankBtn">Connect Game Bank</button>
         <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet. Deposit: send BNB, USDT or RPO to the deposit contract and it is credited to your Game Bank in RPO (min 100 RPO credited) — spend it on plots, land, livestock and seeds.</span>
       </div>
+      <p class="dash-note" id="miningPendingNote"></p>
       <div id="pendingPayouts"></div>
     </div>
   </div>
@@ -924,7 +926,7 @@
 
   // ---- REP (reputation points) ----
   var repBalance = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0;
-  function renderRep() { var el = document.getElementById('dashRep'); if (el) el.innerHTML = repBalance.toLocaleString('en-US') + ' <small>REP</small>'; }
+  function renderRep() { var el = document.getElementById('dashRep'); if (!el) return; var v = (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') ? bankState.rep : repBalance; el.innerHTML = v.toLocaleString('en-US') + ' <small>REP</small>'; }
   function addRep(n) { if (!n) return; repBalance += n; localStorage.setItem('rpo_rep', String(repBalance)); renderRep(); }
 
   var owned = loadOwned();
@@ -1124,6 +1126,7 @@
     connectedWallet = addr || '';
     if (connectedWallet) localStorage.setItem('rpo_wallet', connectedWallet);
     else localStorage.removeItem('rpo_wallet');
+    refRegisteredFor = '';
     renderWallet();
     if (typeof holderRecheck === 'function') holderRecheck();
     if (typeof syncGameBalance === 'function') syncGameBalance();
@@ -1287,8 +1290,10 @@
   var checkinStatus = document.getElementById('checkinStatus');
   function getStreak() { return parseInt(localStorage.getItem('rpo_checkin_streak') || '0', 10) || 0; }
   function renderCheckin() {
-    var last = localStorage.getItem('rpo_checkin_last') || '';
-    var streak = getStreak();
+    // Jalur B: the server is authoritative when a Game Bank session exists.
+    var serverDone = !!(bankState && bankState.day && bankState.day.earnCheckin);
+    var last = serverDone ? todayStr() : (localStorage.getItem('rpo_checkin_last') || '');
+    var streak = (bankState && typeof bankState.earnStreak === 'number') ? bankState.earnStreak : getStreak();
     document.getElementById('checkinStreak').textContent = streak;
     if (last === todayStr()) {
       checkinBtn.disabled = true;
@@ -1300,18 +1305,19 @@
       checkinStatus.innerHTML = 'Streak: <b>' + streak + '</b> days' + (last === yesterdayStr() ? ' — keep it going!' : (streak > 0 ? ' — streak broken, start a new one' : ''));
     }
   }
-  checkinBtn.addEventListener('click', function () {
+  checkinBtn.addEventListener('click', async function () {
     if (!requireWallet()) return;
-    if (localStorage.getItem('rpo_checkin_last') === todayStr()) return;
-    var last = localStorage.getItem('rpo_checkin_last') || '';
-    var streak = last === yesterdayStr() ? getStreak() + 1 : 1;
-    localStorage.setItem('rpo_checkin_streak', String(streak));
+    if (bankState && bankState.day && bankState.day.earnCheckin) return;
+    if (!getGameSession() && localStorage.getItem('rpo_checkin_last') === todayStr()) return;
+    // Jalur B: the check-in reward lands in the Game Bank (server-side cap + streak).
+    var j = await bankEvent('earnCheckin');
+    if (!j) return;
+    // Mirror to localStorage for the offline display, then refresh from the server.
     localStorage.setItem('rpo_checkin_last', todayStr());
-    var reward = (streak % 7 === 0) ? 2 : 1;
-    creditRPO(reward);
-    addRep(reward);
+    if (j.state && typeof j.state.earnStreak === 'number') localStorage.setItem('rpo_checkin_streak', String(j.state.earnStreak));
     renderCheckin();
-    showToast(reward === 2 ? 'Day 7 streak bonus! +2 RPO +2 REP claimed.' : 'Checked in! +' + reward + ' RPO +' + reward + ' REP. Streak: ' + streak + ' day' + (streak > 1 ? 's' : '') + '.');
+    syncGameBalance();
+    showToast(j.message || 'Checked in!');
   });
 
   // Daily Quiz: 5 questions, 1 RPO per correct answer, once per day
@@ -1327,13 +1333,14 @@
     { q: 'How much commission does a referrer earn?', opts: ['5%', '10%', '15%', '20%'], a: 1 },
     { q: 'How often do you tap the Free Miner?', opts: ['Once an hour', 'Once every 12 hours', 'Once a day', 'Once a week'], a: 1 }
   ];
-  var quizSet = [], quizIdx = 0, quizScore = 0, quizAnswered = false;
+  var quizSet = [], quizIdx = 0, quizScore = 0, quizAnswered = false, quizAnswers = [];
   var quizBtn = document.getElementById('quizBtn');
   var quizStatus = document.getElementById('quizStatus');
   function renderQuiz() {
-    var last = localStorage.getItem('rpo_quiz_last') || '';
+    var serverDone = !!(bankState && bankState.day && bankState.day.quizAnswered && bankState.day.quizAnswered.length);
+    var last = serverDone ? todayStr() : (localStorage.getItem('rpo_quiz_last') || '');
     if (last === todayStr()) {
-      var s = parseInt(localStorage.getItem('rpo_quiz_score') || '0', 10);
+      var s = serverDone ? (bankState.day.quizCorrect || 0) : parseInt(localStorage.getItem('rpo_quiz_score') || '0', 10);
       quizBtn.disabled = true;
       quizBtn.textContent = 'Played today ✓';
       quizStatus.innerHTML = 'Score today: <b>' + s + '/5</b> — come back tomorrow';
@@ -1347,10 +1354,11 @@
   function startQuiz() {
     if (!requireWallet()) return;
     if (localStorage.getItem('rpo_quiz_last') === todayStr()) return;
+    if (!getGameSession()) { showToast('Connect your Game Bank first — quiz rewards land there.'); connectGameBank(); return; }
     var idxs = QUIZ_BANK.map(function (_, i) { return i; });
     for (var i = idxs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = idxs[i]; idxs[i] = idxs[j]; idxs[j] = tmp; }
     quizSet = idxs.slice(0, 5);
-    quizIdx = 0; quizScore = 0;
+    quizIdx = 0; quizScore = 0; quizAnswers = [];
     document.getElementById('quizBox').style.display = 'block';
     quizBtn.style.display = 'none';
     showQuizQ();
@@ -1374,6 +1382,7 @@
   function answerQuiz(i, btn) {
     if (quizAnswered) return;
     quizAnswered = true;
+    quizAnswers.push({ q: quizSet[quizIdx], a: i });
     var q = QUIZ_BANK[quizSet[quizIdx]];
     var opts = document.querySelectorAll('#quizOpts .quiz-opt');
     opts.forEach(function (o, j) { o.disabled = true; if (j === q.a) o.classList.add('correct'); });
@@ -1382,15 +1391,23 @@
     next.textContent = quizIdx === 4 ? 'See result' : 'Next';
     next.style.display = 'inline-block';
   }
-  document.getElementById('quizNext').addEventListener('click', function () {
+  document.getElementById('quizNext').addEventListener('click', async function () {
     if (quizIdx === 4) {
-      localStorage.setItem('rpo_quiz_last', todayStr());
-      localStorage.setItem('rpo_quiz_score', String(quizScore));
-      if (quizScore > 0) { creditRPO(quizScore); addRep(quizScore); }
+      // Jalur B: the Worker grades the answers against its own bank and credits
+      // the Game Bank (max 5 RPO/day, server-side). Local score is display only.
+      var j = await bankEvent('earnQuiz', { answers: quizAnswers });
       document.getElementById('quizBox').style.display = 'none';
       quizBtn.style.display = '';
-      renderQuiz();
-      showToast(quizScore > 0 ? 'Quiz done! ' + quizScore + '/5 — +' + quizScore + ' RPO +' + quizScore + ' REP.' : 'Quiz done! 0/5 — no RPO this time. Try again tomorrow.');
+      if (j) {
+        localStorage.setItem('rpo_quiz_last', todayStr());
+        localStorage.setItem('rpo_quiz_score', String((j.extra && j.extra.correct) || 0));
+        renderQuiz();
+        syncGameBalance();
+        showToast(j.message || 'Quiz done!');
+      } else {
+        renderQuiz();
+        showToast('Quiz answers were not submitted — connect your Game Bank and try again tomorrow.');
+      }
     } else { quizIdx++; showQuizQ(); }
   });
   quizBtn.addEventListener('click', startQuiz);
@@ -1445,6 +1462,12 @@
       if (!form) return;
       var status = form.querySelector('.quest-status');
       var sub = subs[quest.id];
+      // Jalur B: the server is authoritative when a Game Bank session exists.
+      if (bankState && bankState.day && bankState.day.quests && bankState.day.quests[quest.id]) {
+        status.textContent = 'Done today ✓ — +5 RPO (come back tomorrow)';
+        form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = true; });
+        return;
+      }
       if (sub && isToday(sub.submittedAt)) {
         status.textContent = 'Done today ✓ ' + sub.xName + ' — +5 RPO (come back tomorrow)';
         form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = true; });
@@ -1459,7 +1482,7 @@
   });
   // Quote on X: open the X composer with the quote text pre-filled (tags the network).
   // User just hits Post, then submits the link in the task.
-  document.getElementById('questList').addEventListener('click', function (e) {
+  document.getElementById('questList').addEventListener('click', async function (e) {
     var qbtn = e.target.closest('[data-quote-x]');
     if (qbtn) {
       var profileUrl = qbtn.getAttribute('data-quote-x');
@@ -1526,12 +1549,14 @@
       showToast('That post was already used for another quest — each quest needs its own post.');
       return;
     }
+    // Jalur B: the quest reward lands in the Game Bank (server-side cap + link check).
+    var j = await bankEvent('earnQuest', { questId: questId, xName: xName, link: qLink });
+    if (!j) return;
     subs[questId] = { xName: xName, quoteLink: qLink, statusKey: statusKey, submittedAt: new Date().toISOString() };
     saveSubmissions(subs);
-    creditRPO(5);
-    addRep(1);
     renderQuests();
-    showToast('Quest submitted! +5 RPO +1 REP.');
+    syncGameBalance();
+    showToast(j.message || 'Quest submitted! +5 RPO +1 REP.');
   });
   renderQuests();
 
@@ -1565,7 +1590,42 @@
     grid.appendChild(card);
   });
 
-  grid.addEventListener('click', function (e) {
+  // Jalur B: paid rig rental — pay the exact USDT rent on BSC, then submit the
+  // tx hash; the Worker verifies the transfer on-chain and records the rental.
+  // Gated by RENT_LIVE (user decision: paid rentals open at mainnet launch).
+  var RENT_LIVE = false;
+  var RENT_RECEIVER_TESTNET = '0x46D874325F2009F4C10199f466e257324b6a2a09';
+  var MOCK_USDT_TESTNET = '0x8088317786CE77DAa5AfCA8a4B0fB42c1Fec8283';
+  var TRANSFER_SELECTOR = '0xa9059cbb'; // transfer(address,uint256)
+  async function rentRig(rig) {
+    if (!RENT_LIVE) {
+      showToast(rig.name + ' rentals open at mainnet launch — rent is paid in USDT on BNB Chain. The demo cannot take payment, so paid rigs cannot be rented yet.');
+      return;
+    }
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    if (!(await ensureVaultChain(97))) return; // BSC testnet until the mainnet rent contract is live
+    var amountWei = BigInt(Math.round(rig.rent * 100)) * 10n ** 16n; // exact rent, cents math
+    var data = TRANSFER_SELECTOR + hexPad32(RENT_RECEIVER_TESTNET) + hexPad32(amountWei.toString(16));
+    var txHash;
+    try {
+      txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: MOCK_USDT_TESTNET, data: data }] });
+    } catch (e) { showToast('Rent payment cancelled.'); return; }
+    showToast('💰 Rent sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
+    var rc = await waitForReceipt(txHash);
+    if (!rc || (rc.status !== '0x1' && rc.status !== '1')) { showToast('Rent payment failed on-chain. Nothing was rented.'); return; }
+    try {
+      var message = 'RPO Game Bank rent: ' + rig.id + ' ' + txHash;
+      var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
+      var res = await fetch(GAME_BANK_URL + '/api/rent/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, tier: rig.id, txHash: txHash, message: message, signature: signature }) });
+      var j = await res.json();
+      if (!res.ok) { showToast('Rent paid on-chain (' + txHash.slice(0, 18) + '…), but the server could not record it: ' + (j.error || res.status)); return; }
+      showToast('⛏️ ' + (j.message || 'Rig rented!'));
+      syncGameBalance();
+      renderDashboard();
+    } catch (e) { showToast('Rent submit failed: ' + (e.message || e)); }
+  }
+
+  grid.addEventListener('click', async function (e) {
     var freeBtn = e.target.closest('[data-buy-free]');
     if (freeBtn) {
       var freeId = freeBtn.getAttribute('data-buy-free');
@@ -1591,10 +1651,12 @@
           showToast('Not a holder yet — free ' + freeRig.name + ' needs ' + (need === 'h5' ? '5×' : '') + ' the minimum of any one holder token in one wallet.' + hint);
           return;
         }
-        setFreeRigUntil(freeId, Date.now() + PERIOD_DAYS * 86400000);
-        addRep(freeRig.rep);
+        // Jalur B: the holder oracle activates the rig server-side (it verifies
+        // the holder on-chain and calls the Game Bank). The rig appears in the
+        // dashboard once the oracle's next re-check runs (within ~5 minutes).
+        // No local timer / REP here — the server is the source of truth.
         renderDashboard();
-        showToast('Free ' + freeRig.name + ' unlocked — verified on-chain, mining ' + (Math.round(freeRig.dailyRPO * 100) / 100) + ' RPO/day for 10 days. +' + freeRig.rep + ' REP.');
+        showToast('Holder verified — your free ' + freeRig.name + ' is being activated by the oracle (up to ~5 min). It will appear in your dashboard once active.');
       }).catch(function () {
         freeBtn.disabled = false;
         freeBtn.textContent = oldLabel;
@@ -1610,10 +1672,14 @@
         showToast('Free Miner is already running — ' + freeLeftText() + ' left. Tap again when it stops.');
         return;
       }
-      freeSessionUntil = Date.now() + 43200000;
+      // Jalur B: the 12h session lives in the Game Bank (server-side clock).
+      var fj = await bankEvent('startFreeRig');
+      if (!fj) return;
+      freeSessionUntil = Date.now() + 43200000; // optimistic mirror; the server confirms on the next sync
       localStorage.setItem('rpo_free_until', String(freeSessionUntil));
       renderDashboard();
-      showToast('Free Miner started — mining ~' + (Math.round(FREE_RIG.dailyRPO * 100) / 100) + ' RPO/day for 12 hours. Tap again in 12 hours to keep it going. Demo — simulated.');
+      syncGameBalance();
+      showToast(fj.message || 'Free Miner started.');
       return;
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
@@ -1621,8 +1687,9 @@
     // paid in USDT on BNB Chain and the demo cannot take payment — renting a
     // paid rig for free would mint RPO (up to 342.9/day per Max, unlimited
     // rigs, +REP per rental) for nothing. Paid rigs open at mainnet launch.
+    // Jalur B: rentRig() is gated by RENT_LIVE until then.
     if (rig.id !== 'free' && !rig.holderOnly) {
-      showToast(rig.name + ' rentals open at mainnet launch — rent is paid in USDT on BNB Chain. The demo cannot take payment, so paid rigs cannot be rented yet.');
+      await rentRig(rig);
       return;
     }
     if (rig.holderOnly) {
@@ -1736,10 +1803,10 @@
         var need = rfreeId === 'h5' ? 'h5' : 'h1';
         var ok = st.tier === 'h5' || (need === 'h1' && st.tier === 'h1');
         if (!ok) { showToast('Cannot renew free ' + rfreeRig.name + ' — your holder balance is below the minimum (checked on-chain).'); return; }
-        setFreeRigUntil(rfreeId, Date.now() + PERIOD_DAYS * 86400000);
-        addRep(rfreeRig.rep);
+        // Jalur B: the holder oracle renews the rig server-side (same as
+        // activation). It appears in the dashboard once the oracle re-checks.
         renderDashboard();
-        showToast('Free ' + rfreeRig.name + ' renewed for 10 days (holder verified on-chain). +' + rfreeRig.rep + ' REP.');
+        showToast('Holder verified — your free ' + rfreeRig.name + ' renewal is being activated by the oracle (up to ~5 min).');
       }).catch(function () {
         rfb.disabled = false;
         showToast('Holder check failed — chains unreachable. Renewal refused; try again in a moment.');
@@ -1753,8 +1820,9 @@
     // AUDIT 1 Des (round 4): paid renewals are DISABLED in the demo, same as
     // paid rentals — renewing for free would mint RPO for nothing. Paid rigs
     // (and their renewals) open at mainnet launch with USDT payment.
+    // Jalur B: a renewal is a fresh rental — rentRig() is gated by RENT_LIVE.
     if (rig.id !== 'free' && !rig.holderOnly) {
-      showToast(rig.name + ' renewals open at mainnet launch — rent is paid in USDT on BNB Chain. The demo cannot take payment, so paid rigs cannot be renewed yet.');
+      rentRig(rig);
       return;
     }
     if (rig.holderOnly) {
@@ -1795,20 +1863,78 @@
       try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch (e) {}
       showToast('Game Bank connected — balance merged here for 7 days.');
       syncGameBalance();
+      registerRef();
     } catch (e) { showToast('Game Bank connect failed: ' + (e.message || e)); }
   }
   async function syncGameBalance() {
-    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; renderBalance(); return; }
+    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); return; }
     var sess = getGameSession();
-    if (!sess) { gameBalance = 0; gamePayouts = []; renderBalance(); return; }
+    if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); return; }
     try {
       var res = await fetch(GAME_BANK_URL + '/api/state?session=' + encodeURIComponent(sess));
       if (!res.ok) throw new Error('bank ' + res.status);
       var s = await res.json();
       gameBalance = s.balance || 0;
       gamePayouts = s.payouts || [];
+      bankState = s;
+      syncServerRigs(s);
+      registerRef();
     } catch (e) { /* bank unreachable — keep the last known game balance */ }
     renderBalance();
+  }
+  // Jalur B: server rigs are authoritative. Mirror their timers into the local
+  // display values so the existing dashboard timers keep working from one source.
+  function syncServerRigs(s) {
+    if (!s || !s.rigs) return;
+    if (s.rigs.free && s.rigs.free.until > Date.now()) {
+      freeSessionUntil = s.rigs.free.until;
+      try { localStorage.setItem('rpo_free_until', String(freeSessionUntil)); } catch (e) {}
+    }
+    if (s.rigs.h1 && s.rigs.h1.end > Date.now()) setFreeRigUntil('h1', s.rigs.h1.end);
+    if (s.rigs.h5 && s.rigs.h5.end > Date.now()) setFreeRigUntil('h5', s.rigs.h5.end);
+    renderMiningPending(s);
+  }
+  function renderMiningPending(s) {
+    var el = document.getElementById('miningPendingNote');
+    if (!el) return;
+    var pend = (s && typeof s.miningPendingRpo === 'number') ? s.miningPendingRpo : 0;
+    var rigs = [];
+    if (s && s.rigs) {
+      Object.keys(s.rigs).forEach(function (t) {
+        var r = s.rigs[t];
+        if (r && (r.end > Date.now() || (t === 'free' && r.until > Date.now()))) rigs.push(t);
+      });
+    }
+    el.textContent = rigs.length
+      ? 'Mining pending: ' + fmt(pend, 2) + ' RPO from ' + rigs.join(', ') + ' — tap Collect Mining to bank it into your Game Bank.'
+      : 'No rigs mining in your Game Bank right now — start the Free Miner above (paid rigs open at mainnet launch).';
+  }
+  // Jalur B: call a Game Bank event (earn / mining). Returns the Worker reply
+  // or null (error already toasted). Without a session it prompts the connect.
+  var bankState = null;
+  function newEventId(prefix) { return (prefix || 'evt') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  async function bankEvent(type, params) {
+    var sess = getGameSession();
+    if (!sess) { showToast('Connect your Game Bank first (one signature) — your earn and mining rewards land there.'); connectGameBank(); return null; }
+    try {
+      var res = await fetch(GAME_BANK_URL + '/api/event', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session: sess, eventId: newEventId('evt'), type: type, params: params || {} }) });
+      var j = await res.json();
+      if (!res.ok) { showToast(j.error || ('Event failed (' + res.status + ')')); return null; }
+      if (j.state) bankState = j.state;
+      return j;
+    } catch (e) { showToast('Game Bank unreachable — try again in a moment.'); return null; }
+  }
+  // Jalur B: register this wallet's referral code (+ the referrer's code, if any)
+  // so Free-rig mining pays the referrer 5%/1% on top. Best-effort, once per wallet.
+  var refRegisteredFor = '';
+  async function registerRef() {
+    var sess = getGameSession();
+    if (!sess || !connectedWallet) return;
+    if (refRegisteredFor === connectedWallet.toLowerCase()) return;
+    refRegisteredFor = connectedWallet.toLowerCase();
+    try {
+      await fetch(GAME_BANK_URL + '/api/referral/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session: sess, code: myRefCode, referredBy: referredBy || '' }) });
+    } catch (e) { /* referral linking is best-effort; mining still works */ }
   }
   function renderBalance() {
     var demo = balState.balance;
@@ -1946,6 +2072,15 @@
   // signature, deducts from the server balance under the wallet's Durable
   // Object lock, and queues a payout the team pays manually.
   document.getElementById('connectBankBtn').addEventListener('click', connectGameBank);
+  // Collect Mining (Jalur B): bank the accrued rig rewards into the Game Bank.
+  document.getElementById('collectMiningBtn').addEventListener('click', async function () {
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    var j = await bankEvent('collectMining');
+    if (!j) return;
+    showToast('⛏️ ' + (j.message || 'Collected!'));
+    syncGameBalance();
+  });
+
   document.getElementById('withdrawBtn').addEventListener('click', async function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
     if (gameBalance < 1000) {
