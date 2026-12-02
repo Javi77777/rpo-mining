@@ -167,8 +167,8 @@ const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 // hire cost is gone), full skills — the one worker does every task.
 // Worker (user 1 Des, simple concept): ONE free worker per player, no hunger,
 // no sickness, no hospital, no restaurant. They tend the whole farm and earn
-// +10 RPO/day. The player just collects the pay.
-const WORKER_PAY = 10;
+// +3 RPO/day. The player just collects the pay.
+const WORKER_PAY = 3;
 const FISH_PASS = { price: 15, casts: 3, odds: [{ w: '500g', p: 0.50, rpo: 2 }, { w: '1kg', p: 0.40, rpo: 5 }, { w: '3kg', p: 0.07, rpo: 15 }, { w: '7kg', p: 0.03, rpo: 25 }] };
 const MINE_PAY = 10;
 const PETS = { cat: 300, dog: 300 };

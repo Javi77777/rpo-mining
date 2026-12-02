@@ -323,7 +323,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>5️⃣ Your free worker + robots — they earn for you</h3>
-          <p class="small">You get <b>1 worker free (Budi)</b> — he works automatically: he feeds your animals, harvests crops on time, and collects produce, so nothing gets sick or withers. No hiring, no feeding him, he never gets sick. He also earns <b>+10 RPO/day</b> — collect it in the <b>🌾 Farm</b> tab. His pay only builds up for 7 days back, and he only feeds your animals when your balance covers the feed — go away 8+ days and that pay is lost. Need more help? Rent a <b>Robot</b> for <b>300 RPO per 10 days per plot</b> — it does the same farm work for you while you're away.</p>
+          <p class="small">You get <b>1 worker free (Budi)</b> — he works automatically: he feeds your animals, harvests crops on time, and collects produce, so nothing gets sick or withers. No hiring, no feeding him, he never gets sick. He also earns <b>+3 RPO/day</b> — collect it in the <b>🌾 Farm</b> tab. His pay only builds up for 7 days back, and he only feeds your animals when your balance covers the feed — go away 8+ days and that pay is lost. Need more help? Rent a <b>Robot</b> for <b>300 RPO per 10 days per plot</b> — it does the same farm work for you while you're away.</p>
         </div>
         <div class="card">
           <h3>⚠️ 6️⃣ Take care of your farm — or lose it</h3>
@@ -488,8 +488,8 @@ const ANIMALS = {
 };
 // Worker (user 1 Des, simple concept): ONE free worker per player, no hunger,
 // no sickness, no hospital, no restaurant. They tend the whole farm and earn
-// +10 RPO/day. The player just collects the pay.
-const WORKER_PAY = 10;
+// +3 RPO/day. The player just collects the pay.
+const WORKER_PAY = 3;
 /* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
    No tiers: everyone pays the same 15 RPO. Odds: 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast. */
 const FISH_PASS = {price:15, casts:3, odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]};
