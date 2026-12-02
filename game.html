@@ -191,6 +191,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <button class="tab" data-tab="farm">🌾 Farm</button>
       <button class="tab" data-tab="gardens">🌱 Gardens</button>
       <button class="tab" data-tab="livestock">🐄 Livestock</button>
+      <button class="tab" data-tab="mining">⛏️ Mining</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
       <button class="tab" data-tab="social">👥 Social</button>
       <button class="tab" data-tab="land">🏝️ Land</button>
@@ -224,7 +225,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
           <button class="btn btn-ghost" id="btn-collect-map">💰 Collect Earnings</button>
           <span class="small" id="map-zone">📍 City Center</span>
         </div>
-        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · ⛏️ mine · 🍽️ restaurant · 🏥 hospital · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
+        <p class="small mt map-legend">Legend: 🌱 your land · 🏪 shop · 🏠 house · 🎣 lake fishing · 🌾 farm · 🍽️ restaurant · 🏥 hospital · 🌳 park · 🐾 pet shop · 🏢 offices · 🧱 materials. Walk up to a building and press <b>E</b> (or tap the button).</p>
       </div>
     </div>
 
@@ -281,8 +282,8 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     </div>
 
     <div class="panel" id="panel-farm">
-      <div class="farm-hero"><h2>🌾 My Farm</h2><p>Buy a plot for <b>1,000 RPO</b>, build with materials from the Market, then plant, raise animals and sell the harvest back to us.</p></div>
-      <details class="farm-guide"><summary>📖 How the farm pays you + care rules</summary><div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die.</div></details>
+      <div class="farm-hero"><h2>🌾 My Farm</h2><p>Buy a plot for <b>1,000 RPO</b>, build with materials from the Market, then plant, raise animals, mine ore — and sell it all back to us.</p></div>
+      <details class="farm-guide"><summary>📖 How the farm pays you + care rules</summary><div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⛏️ <b>Mining works the same way:</b> buy a mining plot and a pickaxe — it mines ore every day and we buy the ore back from you. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die. Tools go dull the same way — repair them for 50 RPO or they break in 7 days. Maintain tools every day (Wood 0.25, Stone 2.3, Iron 2.5, Diamond 25 RPO each) — unmaintained 3 days they go dull, unmaintained 7 days they break.</div></details>
       <h3>🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage is your farmhouse, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
@@ -301,6 +302,12 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <h2>🐄 Livestock</h2>
       <p class="small">Your livestock plots — one plot is 1,000 RPO and gives 33,000 RPO of barn capacity. Buy an animal once — it produces every day, and we buy the produce back from you. You need a Barn first (build it in the Farm tab).</p>
       <div class="grid" id="livestock-animals"></div>
+    </div>
+
+    <div class="panel" id="panel-mining">
+      <h2>⛏️ Mining</h2>
+      <p class="small">Your mining plots — one plot is 1,000 RPO and gives 33,000 RPO of tool capacity. Buy a pickaxe once — it mines ore every day, and we buy the ore back from you. No barn needed — plot + tool is enough.</p>
+      <div class="grid" id="mining-tools"></div>
     </div>
 
     <div class="panel" id="panel-facilities">
@@ -336,7 +343,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <div class="grid2">
         <div class="card">
           <h3>1️⃣ Start — you begin with 0 RPO</h3>
-          <p class="small">Nothing in the game is free except creating your name and character — there is no starter bonus. Earn your first RPO by playing the game (farm, fish, mine ore, missions) — or buy RPO on Trade / Swap. Then spend it on your farm. Note: the Mining page's rig earnings, check-in, quiz and quests are a demo for now (simulated, not withdrawable yet) — they don't enter your Game Bank.</p>
+          <p class="small">Nothing in the game is free except creating your name and character — there is no starter bonus. Earn your first RPO by playing the game (farm, fish, mine, missions) — or buy RPO on Trade / Swap. Then spend it on your farm. Note: the Mining page's rig earnings, check-in, quiz and quests are a demo for now (simulated, not withdrawable yet) — they don't enter your Game Bank.</p>
         </div>
         <div class="card">
           <h3>2️⃣ Buy your farm plot — 1,000 RPO</h3>
@@ -368,7 +375,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
-          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore at the quarry (pickaxe rented: 10 RPO per dig, ore gacha pays max 25 RPO, max 3 digs a day). Use the <b>⛏️ Mine Ore</b> and <b>🎣 Fish</b> spots on the map.</p>
+          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore on your own Mining Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>⛏️ Mining</b> tab, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
@@ -462,9 +469,10 @@ const CHARS = [
 ];
 const ACTIVITIES = {
   fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%).', cost:0, costText:'15 RPO / 3 casts (1st free)', rpo:2, rep:1, cd:1*MIN},
-  mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for ore at the quarry. Pickaxe is rented: 10 RPO per dig. Ore gacha pays 5 / 10 / 15 / 25 RPO (max 25). Max 3 digs a day.', cost:0, costText:'10 RPO / dig', rpo:9, rep:1, cd:5*MIN},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pets (1x a day). Food costs 5 RPO per pet, each pet pays 10 RPO + 1 REP.', cost:5, costText:'5 RPO / pet', rpo:10, rep:1, cd:2*MIN, needsPet:true},
 };
+// Mining left ACTIVITIES on 2 Des (user): the Quarry gacha dig is deleted —
+// mining now lives on your own Mining Plot with bought pickaxes (⛏️ Mining tab).
 /* ---------- fitur yang dihapus 1 Des — tampil lagi sebagai kartu TERKUNCI (Coming Soon) ----------
    Cuma pajangan: tidak ada tombol aktif, tidak ada event Worker, tidak ada RPO.
    User 2 Des: "tampilkan lagi tapi dikunci / gembok coming soon". */
@@ -526,6 +534,17 @@ const ANIMALS = {
   sheep:  {name:'Sheep',   emoji:'🐑', price:2070,  produce:'Wool', perDay:23,  feed:2.3},
   cow:    {name:'Cow',     emoji:'🐄', price:22500, produce:'Milk', perDay:250, feed:25},
 };
+// Mining tools (user 2 Des): mining mirrors livestock EXACTLY — the tool is
+// the animal, maintenance is the feed, ore is the produce. Same prices,
+// same yields, same 100-day net payback, same care rules (dull = sick,
+// broken = dead). No free anything: plot bought, tool bought, digging only
+// on your own plot. The public Quarry gacha dig is deleted.
+const TOOLS = {
+  wood:   {name:'Beliung Kayu',    emoji:'⛏️', price:225,   produce:'Ore', perDay:2.5, feed:0.25},
+  stone:  {name:'Beliung Batu',    emoji:'⛏️', price:2070,  produce:'Ore', perDay:23,  feed:2.3},
+  iron:   {name:'Beliung Besi',    emoji:'⛏️', price:2250,  produce:'Ore', perDay:25,  feed:2.5},
+  diamond:{name:'Beliung Berlian', emoji:'💎', price:22500, produce:'Ore', perDay:250, feed:25},
+};
 // Worker (user 1 Des, simple concept): ONE free worker per player, no hunger,
 // no sickness, no hospital, no restaurant. They tend the whole farm and earn
 // +3 RPO/day. The player just collects the pay.
@@ -561,9 +580,15 @@ function buyFishPass(){
 const CROP_WITHER_AFTER = 24*HOUR, CROP_WITHER_WARN = 6*HOUR;
 const ANIMAL_SICK_AFTER = 7*DAY, ANIMAL_TREAT = 50, ANIMAL_DIE_AFTER = 7*DAY;
 const ANIMAL_FEED_SICK_AFTER = 3*DAY, ANIMAL_FEED_DIE_AFTER = 7*DAY;
+// Tools mirror the animal timers exactly (user 2 Des) — dull = sick,
+// broken = dead. Change both sets together if the durations change.
+const TOOL_SICK_AFTER = 7*DAY, TOOL_TREAT = 50, TOOL_DIE_AFTER = 7*DAY;
+const TOOL_FEED_SICK_AFTER = 3*DAY, TOOL_FEED_DIE_AFTER = 7*DAY;
 // Feed = 10% of daily yield (user rule 1 Des). Each type lists its feed
 // explicitly; the fallback computes it (rounded to cents) for future types.
 function feedEach(k){ const a = ANIMALS[k]; return a.feed !== undefined ? a.feed : Math.round(a.perDay*0.1*100)/100; }
+// Tool maintenance = 10% of daily yield, same rule as animal feed.
+function maintainEach(k){ const t = TOOLS[k]; return t.feed !== undefined ? t.feed : Math.round(t.perDay*0.1*100)/100; }
 // Livestock sell-back (user 1 Des): the house buys back ANY animal at 95% of
 // its buy price (5% cut, same as land — you cannot flip animals for a
 // profit). Chicken 213.75, Goat 2,137.5, Sheep 1,966.5, Cow 21,375 RPO. A SICK
@@ -572,6 +597,8 @@ function feedEach(k){ const a = ANIMALS[k]; return a.feed !== undefined ? a.feed
 // Cow 21,325 RPO. Dead animals are already gone (count 0), so there is
 // nothing to sell.
 function sellbackPrice(k, sick){ return ANIMALS[k].price * 0.95 - (sick ? ANIMAL_TREAT : 0); }
+// Tool sell-back mirrors animals: 95% of buy price, minus 50 RPO repair if dull.
+function toolSellbackPrice(k, dull){ return TOOLS[k].price * 0.95 - (dull ? TOOL_TREAT : 0); }
 // After treating, the animal gets a 1-hour grace before the hunger clock can
 // sicken it again — otherwise render() -> farmTick() would re-sicken it inside
 // the very same treat click, before the player can press Feed. The grace only
@@ -593,12 +620,16 @@ const FARM_PLOT_PRICE = 1000; // each plot type costs 1,000 RPO (user 2 Des)
 // plot gave BOTH, so it migrates to 1 crop + 1 livestock plot in ensureFarm().
 function cropPlots(){ return (S.farm && S.farm.cropPlots) || 0; }
 function livestockPlots(){ return (S.farm && S.farm.livestockPlots) || 0; }
-function farmPlots(){ return cropPlots() + livestockPlots(); } // total plots (both kinds)
+function minePlots(){ return (S.farm && S.farm.minePlots) || 0; }
+function farmPlots(){ return cropPlots() + livestockPlots() + minePlots(); } // total plots (all three kinds)
 function bedCapacity(){ return cropPlots() * FARM_BEDS_PER_PLOT; }
+function plotKindLabel(kind){ return kind==='livestock' ? 'Livestock' : kind==='mine' ? 'Mining' : 'Crop'; }
 function freshFarm(){
   const animals = {};
   Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0, lastFed:0, treatedAt:0, fedLog:[]});
-  return {owned:false, cropPlots:0, livestockPlots:0, robots:[], crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
+  const tools = {};
+  Object.keys(TOOLS).forEach(k=>tools[k]={count:0, lastCollect:0, sick:false, sickSince:0, lastFed:0, treatedAt:0, fedLog:[]});
+  return {owned:false, cropPlots:0, livestockPlots:0, minePlots:0, robots:[], crops:[], animals, tools, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
 }
 /* ---------- robots: 300 RPO per 10 days per plot, 1 robot per plot (user 1 Des) ----------
    A robot does the plot's daily chores: it feeds the livestock (feed cost is
@@ -616,35 +647,41 @@ function activeRobots(){ return (S.farm.robots||[]).filter(r=>r.until > Date.now
 function robotOnPlot(p, kind){ return activeRobots().find(r=>r.plot===p && (r.kind||'crop')===(kind||'crop')) || null; }
 function robotDaysLeft(r){ return Math.max(0, Math.ceil((r.until - Date.now())/DAY)); }
 // feed due today: every animal type not fed for 1+ days. Cost = feed x count.
+// Tools mirror animals: maintenance due is counted the same way (toolTypes).
 function robotFeedDue(){
   const now = Date.now();
-  let cost = 0; const types = [];
+  let cost = 0; const types = []; const toolTypes = [];
   for (const k of Object.keys(ANIMALS)){
     const st = S.farm.animals[k];
     if (!st || !st.count) continue;
     if (now - (st.lastFed||st.lastCollect||now) >= DAY){ cost += feedEach(k)*st.count; types.push(k); }
   }
-  return {cost:Math.round(cost*100)/100, types};
+  for (const k of Object.keys(TOOLS)){
+    const st = S.farm.tools[k];
+    if (!st || !st.count) continue;
+    if (now - (st.lastFed||st.lastCollect||now) >= DAY){ cost += maintainEach(k)*st.count; toolTypes.push(k); }
+  }
+  return {cost:Math.round(cost*100)/100, types, toolTypes};
 }
 function rentRobot(plot, kind){
   if (BANK.enabled) return bankEvent('rentRobot', {plot, kind: kind||'crop'});
   ensureFarm();
   if (!S.player) return;
   kind = kind||'crop';
-  const n = kind==='livestock' ? livestockPlots() : cropPlots();
-  if (plot < 0 || plot >= n){ toast('That plot does not exist yet — buy another '+(kind==='livestock'?'livestock':'crop')+' plot first.', true); return; }
+  const n = kind==='livestock' ? livestockPlots() : kind==='mine' ? minePlots() : cropPlots();
+  if (plot < 0 || plot >= n){ toast('That plot does not exist yet — buy another '+plotKindLabel(kind).toLowerCase()+' plot first.', true); return; }
   const ex = (S.farm.robots||[]).find(r=>r.plot===plot && (r.kind||'crop')===kind);
   if (S.rpo < ROBOT_RENT){ toast('Not enough RPO. Renting a robot costs '+fmt(ROBOT_RENT)+' RPO for 10 days.', true); return; }
   S.rpo -= ROBOT_RENT;
   if (ex){
     ex.until = Math.max(ex.until, Date.now()) + ROBOT_DAYS*DAY; // renew: extend the current rental by 10 days (never a 2nd robot on the same plot)
     save(); render();
-    toast('🔄 Robot on '+(kind==='livestock'?'Livestock':'Crop')+' Plot '+(plot+1)+' renewed for 10 more days ('+robotDaysLeft(ex)+' days left in total).');
+    toast('🔄 Robot on '+plotKindLabel(kind)+' Plot '+(plot+1)+' renewed for 10 more days ('+robotDaysLeft(ex)+' days left in total).');
     return;
   }
   S.farm.robots.push({plot, kind, until: Date.now() + ROBOT_DAYS*DAY});
   save(); render();
-  toast('🤖 Robot rented for '+(kind==='livestock'?'Livestock':'Crop')+' Plot '+(plot+1)+'! It works for 10 days: feeds your animals, harvests crops on time. Feed costs are still deducted from your balance.');
+  toast('🤖 Robot rented for '+plotKindLabel(kind)+' Plot '+(plot+1)+'! It works for 10 days: feeds your animals, maintains your tools, harvests crops on time. Feed and maintenance costs are still deducted from your balance.');
 }
 // Robot duties, run at the START of farmTick (before the neglect checks, so
 // a working robot always feeds/harvests in time). Feeding is skipped when
@@ -653,9 +690,9 @@ function robotTick(now){
   ensureFarm();
   const bots = activeRobots();
   if (!bots.length) return;
-  // 1) feed livestock (shared barn — any active robot tends it)
+  // 1) feed livestock + maintain tools (shared barn / shared tool shed — any active robot tends them)
   const due = robotFeedDue();
-  if (due.types.length){
+  if (due.types.length || due.toolTypes.length){
     if (S.rpo >= due.cost){
       S.rpo -= due.cost;
       for (const k of due.types){
@@ -665,9 +702,16 @@ function robotTick(now){
         st.fedLog = st.fedLog.filter(f=>now-f < 10*DAY);
         st.fedLog.push(now);
       }
+      for (const k of (due.toolTypes||[])){
+        const st = S.farm.tools[k];
+        st.lastFed = now;
+        if (!Array.isArray(st.fedLog)) st.fedLog = [];
+        st.fedLog = st.fedLog.filter(f=>now-f < 10*DAY);
+        st.fedLog.push(now);
+      }
       save();
     }
-    // else: not enough RPO — robot stops, animals stay unfed (normal rules)
+    // else: not enough RPO — robot stops, animals/tools stay unfed (normal rules)
   }
   // 2) harvest ready crops on time (only beds on plots WITH an active robot)
   for (const g of [...(S.farm.crops||[])]){
@@ -696,8 +740,8 @@ function sellFarmPlot(kind){
   if (BANK.enabled) return bankEvent('sellFarmPlot', {kind: kind||'crop'});
   ensureFarm();
   kind = kind||'crop';
-  const label = kind==='livestock' ? 'Livestock' : 'Crop';
-  const n = kind==='livestock' ? livestockPlots() : cropPlots();
+  const label = plotKindLabel(kind);
+  const n = kind==='livestock' ? livestockPlots() : kind==='mine' ? minePlots() : cropPlots();
   if (n <= 0){ toast('You own no '+label.toLowerCase()+' plot to sell.', true); return; }
   const p = n - 1; // highest-indexed plot of this kind
   if (robotOnPlot(p, kind)){ toast(label+' Plot '+(p+1)+' has an active robot. Wait for the rental to end before selling the plot.', true); return; }
@@ -709,6 +753,10 @@ function sellFarmPlot(kind){
     const newCap = (n-1) * CROP_VALUE_CAP_PER_PLOT;
     if (growingCropValue() > newCap){ toast('Your growing crops are worth '+fmt(growingCropValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Harvest or sell some crops first.', true); return; }
     S.farm.cropPlots = n - 1;
+  } else if (kind==='mine'){
+    const newCap = (n-1) * TOOL_VALUE_CAP_PER_PLOT;
+    if (toolValue() > newCap){ toast('Your tools are worth '+fmt(toolValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Sell some tools back first.', true); return; }
+    S.farm.minePlots = n - 1;
   } else {
     const newCap = (n-1) * LIVESTOCK_VALUE_CAP_PER_PLOT;
     if (livestockValue() > newCap){ toast('Your livestock is worth '+fmt(livestockValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Sell some animals first.', true); return; }
@@ -726,16 +774,18 @@ function buyFarmPlot(kind){
   if (BANK.enabled) return bankEvent('buyFarmPlot', {kind: kind||'crop'});
   ensureFarm();
   kind = kind||'crop';
-  const label = kind==='livestock' ? 'Livestock' : 'Crop';
+  const label = plotKindLabel(kind);
   if (S.rpo < FARM_PLOT_PRICE){ toast('Not enough RPO. A '+label.toLowerCase()+' plot costs '+fmt(FARM_PLOT_PRICE)+' RPO — mine, do quests, or buy RPO first.', true); return; }
   S.rpo -= FARM_PLOT_PRICE;
   // each plot type is bought on its own — a crop plot adds 5 garden beds,
-  // a livestock plot adds 33,000 RPO of livestock capacity (user 2 Des)
+  // a livestock plot adds 33,000 RPO of livestock capacity, a mining plot
+  // adds 33,000 RPO of tool capacity (user 2 Des)
   if (kind==='livestock') S.farm.livestockPlots = livestockPlots() + 1;
+  else if (kind==='mine') S.farm.minePlots = minePlots() + 1;
   else S.farm.cropPlots = cropPlots() + 1;
   S.farm.owned = true;
   save(); render();
-  toast('🌾 '+label+' plot #'+(kind==='livestock'?livestockPlots():cropPlots())+' bought! '+(kind==='livestock' ? 'Livestock capacity is now '+fmt(livestockCap())+' RPO.' : 'You can build up to '+bedCapacity()+' garden beds.'));
+  toast('🌾 '+label+' plot #'+(kind==='livestock'?livestockPlots():kind==='mine'?minePlots():cropPlots())+' bought! '+(kind==='livestock' ? 'Livestock capacity is now '+fmt(livestockCap())+' RPO.' : kind==='mine' ? 'Tool capacity is now '+fmt(toolCap())+' RPO.' : 'You can build up to '+bedCapacity()+' garden beds.'));
 }
 function ensureFarm(){
   if (!S.farm) S.farm = freshFarm();
@@ -775,6 +825,18 @@ function ensureFarm(){
     if (S.farm.animals[k].treatedAt === undefined) S.farm.animals[k].treatedAt = 0;
     // fedLog (1 Des): seed once from lastFed so old saves keep their most recent fed window — never re-seed an empty log.
     if (!Array.isArray(S.farm.animals[k].fedLog)) S.farm.animals[k].fedLog = S.farm.animals[k].lastFed ? [S.farm.animals[k].lastFed] : [];
+  });
+  // Tools (user 2 Des): mining is NEW — no migration gives a free mining
+  // plot or tool. Old saves start with minePlots 0 and empty tool sheds.
+  if (S.farm.minePlots === undefined) S.farm.minePlots = 0;
+  if (!S.farm.tools) S.farm.tools = {};
+  Object.keys(TOOLS).forEach(k=>{
+    if (!S.farm.tools[k]) S.farm.tools[k] = {count:0, lastCollect:0, sick:false, sickSince:0, lastFed:0, fedLog:[]};
+    if (S.farm.tools[k].sick === undefined) S.farm.tools[k].sick = false;
+    if (!S.farm.tools[k].sickSince) S.farm.tools[k].sickSince = 0;
+    if (S.farm.tools[k].lastFed === undefined) S.farm.tools[k].lastFed = Date.now();
+    if (S.farm.tools[k].treatedAt === undefined) S.farm.tools[k].treatedAt = 0;
+    if (!Array.isArray(S.farm.tools[k].fedLog)) S.farm.tools[k].fedLog = S.farm.tools[k].lastFed ? [S.farm.tools[k].lastFed] : [];
   });
   if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
   if (!Array.isArray(S.farm.robots)) S.farm.robots = []; // [{plot, until}] — one robot per plot max
@@ -820,12 +882,19 @@ function pendingWorkerRPO(){
 // sick or missing worker tends nothing.
 function workerTick(now){
   if (!workingWorkers().length) return;
-  // 1) feed livestock (same as the robot: 1 day's feed per animal type)
+  // 1) feed livestock + maintain tools (same as the robot: 1 day's feed / maintenance per type)
   const due = robotFeedDue();
-  if (due.types.length && S.rpo >= due.cost){
+  if ((due.types.length || (due.toolTypes||[]).length) && S.rpo >= due.cost){
     S.rpo -= due.cost;
     for (const k of due.types){
       const st = S.farm.animals[k];
+      st.lastFed = now;
+      if (!Array.isArray(st.fedLog)) st.fedLog = [];
+      st.fedLog = st.fedLog.filter(f=>now-f < 10*DAY);
+      st.fedLog.push(now);
+    }
+    for (const k of (due.toolTypes||[])){
+      const st = S.farm.tools[k];
       st.lastFed = now;
       if (!Array.isArray(st.fedLog)) st.fedLog = [];
       st.fedLog = st.fedLog.filter(f=>now-f < 10*DAY);
@@ -848,6 +917,19 @@ function workerTick(now){
     if (!st.lastCollect || now - st.lastCollect >= 7*DAY){
       const refTime = st.sick ? (st.sickSince || now) : now;
       const amt = animalPending(k, refTime);
+      if (amt > 0){
+        st.lastCollect = now;
+        S.rpo += amt;
+      }
+    }
+  }
+  // 4) collect tool ore when ready (every 7 days — mirrors animal produce)
+  for (const k of Object.keys(TOOLS)){
+    const st = S.farm.tools[k];
+    if (!st || !st.count) continue;
+    if (!st.lastCollect || now - st.lastCollect >= 7*DAY){
+      const refTime = st.sick ? (st.sickSince || now) : now;
+      const amt = toolPending(k, refTime);
       if (amt > 0){
         st.lastCollect = now;
         S.rpo += amt;
@@ -906,6 +988,37 @@ function farmTick(){
       st.sickSince = (st.lastCollect||now) + ANIMAL_SICK_AFTER;
       changed = true;
       toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — produce was left uncollected for 7 days. Treat them for '+fmt(ANIMAL_TREAT)+' RPO or they will die in 7 days.', true);
+    }
+  }
+  // --- neglect: tools mirror animals exactly — dull (sick) if ore is left
+  // >7 days OR unmaintained 3 days, broken (dead) if dull 7 days OR
+  // unmaintained 7 days. Dull = tumpul, broken = rusak (tool is lost).
+  for (const k of Object.keys(TOOLS)){
+    const st = S.farm.tools[k];
+    if (!st || !st.count) continue;
+    const lastFed = st.lastFed || st.lastCollect || now;
+    if (now - lastFed >= TOOL_FEED_DIE_AFTER){
+      st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
+      changed = true;
+      toast('💥 Your '+TOOLS[k].name+'(s) broke — left unmaintained for 7 days. You will need to buy new ones.', true);
+      continue;
+    }
+    if (st.sick){
+      if (now - (st.sickSince||now) >= TOOL_DIE_AFTER){
+        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
+        changed = true;
+        toast('💥 Your '+TOOLS[k].name+'(s) broke — left dull and unrepaired for 7 days. You will need to buy new ones.', true);
+      }
+    } else if (now - lastFed >= TOOL_FEED_SICK_AFTER && now - (st.treatedAt||0) >= TREAT_FEED_GRACE){
+      st.sick = true;
+      st.sickSince = lastFed + TOOL_FEED_SICK_AFTER;
+      changed = true;
+      toast('🔧 Your '+TOOLS[k].name+'(s) went dull — unmaintained for 3 days. Repair them for '+fmt(TOOL_TREAT)+' RPO or they will break in 7 days.', true);
+    } else if (now - (st.lastCollect||now) > TOOL_SICK_AFTER){
+      st.sick = true;
+      st.sickSince = (st.lastCollect||now) + TOOL_SICK_AFTER;
+      changed = true;
+      toast('🔧 Your '+TOOLS[k].name+'(s) went dull — ore was left uncollected for 7 days. Repair them for '+fmt(TOOL_TREAT)+' RPO or they will break in 7 days.', true);
     }
   }
   if (changed) save();
@@ -1568,10 +1681,6 @@ function renderActivities(){
     const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
     let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
     if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO +1 REP (weight gacha)';
-    if (k==='mining'){
-      const minedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.mining||0) : 0;
-      reward = 'Ore gacha: 5 / 10 / 15 / 25 RPO (max 25) +1 REP · '+minedToday+'/3 digs today';
-    }
     if (k==='petcare'){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       const n = S.pets.length || 1;
@@ -1638,7 +1747,7 @@ function renderFacilities(){
       : '') +
     '<button class="btn btn-sm mt" onclick="toggleWarehouseStock()">'+(warehouseStockOpen?'🔼 Hide Stock':'👁️ View Stock')+'</button></div>' +
   // Offices
-  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: fishing, mining and pet care earn RPO.</p>' +
+  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: fishing and pet care earn RPO — mining pays through your Mining Plot (⛏️ Mining tab).</p>' +
     '<button class="btn mt" onclick="switchTab(\'activities\')">Open Activities →</button></div>';
 }
 
@@ -1676,12 +1785,13 @@ function renderFarm(){
   const robotRow = (kind, i)=>{
     const r = robotOnPlot(i, kind);
     const st = r ? '✅ Active — '+robotDaysLeft(r)+' day'+(robotDaysLeft(r)===1?'':'s')+' left' : '— no robot';
-    const label = (kind==='livestock'?'Livestock':'Crop')+' Plot '+(i+1);
+    const label = plotKindLabel(kind)+' Plot '+(i+1);
     return '<div class="kv"><span>🤖 '+label+' robot</span><b>'+st+'</b></div>' +
       '<button class="btn btn-sm mt" onclick="rentRobot('+i+',\''+kind+'\')">'+(r?'🔄 Renew Robot — '+fmt(ROBOT_RENT)+' RPO':'🤖 Rent Robot — '+fmt(ROBOT_RENT)+' RPO')+'</button>';
   };
   const robotRows = Array.from({length: cropPlots()}, (_,i)=>robotRow('crop', i)).join('') +
-    Array.from({length: livestockPlots()}, (_,i)=>robotRow('livestock', i)).join('') + (_robotStopped ? '<p class="small mt" style="color:var(--red)">⚠️ Your robot stopped: today\'s feed costs '+fmt(_due.cost)+' RPO but your balance is '+fmt(S.rpo)+' RPO. Top up your balance and the robot resumes — until then the normal sick/death/wilt rules apply.</p>' : '');
+    Array.from({length: livestockPlots()}, (_,i)=>robotRow('livestock', i)).join('') +
+    Array.from({length: minePlots()}, (_,i)=>robotRow('mine', i)).join('') + (_robotStopped ? '<p class="small mt" style="color:var(--red)">⚠️ Your robot stopped: today\'s feed costs '+fmt(_due.cost)+' RPO but your balance is '+fmt(S.rpo)+' RPO. Top up your balance and the robot resumes — until then the normal sick/death/wilt rules apply.</p>' : '');
   // --- the farm plots must be bought (1,000 RPO each) — nothing in the game is free except your name + character ---
   if (!S.farm.owned){
     $('#farm-build').innerHTML =
@@ -1695,8 +1805,13 @@ function renderFarm(){
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
       '<p class="small">No RPO yet? Mine with the Free rig, do the daily check-in, quiz and quests on the Mining page — or buy RPO on Trade / Swap.</p>' +
-      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
-    renderGardens(); renderLivestock();
+      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>' +
+      '<div class="card"><h3>⛏️ Buy a Mining Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
+      '<p class="small">One mining plot gives <b>33,000 RPO of tool capacity</b>. Buy it, then buy pickaxes — they mine ore every day and we buy the ore back from you. No barn needed.</p>' +
+      '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+      '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
+      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">⛏️ Buy Mining Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+    renderGardens(); renderLivestock(); renderMining();
     $('#farm-workers').innerHTML = '<h3>🔒 Workers locked</h3><p class="small">Buy your farm plot first.</p>';
 
     return;
@@ -1729,9 +1844,15 @@ function renderFarm(){
     '<div class="kv"><span>Extra livestock plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
     '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Another Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
     '<p class="small mt">Sell a livestock plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered livestock plot is sold — it must have no active robot and your animals must still fit the capacity you keep.</p>' +
-    '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'livestock\')">💰 Sell a Livestock Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button>' +
-    '<h3 class="mt">🤖 Robots — '+fmt(ROBOT_RENT)+' RPO / 10 days per plot</h3>' +
-    '<p class="small">One robot per plot. It feeds your animals and harvests ready crops on time — feed costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again.</p>' +
+    '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'livestock\')">💰 Sell a Livestock Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
+    '<div class="card"><h3>⛏️ Mining Plots <span class="tag">'+minePlots()+' owned</span></h3>' +
+    '<p class="small">Each mining plot adds 33,000 RPO of tool capacity. Capacity now: '+fmt(toolCap())+' RPO.</p>' +
+    '<div class="kv"><span>Extra mining plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">⛏️ Buy Another Mining Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
+    '<p class="small mt">Sell a mining plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered mining plot is sold — it must have no active robot and your tools must still fit the capacity you keep.</p>' +
+    '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'mine\')">💰 Sell a Mining Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
+    '<div class="card"><h3>🤖 Robots — '+fmt(ROBOT_RENT)+' RPO / 10 days per plot</h3>' +
+    '<p class="small">One robot per plot. It feeds your animals, maintains your tools and harvests ready crops on time — feed and maintenance costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/dull/wilt rules apply again.</p>' +
     robotRows + '</div>';
 
 
@@ -1743,7 +1864,7 @@ function renderFarm(){
     (w0 ? '<div class="kv"><span>👷 '+esc(w0.name)+'</span><b><span class="pill green">✅ Working</span></b></div>' : '') +
     '<div class="kv"><span>Pending worker pay</span><b>'+fmt(pendW)+' RPO</b></div>' +
     '<div class="row-flex mt"><button class="btn btn-green btn-sm" onclick="collectWorkerPay()" '+(pendW>0?'':'disabled')+'>💰 Collect Pay</button></div>';
-  renderGardens(); renderLivestock();
+  renderGardens(); renderLivestock(); renderMining();
 
 
 }
@@ -1849,6 +1970,50 @@ function renderFarm(){
             '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, false))+' RPO</button>' +
             '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'));
   }).join('');
+}
+/* ---------- render: mining (user 2 Des) — mirrors Livestock, tools instead of animals ---------- */
+function renderMining(){
+  ensureFarm();
+  if (minePlots() === 0){
+    $('#mining-tools').innerHTML = '<div class="card"><h3>⛏️ What you can mine <span class="tag">preview</span></h3><p class="small">🔒 Buy a mining plot first to dig — these pickaxes are waiting for you.</p></div>' + Object.keys(TOOLS).map(k=>{
+      const t = TOOLS[k];
+      return '<div class="card"><h3>'+t.emoji+' '+t.name+' <span class="tag">'+fmt(t.price)+' RPO</span></h3>' +
+        '<div class="kv"><span>Mines</span><b>'+t.produce+' — '+t.perDay+' RPO/day each</b></div>' +
+        '<div class="kv"><span>Maintenance</span><b>'+fmt(maintainEach(k))+' RPO/day each</b></div></div>';
+    }).join('') + '<div class="card"><h3>⛏️ Buy a Mining Plot</h3><p class="small">One mining plot is 1,000 RPO and gives 33,000 RPO of tool capacity.</p><button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">⛏️ Buy Mining Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+    return;
+  }
+  const now = Date.now();
+  // --- tools: buy once, sell the ore to us (no barn needed) ---
+  $('#mining-tools').innerHTML = '<div class="card"><h3>⛏️ Tool capacity</h3><p class="small">Tool value: <b>'+fmt(toolValue())+' / '+fmt(toolCap())+' RPO</b> ('+minePlots()+' mining plot'+(minePlots()===1?'':'s')+' x 33,000) — capacity is measured by total RPO value, not tool count. Buy another mining plot to raise it.</p></div>' + Object.keys(TOOLS).map(k=>{
+    const t = TOOLS[k];
+    const st = S.farm.tools[k];
+    const dull = !!st.sick;
+    // a dull tool stops producing — pending is frozen at what it made before going dull
+    const refTime = dull ? (st.sickSince||now) : now;
+    const pend = toolPending(k, refTime);
+    const uncollectedDays = st.count>0 && !dull ? (now-(st.lastCollect||now))/DAY : 0;
+    const dieIn = dull ? (st.sickSince + TOOL_DIE_AFTER - now) : 0;
+    // maintenance: per-tool cost (10% of yield) — whole shed or nothing, no selective maintenance
+    const maintPer = maintainEach(k), maintCost = maintPer*st.count;
+    const unmaintainedDays = st.count>0 ? (now-(st.lastFed||st.lastCollect||now))/DAY : 0;
+    return '<div class="card"'+(dull?' style="border-color:var(--red)"':'')+'><h3>'+t.emoji+' '+t.name+' <span class="tag">owned ×'+st.count+'</span>'+(dull?' <span class="pill red">🔧 Dull</span>':'')+'</h3>' +
+      '<div class="kv"><span>Mines</span><b>'+t.produce+' — we buy it for '+t.perDay+' RPO/day each</b></div>' +
+      '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
+      (st.count>0 ? '<div class="kv"><span>Maintenance</span><b>'+fmt(maintPer)+' RPO each · last maintained '+(st.lastFed? Math.floor(unmaintainedDays)+'d ago':'never')+'</b></div>' : '') +
+      (dull
+        ? '<p class="small mt" style="color:var(--red)">⚠️ Dull — not producing! Repair soon or it will break in '+fmtDur(dieIn)+'. You can still sell it — the 50 RPO repair cost is deducted from the price.</p>' +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="repairTool(\''+k+'\')" '+(S.rpo>=TOOL_TREAT?'':'disabled')+'>🔧 Repair — '+fmt(TOOL_TREAT)+' RPO</button>' +
+          '<button class="btn btn-sm" onclick="maintainTools(\''+k+'\')" '+((st.count>0&&S.rpo>=maintCost)?'':'disabled')+'>🛠️ Maintain — '+fmt(maintCost)+' RPO</button>' +
+          '<button class="btn btn-sm" onclick="sellTool(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(toolSellbackPrice(k, true))+' RPO</button>' +
+          '<button class="btn btn-green btn-sm" onclick="collectTool(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>⛏️ Collect & Sell</button></div></div>'
+        : ((uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — tools go dull if ore is left uncollected for 7 days.</p>' : '') +
+          (unmaintainedDays>=2 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not maintained for '+Math.floor(unmaintainedDays)+' days — maintain them or they go dull at 3 days (break at 7).</p>' : '') +
+          '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyTool(\''+k+'\')" '+((S.rpo>=t.price)?'':'disabled')+'>Buy — '+fmt(t.price)+' RPO</button>' +
+          '<button class="btn btn-sm" onclick="maintainTools(\''+k+'\')" '+((st.count>0&&S.rpo>=maintCost)?'':'disabled')+'>🛠️ Maintain — '+fmt(maintCost)+' RPO</button>' +
+          '<button class="btn btn-sm" onclick="sellTool(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(toolSellbackPrice(k, false))+' RPO</button>' +
+          '<button class="btn btn-green btn-sm" onclick="collectTool(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>⛏️ Collect & Sell</button></div></div>'));
+}).join('');
 }
 /* ---------- farm actions ---------- */
 function buildFarm(kind, idx){
@@ -2091,6 +2256,126 @@ function sellAnimal(k){
   save(); render();
   toast(a.emoji+' Sold a '+a.name+' back to us for +'+fmt(price)+' RPO (95% of the '+fmt(a.price)+' RPO price'+(wasSick?' — 50 RPO treatment cost deducted':'')+').');
 }
+/* ---------- mining tools (user 2 Des): mirror livestock exactly ----------
+   Tool capacity: max 33,000 RPO TOTAL VALUE of tools PER MINING PLOT.
+   Pending ore: same fed-days math as animals (maintenance covers 24h).
+   No team stock for tools (house always has tools — user did not set a
+   stock limit); no barn needed — plot + tool is enough. */
+function toolPending(k, refTime){
+  const t = TOOLS[k];
+  const st = S.farm.tools[k];
+  if (!st || !st.count) return 0;
+  if (!Array.isArray(st.born)) st.born = Array(st.count).fill(st.lastCollect||refTime);
+  let totalDays = 0;
+  for (const b of st.born){
+    const start = Math.max(b, st.lastCollect||b);
+    const d = Math.min(TOOL_SICK_AFTER/DAY, fedDays(st, start, refTime));
+    if (d > 0) totalDays += d;
+  }
+  return Math.floor(t.perDay * totalDays);
+}
+const TOOL_VALUE_CAP_PER_PLOT = 33000;
+function toolCap(){ return minePlots() * TOOL_VALUE_CAP_PER_PLOT; }
+function toolValue(){
+  return Object.keys(TOOLS).reduce((s,k)=>s+((S.farm.tools[k]||{}).count||0)*TOOLS[k].price,0);
+}
+function buyTool(k){
+  if (BANK.enabled) return bankEvent('buyTool', {k});
+  ensureFarm();
+  if (minePlots()===0){ toast('Buy a mining plot first (1,000 RPO) — tools need a plot to work on.', true); return; }
+  if (S.farm.tools[k].sick){ toast('Your '+TOOLS[k].name+'(s) are dull — repair them first (50 RPO).', true); return; }
+  const t = TOOLS[k];
+  // capacity is measured by TOTAL RPO VALUE of tools — max 33,000 RPO per
+  // mining plot (user 2 Des), NOT tool count.
+  if (toolValue() + t.price > toolCap()){ toast('⛏️ Tool shed full! Tools are capped at '+fmt(toolCap())+' RPO total value ('+minePlots()+' mining plot'+(minePlots()===1?'':'s')+' x 33,000) — now '+fmt(toolValue())+' RPO. Buy another mining plot or sell some tools back first.', true); return; }
+  if (S.rpo < t.price){ toast('Not enough RPO. A '+t.name+' costs '+fmt(t.price)+' RPO.', true); return; }
+  S.rpo -= t.price;
+  const st = S.farm.tools[k];
+  if (!Array.isArray(st.born)) st.born = Array(st.count||0).fill(st.lastCollect||Date.now());
+  if (st.count===0){ st.lastCollect = Date.now(); st.lastFed = Date.now(); } // first tool of this type starts maintained
+  // NOTE: later buys never touch lastFed — buying 1 tool must not reset the
+  // whole shed's maintenance clock, or maintenance could be dodged with cheap purchases.
+  st.born.push(Date.now());
+  st.count++;
+  save(); render();
+  toast(t.emoji+' Bought a '+t.name+'! It mines '+t.produce+' — we buy it for '+t.perDay+' RPO/day.');
+}
+function collectTool(k){
+  if (BANK.enabled) return bankEvent('collectTool', {k});
+  const t = TOOLS[k];
+  const st = S.farm.tools[k];
+  if (!st.count) return;
+  // ore can only be sold once every 7 days (min) — same rule as animals
+  const since = Date.now() - (st.lastCollect||Date.now());
+  if (st.lastCollect && since < 7*DAY){
+    const left = Math.ceil((7*DAY - since)/DAY);
+    toast(t.emoji+' Ore is only ready to sell every 7 days — come back in '+left+' day'+(left>1?'s':'')+'.', true);
+    return;
+  }
+  // a dull tool stops producing — only what it made before going dull can be sold
+  const refTime = st.sick ? (st.sickSince||Date.now()) : Date.now();
+  const amt = toolPending(k, refTime);
+  if (amt<=0){ toast('Nothing to collect yet — ore accrues daily.', true); return; }
+  st.lastCollect = Date.now();
+  S.rpo += amt;
+  save(); render();
+  toast(t.emoji+' Sold '+t.produce+' to us for +'+fmt(amt)+' RPO.'+(st.sick ? ' Your '+t.name+'(s) are still dull — repair them for '+fmt(TOOL_TREAT)+' RPO to make them produce again.' : ''));
+}
+function repairTool(k){
+  if (BANK.enabled) return bankEvent('repairTool', {k});
+  ensureFarm();
+  const st = S.farm.tools[k];
+  if (!st || !st.sick || !st.count) return;
+  if (S.rpo < TOOL_TREAT){ toast('Need '+fmt(TOOL_TREAT)+' RPO to repair.', true); return; }
+  // collect the ore it made before going dull first, so nothing is lost
+  const pend = toolPending(k, st.sickSince||Date.now());
+  S.rpo -= TOOL_TREAT;
+  if (pend > 0) S.rpo += pend;
+  st.sick = false; st.sickSince = 0; st.lastCollect = Date.now(); st.treatedAt = Date.now();
+  // NOTE: repairing does NOT maintain — the tool is still unmaintained. Maintain it within
+  // the 1-hour grace or it will go dull again (grace only delays the re-dull).
+  save(); render();
+  toast('🔧 Repaired your '+TOOLS[k].name+'(s) — sharp and producing again!'+(pend>0 ? ' Also sold the ore from before they went dull: +'+fmt(pend)+' RPO.' : '')+' ⚠️ They still need maintenance — maintain them now ('+fmt(maintainEach(k))+' RPO each) or they will go dull again within an hour.');
+}
+// --- tool maintenance: per-tool cost (10% of daily yield), once a day.
+// Maintenance is binary: it only resets the clock (lastFed). Yield is purely
+// time-based, so maintaining twice in one day costs twice and adds NOTHING
+// extra. Maintenance never cures dullness; repairing never maintains.
+function maintainTools(k){
+  if (BANK.enabled) return bankEvent('maintainTool', {k});
+  ensureFarm();
+  const t = TOOLS[k];
+  const st = S.farm.tools[k];
+  if (!st || !st.count) return;
+  const cost = maintainEach(k) * st.count;
+  if (S.rpo < cost){ toast('Not enough RPO. Maintaining '+st.count+' '+t.name+'(s) costs '+fmt(cost)+' RPO ('+fmt(maintainEach(k))+' RPO each).', true); return; }
+  S.rpo -= cost;
+  st.lastFed = Date.now();
+  if (!Array.isArray(st.fedLog)) st.fedLog = [];
+  st.fedLog = st.fedLog.filter(f=>Date.now()-f < 10*DAY);
+  st.fedLog.push(Date.now());
+  save(); render();
+  toast('🔧 Maintained '+st.count+' '+t.name+'(s) — '+fmt(cost)+' RPO ('+fmt(maintainEach(k))+' RPO each).');
+}
+// --- sell back ONE tool to us, at 95% of its buy price (5% cut).
+// Sells the NEWEST tool (last born entry): its uncollected ore goes
+// with it; the older tools keep their own pending.
+function sellTool(k){
+  if (BANK.enabled) return bankEvent('sellTool', {k});
+  ensureFarm();
+  const t = TOOLS[k];
+  const st = S.farm.tools[k];
+  if (!st || !st.count) return;
+  const wasDull = !!st.sick;
+  if (!Array.isArray(st.born)) st.born = Array(st.count).fill(st.lastCollect||Date.now());
+  st.born.pop(); // the newest tool (smallest pending) leaves with its uncollected ore
+  st.count--;
+  if (st.count === 0){ st.lastCollect = 0; st.lastFed = 0; st.treatedAt = 0; st.born = []; st.sick = false; st.sickSince = 0; }
+  const price = toolSellbackPrice(k, wasDull);
+  S.rpo += price;
+  save(); render();
+  toast(t.emoji+' Sold a '+t.name+' back to us for +'+fmt(price)+' RPO (95% of the '+fmt(t.price)+' RPO price'+(wasDull?' — 50 RPO repair cost deducted':'')+').');
+}
 /* ---------- sell-back to the house: land plots + farm buildings (95%) ----------
    Land plots and farm buildings sell back at 95% of the buy price (5%
    cut — same as livestock and farm plots). A plot is sold as a unit:
@@ -2284,10 +2569,8 @@ function doActivity(k){
   const a = ACTIVITIES[k];
   if (BANK.enabled) return bankEvent('activity', {k});
   // fishing: bait + rod are RENTED — ONE price, 15 RPO = 3 casts, gacha weight rewards.
-  // 1st cast of the day is free. Mining: pickaxe rented, 10 RPO per dig,
-  // ore gacha pays max 25 RPO (no materials — Market only). Max 3 digs/day.
+  // 1st cast of the day is free.
   // (free RPO must stay small — otherwise it kills rig rentals)
-  const MINE_PAY = 10;
   let payCost = a.cost;
   if (k==='fishing'){
     const t = todayStr();
@@ -2297,13 +2580,6 @@ function doActivity(k){
     if ((S.actDaily.fishing||0) < 1){ payCost = 0; } // first cast of the day is free
     else if ((S.fishCasts||0) > 0){ payCost = 0; } // use a rented cast
     else { toast('🎣 No fishing casts left. Rent bait + rod: 15 RPO = 3 casts.', true); return; }
-  }
-  if (k==='mining'){
-    const t = todayStr();
-    if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
-    // safety cap: max 3 digs/day — otherwise mined materials flood the Market and we go bankrupt
-    if ((S.actDaily.mining||0) >= 3){ toast('⛏️ Daily mining limit reached (3 digs). Come back tomorrow!', true); return; }
-    payCost = MINE_PAY;
   }
   if (k==='petcare'){
     const t = todayStr();
@@ -2316,7 +2592,7 @@ function doActivity(k){
   const last = S.act[k]||0;
   if (Date.now()-last < a.cd){ toast('⏳ Wait a little before doing this again.', true); return; }
   if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
-  if (S.rpo < payCost){ toast('Not enough RPO. '+(k==='fishing'?'Rent a fishing pass first (15 RPO for 3 casts).':'Mining needs a rented pickaxe: 10 RPO per dig.'), true); return; }
+  if (S.rpo < payCost){ toast('Not enough RPO. Rent a fishing pass first (15 RPO for 3 casts).', true); return; }
   let rpo = a.rpo, rep = a.rep;
   if (k==='petcare'){ const n = S.pets.length; rpo = a.rpo * n; rep = a.rep * n; } // one click cares for ALL pets
   let extra = '';
@@ -2330,23 +2606,12 @@ function doActivity(k){
     const fish = ['Bluegill','Minnow','Perch','Catfish','Silver Trout','Rainbow Bass','Striped Pike','Golden Carp','Crystal Koi','Emerald Eel'][Math.floor(Math.random()*10)];
     extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO, +'+rep+' REP.';
   }
-  if (k==='mining'){
-    // ore gacha: pay 10 RPO rent, win up to 25 RPO (no materials — materials come from the Market only,
-    // so mining can never flood it). Odds: 50% 5 RPO, 30% 10, 15% 15, 5% 25 — EV 9 RPO.
-    const roll = Math.random();
-    if (roll < 0.5) rpo = 5;
-    else if (roll < 0.8) rpo = 10;
-    else if (roll < 0.95) rpo = 15;
-    else rpo = 25;
-    extra = '⛏️ Mined ore worth '+fmt(rpo)+' RPO! +'+rep+' REP.';
-  }
   S.rpo = S.rpo - payCost + rpo; S.rep += rep;
   S.act[k] = Date.now();
   if (k==='fishing'){
     S.actDaily.fishing = (S.actDaily.fishing||0) + 1;
     if (payCost === 0 && (S.actDaily.fishing||0) > 1 && (S.fishCasts||0) > 0) S.fishCasts--; // used a rented cast
   }
-  if (k==='mining') S.actDaily.mining = (S.actDaily.mining||0) + 1;
   if (k==='cooking'){ S.actDaily.cooking = (S.actDaily.cooking||0) + 1; (S.actDaily.cookingSlots = S.actDaily.cookingSlots||[]).push(S._cookingSlot); }
   if (k==='petcare') S.actDaily.petcare = (S.actDaily.petcare||0) + 1;
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
@@ -2526,7 +2791,6 @@ function mapInteractables(){
   const list = [
     {key:'fish', x:27.5*TILE, y:6*TILE, label:'🎣 Fish at the Lake', zone:'Lake', run:()=>doActivity('fishing')},
     {key:'farmpond', x:8.3*TILE, y:7*TILE, label:'🎣 Fish at the Farm Pond', zone:'Farm', run:()=>doActivity('fishing')},
-    {key:'mine', x:11.25*TILE, y:6*TILE, label:'⛏️ Mine Ore', zone:'Quarry', run:()=>doActivity('mining')},
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},

@@ -23513,6 +23513,12 @@ var ANIMALS = {
   sheep: { price: 2070, perDay: 23, feed: 2.3 },
   cow: { price: 22500, perDay: 250, feed: 25 }
 };
+var TOOLS = {
+  wood: { price: 225, perDay: 2.5, feed: 0.25 },
+  stone: { price: 2070, perDay: 23, feed: 2.3 },
+  iron: { price: 2250, perDay: 25, feed: 2.5 },
+  diamond: { price: 22500, perDay: 250, feed: 25 }
+};
 var FARM_BUILD = {
   cottage: { mats: { wood: 10 } },
   barn: { mats: { wood: 5, stone: 2 } },
@@ -23551,23 +23557,28 @@ var FARM_PLOT_PRICE = 1e3;
 var FARM_PLOT_SELLBACK = 950;
 var LIVESTOCK_VALUE_CAP_PER_PLOT = 33e3;
 var CROP_VALUE_CAP_PER_PLOT = 33e3;
+var TOOL_VALUE_CAP_PER_PLOT = 33e3;
 var ANIMAL_TREAT = 50;
 var ANIMAL_SICK_AFTER = 7 * DAY;
 var ANIMAL_DIE_AFTER = 7 * DAY;
 var ANIMAL_FEED_SICK_AFTER = 3 * DAY;
 var ANIMAL_FEED_DIE_AFTER = 7 * DAY;
+var TOOL_TREAT = 50;
+var TOOL_SICK_AFTER = 7 * DAY;
+var TOOL_DIE_AFTER = 7 * DAY;
+var TOOL_FEED_SICK_AFTER = 3 * DAY;
+var TOOL_FEED_DIE_AFTER = 7 * DAY;
 var TREAT_FEED_GRACE = 1 * HOUR;
 var CROP_WITHER_AFTER = 24 * HOUR;
 var ROBOT_RENT = 300;
 var ROBOT_DAYS = 10;
 var WORKER_PAY = 3;
 var FISH_PASS = { price: 15, casts: 3, odds: [{ w: "500g", p: 0.5, rpo: 2 }, { w: "1kg", p: 0.4, rpo: 5 }, { w: "3kg", p: 0.07, rpo: 15 }, { w: "7kg", p: 0.03, rpo: 25 }] };
-var MINE_PAY = 10;
 var PETS = { cat: 300, dog: 300 };
 var MEALS = { meal: { price: 5, hunger: 40, name: "Meal" }, feast: { price: 10, hunger: 80, name: "Feast" } };
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
-var ACT_CD = { fishing: 1 * MIN, mining: 5 * MIN, petcare: 2 * MIN };
+var ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
 var ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
   "https://javi77777.github.io",
   "https://rpo-game-bank.aura-spirits-game.workers.dev"
@@ -23739,7 +23750,11 @@ function freshFarm() {
   Object.keys(ANIMALS).forEach((k) => {
     animals[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0, fedLog: [] };
   });
-  return { owned: false, cropPlots: 0, livestockPlots: 0, robots: [], crops: [], animals, workers: [], workerLast: Date.now(), built: { cottage: false, barn: false, beds: [] } };
+  const tools = {};
+  Object.keys(TOOLS).forEach((k) => {
+    tools[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0, fedLog: [] };
+  });
+  return { owned: false, cropPlots: 0, livestockPlots: 0, minePlots: 0, robots: [], crops: [], animals, tools, workers: [], workerLast: Date.now(), built: { cottage: false, barn: false, beds: [] } };
 }
 function freshAccount(wallet) {
   const today = gameDate();
@@ -23795,6 +23810,13 @@ function ensureFarmShape(acct) {
     if (!Array.isArray(f2.animals[k].fedLog)) f2.animals[k].fedLog = f2.animals[k].lastFed ? [f2.animals[k].lastFed] : [];
     if (!Array.isArray(f2.animals[k].born)) f2.animals[k].born = Array(f2.animals[k].count || 0).fill(f2.animals[k].lastCollect || Date.now());
   });
+  if (f2.minePlots === void 0) f2.minePlots = 0;
+  if (!f2.tools) f2.tools = {};
+  Object.keys(TOOLS).forEach((k) => {
+    if (!f2.tools[k]) f2.tools[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0, fedLog: [] };
+    if (!Array.isArray(f2.tools[k].fedLog)) f2.tools[k].fedLog = f2.tools[k].lastFed ? [f2.tools[k].lastFed] : [];
+    if (!Array.isArray(f2.tools[k].born)) f2.tools[k].born = Array(f2.tools[k].count || 0).fill(f2.tools[k].lastCollect || Date.now());
+  });
   if (f2.plots) {
     f2.cropPlots = f2.plots;
     f2.livestockPlots = f2.plots;
@@ -23811,7 +23833,7 @@ function ensureFarmShape(acct) {
   }
   if (!f2.workerLast) f2.workerLast = Date.now();
   for (const w of f2.workers) if (!w.hiredAt) w.hiredAt = f2.workerLast;
-  f2.owned = (f2.cropPlots || 0) + (f2.livestockPlots || 0) > 0;
+  f2.owned = (f2.cropPlots || 0) + (f2.livestockPlots || 0) + (f2.minePlots || 0) > 0;
 }
 function cropPlots(acct) {
   return acct.farm.cropPlots || 0;
@@ -23819,11 +23841,17 @@ function cropPlots(acct) {
 function livestockPlots(acct) {
   return acct.farm.livestockPlots || 0;
 }
+function minePlots(acct) {
+  return acct.farm.minePlots || 0;
+}
 function farmPlots(acct) {
-  return cropPlots(acct) + livestockPlots(acct);
+  return cropPlots(acct) + livestockPlots(acct) + minePlots(acct);
 }
 function livestockCap(acct) {
   return livestockPlots(acct) * LIVESTOCK_VALUE_CAP_PER_PLOT;
+}
+function mineCap(acct) {
+  return minePlots(acct) * TOOL_VALUE_CAP_PER_PLOT;
 }
 function cropCap(acct) {
   return cropPlots(acct) * CROP_VALUE_CAP_PER_PLOT;
@@ -23907,6 +23935,28 @@ function feedEach(k) {
 function sellbackPrice(k, sick) {
   return ANIMALS[k].price * 0.95 - (sick ? ANIMAL_TREAT : 0);
 }
+function mineValue(acct) {
+  return Object.keys(TOOLS).reduce((s, k) => s + ((acct.farm.tools[k] || {}).count || 0) * TOOLS[k].price, 0);
+}
+function toolPending(acct, k, refTime) {
+  const t = TOOLS[k];
+  const st = acct.farm.tools[k];
+  if (!st || !st.count) return 0;
+  if (!Array.isArray(st.born)) st.born = Array(st.count).fill(st.lastCollect || refTime);
+  let totalDays = 0;
+  for (const b2 of st.born) {
+    const start = Math.max(b2, st.lastCollect || b2);
+    const d = Math.min(TOOL_SICK_AFTER / DAY, fedDays(st, start, refTime));
+    if (d > 0) totalDays += d;
+  }
+  return Math.floor(t.perDay * totalDays);
+}
+function maintainEach(k) {
+  return TOOLS[k].feed;
+}
+function toolSellbackPrice(k, dull) {
+  return TOOLS[k].price * 0.95 - (dull ? TOOL_TREAT : 0);
+}
 function cropSellback(k) {
   return Math.round(cropCost(k) * 0.95 * 100) / 100;
 }
@@ -23952,6 +24002,7 @@ function robotTick(acct, now) {
   if (!bots.length) return;
   let cost = 0;
   const types = [];
+  const toolTypes = [];
   for (const k of Object.keys(ANIMALS)) {
     const st = acct.farm.animals[k];
     if (!st || !st.count) continue;
@@ -23960,10 +24011,25 @@ function robotTick(acct, now) {
       types.push(k);
     }
   }
-  if (types.length && acct.balance >= cost) {
+  for (const k of Object.keys(TOOLS)) {
+    const st = acct.farm.tools[k];
+    if (!st || !st.count) continue;
+    if (now - (st.lastFed || st.lastCollect || now) >= DAY) {
+      cost += M(maintainEach(k)) * st.count;
+      toolTypes.push(k);
+    }
+  }
+  if ((types.length || toolTypes.length) && acct.balance >= cost) {
     acct.balance -= cost;
     for (const k of types) {
       const st = acct.farm.animals[k];
+      st.lastFed = now;
+      if (!Array.isArray(st.fedLog)) st.fedLog = [];
+      st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
+      st.fedLog.push(now);
+    }
+    for (const k of toolTypes) {
+      const st = acct.farm.tools[k];
       st.lastFed = now;
       if (!Array.isArray(st.fedLog)) st.fedLog = [];
       st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
@@ -23984,6 +24050,7 @@ function workerTick(acct, now) {
   if (!workingWorkers(acct).length) return;
   let cost = 0;
   const types = [];
+  const toolTypes = [];
   for (const k of Object.keys(ANIMALS)) {
     const st = acct.farm.animals[k];
     if (!st || !st.count) continue;
@@ -23992,10 +24059,25 @@ function workerTick(acct, now) {
       types.push(k);
     }
   }
-  if (types.length && acct.balance >= cost) {
+  for (const k of Object.keys(TOOLS)) {
+    const st = acct.farm.tools[k];
+    if (!st || !st.count) continue;
+    if (now - (st.lastFed || st.lastCollect || now) >= DAY) {
+      cost += M(maintainEach(k)) * st.count;
+      toolTypes.push(k);
+    }
+  }
+  if ((types.length || toolTypes.length) && acct.balance >= cost) {
     acct.balance -= cost;
     for (const k of types) {
       const st = acct.farm.animals[k];
+      st.lastFed = now;
+      if (!Array.isArray(st.fedLog)) st.fedLog = [];
+      st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
+      st.fedLog.push(now);
+    }
+    for (const k of toolTypes) {
+      const st = acct.farm.tools[k];
       st.lastFed = now;
       if (!Array.isArray(st.fedLog)) st.fedLog = [];
       st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
@@ -24016,6 +24098,18 @@ function workerTick(acct, now) {
     if (!st.lastCollect || now - st.lastCollect >= 7 * DAY) {
       const refTime = st.sick ? st.sickSince || now : now;
       const amt = animalPending(acct, k, refTime);
+      if (amt > 0) {
+        st.lastCollect = now;
+        acct.balance += M(amt);
+      }
+    }
+  }
+  for (const k of Object.keys(TOOLS)) {
+    const st = acct.farm.tools[k];
+    if (!st || !st.count) continue;
+    if (!st.lastCollect || now - st.lastCollect >= 7 * DAY) {
+      const refTime = st.sick ? st.sickSince || now : now;
+      const amt = toolPending(acct, k, refTime);
       if (amt > 0) {
         st.lastCollect = now;
         acct.balance += M(amt);
@@ -24065,6 +24159,40 @@ function farmTick(acct, now) {
     } else if (now - (st.lastCollect || now) > ANIMAL_SICK_AFTER) {
       st.sick = true;
       st.sickSince = (st.lastCollect || now) + ANIMAL_SICK_AFTER;
+    }
+  }
+  for (const k of Object.keys(TOOLS)) {
+    const st = acct.farm.tools[k];
+    if (!st || !st.count) continue;
+    const lastFed = st.lastFed || st.lastCollect || now;
+    if (now - lastFed >= TOOL_FEED_DIE_AFTER) {
+      st.count = 0;
+      st.sick = false;
+      st.sickSince = 0;
+      st.lastCollect = 0;
+      st.born = [];
+      st.lastFed = 0;
+      st.treatedAt = 0;
+      st.fedLog = [];
+      continue;
+    }
+    if (st.sick) {
+      if (now - (st.sickSince || now) >= TOOL_DIE_AFTER) {
+        st.count = 0;
+        st.sick = false;
+        st.sickSince = 0;
+        st.lastCollect = 0;
+        st.born = [];
+        st.lastFed = 0;
+        st.treatedAt = 0;
+        st.fedLog = [];
+      }
+    } else if (now - lastFed >= TOOL_FEED_SICK_AFTER && now - (st.treatedAt || 0) >= TREAT_FEED_GRACE) {
+      st.sick = true;
+      st.sickSince = lastFed + TOOL_FEED_SICK_AFTER;
+    } else if (now - (st.lastCollect || now) > TOOL_SICK_AFTER) {
+      st.sick = true;
+      st.sickSince = (st.lastCollect || now) + TOOL_SICK_AFTER;
     }
   }
 }
@@ -24203,20 +24331,21 @@ var EVENTS = {
   },
   // ---- farm plots / buildings ----
   buyFarmPlot(acct, p, now) {
-    const kind = p.kind === "livestock" ? "livestock" : "crop";
+    const kind = p.kind === "livestock" ? "livestock" : p.kind === "mine" ? "mine" : "crop";
     pay(acct, M(FARM_PLOT_PRICE), "A " + kind + " plot costs " + fmtRpo(M(FARM_PLOT_PRICE)) + " RPO.");
     if (kind === "livestock") acct.farm.livestockPlots = livestockPlots(acct) + 1;
+    else if (kind === "mine") acct.farm.minePlots = minePlots(acct) + 1;
     else acct.farm.cropPlots = cropPlots(acct) + 1;
     acct.farm.owned = true;
     ensureFarmShape(acct);
-    return { message: kind === "livestock" ? "\u{1F404} Livestock plot #" + acct.farm.livestockPlots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." : "\u{1F331} Crop plot #" + acct.farm.cropPlots + " bought! You can build up to " + cropPlots(acct) * FARM_BEDS_PER_PLOT + " garden beds." };
+    return { message: kind === "livestock" ? "\u{1F404} Livestock plot #" + acct.farm.livestockPlots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." : kind === "mine" ? "\u26CF\uFE0F Mining plot #" + acct.farm.minePlots + " bought! Tool capacity is now " + fmtRpo(M(mineCap(acct))) + " RPO." : "\u{1F331} Crop plot #" + acct.farm.cropPlots + " bought! You can build up to " + cropPlots(acct) * FARM_BEDS_PER_PLOT + " garden beds." };
   },
   sellFarmPlot(acct, p, now) {
-    const kind = p.kind === "livestock" ? "livestock" : "crop";
-    const n2 = kind === "livestock" ? livestockPlots(acct) : cropPlots(acct);
+    const kind = p.kind === "livestock" ? "livestock" : p.kind === "mine" ? "mine" : "crop";
+    const n2 = kind === "livestock" ? livestockPlots(acct) : kind === "mine" ? minePlots(acct) : cropPlots(acct);
     need(n2 > 0, "You own no " + kind + " plot to sell.");
     const idx = n2 - 1;
-    need(!robotOnPlot(acct, idx, now, kind), (kind === "livestock" ? "Livestock" : "Crop") + " Plot " + (idx + 1) + " has an active robot. Wait for the rental to end first.");
+    need(!robotOnPlot(acct, idx, now, kind), (kind === "livestock" ? "Livestock" : kind === "mine" ? "Mining" : "Crop") + " Plot " + (idx + 1) + " has an active robot. Wait for the rental to end first.");
     if (kind === "crop") {
       for (let b2 = idx * FARM_BEDS_PER_PLOT; b2 < (idx + 1) * FARM_BEDS_PER_PLOT; b2++) {
         need(!acct.farm.built.beds[b2], "Crop Plot " + (idx + 1) + " still has built beds. Sell the beds first.");
@@ -24225,6 +24354,10 @@ var EVENTS = {
       const newCap = (n2 - 1) * CROP_VALUE_CAP_PER_PLOT;
       need(growingCropValue(acct) <= newCap, "Your growing crops are worth more than the capacity you would have left.");
       acct.farm.cropPlots = n2 - 1;
+    } else if (kind === "mine") {
+      const newCap = (n2 - 1) * TOOL_VALUE_CAP_PER_PLOT;
+      need(mineValue(acct) <= newCap, "Your tools are worth more than the capacity you would have left. Sell some tools back first.");
+      acct.farm.minePlots = n2 - 1;
     } else {
       const newCap = (n2 - 1) * LIVESTOCK_VALUE_CAP_PER_PLOT;
       need(livestockValue(acct) <= newCap, "Your livestock is worth more than the capacity you would have left. Sell some animals first.");
@@ -24234,7 +24367,7 @@ var EVENTS = {
     acct.farm.robots = (acct.farm.robots || []).filter((r) => !(r.plot === idx && (r.kind || "crop") === kind));
     acct.balance += M(FARM_PLOT_SELLBACK);
     ensureFarmShape(acct);
-    return { message: "\u{1F33E} " + (kind === "livestock" ? "Livestock" : "Crop") + " Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (95%)." };
+    return { message: "\u{1F33E} " + (kind === "livestock" ? "Livestock" : kind === "mine" ? "Mining" : "Crop") + " Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (95%)." };
   },
   buildFarm(acct, p, now) {
     const b2 = FARM_BUILD[p.kind];
@@ -24274,18 +24407,19 @@ var EVENTS = {
   },
   rentRobot(acct, p, now) {
     const plot = Number(p.plot);
-    const kind = p.kind === "livestock" ? "livestock" : "crop";
-    const n2 = kind === "livestock" ? livestockPlots(acct) : cropPlots(acct);
+    const kind = p.kind === "livestock" ? "livestock" : p.kind === "mine" ? "mine" : "crop";
+    const n2 = kind === "livestock" ? livestockPlots(acct) : kind === "mine" ? minePlots(acct) : cropPlots(acct);
     need(Number.isInteger(plot) && plot >= 0 && plot < n2, "That plot does not exist yet.");
     pay(acct, M(ROBOT_RENT), "Renting a robot costs " + fmtRpo(M(ROBOT_RENT)) + " RPO for 10 days.");
     const ex = (acct.farm.robots || []).find((r) => r.plot === plot && (r.kind || "crop") === kind);
+    const label = kind === "livestock" ? "Livestock" : kind === "mine" ? "Mining" : "Crop";
     if (ex) {
       ex.until = Math.max(ex.until, now) + ROBOT_DAYS * DAY;
       const left = Math.max(0, Math.ceil((ex.until - now) / DAY));
-      return { message: "\u{1F504} Robot on " + (kind === "livestock" ? "Livestock" : "Crop") + " Plot " + (plot + 1) + " renewed for 10 more days (" + left + " days left in total)." };
+      return { message: "\u{1F504} Robot on " + label + " Plot " + (plot + 1) + " renewed for 10 more days (" + left + " days left in total)." };
     }
     acct.farm.robots.push({ plot, kind, until: now + ROBOT_DAYS * DAY });
-    return { message: "\u{1F916} Robot rented for " + (kind === "livestock" ? "Livestock" : "Crop") + " Plot " + (plot + 1) + "! It works for 10 days: feeds your animals, harvests crops on time." };
+    return { message: "\u{1F916} Robot rented for " + label + " Plot " + (plot + 1) + "! It works for 10 days: feeds your animals, maintains your tools, harvests crops on time." };
   },
   // ---- crops ----
   plantCrop(acct, p, now, ctx) {
@@ -24425,6 +24559,88 @@ var EVENTS = {
     if (ctx && ctx.stock) ctx.stock.animals[p.k] = (ctx.stock.animals[p.k] || 0) + 1;
     return { message: "Sold an animal back to us for +" + fmtRpo(M(price)) + " RPO (95%" + (wasSick ? " \u2014 50 RPO treatment cost deducted" : "") + ")." };
   },
+  // ---- mining tools (user 2 Des): mirror livestock exactly. No team stock
+  // for tools (house always has tools); no barn needed — plot + tool is enough.
+  buyTool(acct, p, now) {
+    const t = TOOLS[p.k];
+    need(t, "Unknown tool.");
+    need(minePlots(acct) > 0, "Buy a mining plot first (1,000 RPO) \u2014 tools need a plot to work on.");
+    const st = acct.farm.tools[p.k];
+    need(!st.sick, "Your tools are dull \u2014 repair them first (50 RPO).");
+    need(mineValue(acct) + t.price <= mineCap(acct), "\u26CF\uFE0F Tool shed full! Tools are capped at " + fmtRpo(M(mineCap(acct))) + " RPO total value.");
+    pay(acct, M(t.price), "Not enough RPO.");
+    if (!Array.isArray(st.born)) st.born = Array(st.count || 0).fill(st.lastCollect || now);
+    if (st.count === 0) {
+      st.lastCollect = now;
+      st.lastFed = now;
+    }
+    st.born.push(now);
+    st.count++;
+    return { message: "Bought a tool! It mines ore every day \u2014 we buy it for " + t.perDay + " RPO/day." };
+  },
+  collectTool(acct, p, now) {
+    const t = TOOLS[p.k];
+    need(t, "Unknown tool.");
+    const st = acct.farm.tools[p.k];
+    need(st && st.count > 0, "You own no such tool.");
+    const since = now - (st.lastCollect || now);
+    if (st.lastCollect && since < 7 * DAY) {
+      const left = Math.ceil((7 * DAY - since) / DAY);
+      throw new Error("Ore is only ready to sell every 7 days \u2014 come back in " + left + " day" + (left > 1 ? "s" : "") + ".");
+    }
+    const refTime = st.sick ? st.sickSince || now : now;
+    const amt = toolPending(acct, p.k, refTime);
+    need(amt > 0, "Nothing to collect yet \u2014 ore accrues daily.");
+    st.lastCollect = now;
+    acct.balance += M(amt);
+    return { message: "Sold ore for +" + fmtRpo(M(amt)) + " RPO." + (st.sick ? " Your tools are still dull \u2014 repair them for 50 RPO to make them produce again." : "") };
+  },
+  maintainTool(acct, p, now) {
+    const t = TOOLS[p.k];
+    need(t, "Unknown tool.");
+    const st = acct.farm.tools[p.k];
+    need(st && st.count > 0, "You own no such tool.");
+    const cost = M(maintainEach(p.k)) * st.count;
+    pay(acct, cost, "Maintaining " + st.count + " tool(s) costs " + fmtRpo(cost) + " RPO.");
+    st.lastFed = now;
+    if (!Array.isArray(st.fedLog)) st.fedLog = [];
+    st.fedLog = st.fedLog.filter((f2) => now - f2 < 10 * DAY);
+    st.fedLog.push(now);
+    return { message: "\u{1F527} Maintained " + st.count + " tool(s) \u2014 " + fmtRpo(cost) + " RPO. They produce for the next 24h." };
+  },
+  repairTool(acct, p, now) {
+    const st = acct.farm.tools[p.k];
+    need(st && st.sick && st.count > 0, "No dull tool to repair.");
+    pay(acct, M(TOOL_TREAT), "Need " + TOOL_TREAT + " RPO to repair.");
+    const pend = toolPending(acct, p.k, st.sickSince || now);
+    if (pend > 0) acct.balance += M(pend);
+    st.sick = false;
+    st.sickSince = 0;
+    st.lastCollect = now;
+    st.treatedAt = now;
+    return { message: "\u{1F527} Repaired your tools \u2014 sharp and producing again!" + (pend > 0 ? " Also sold the ore from before they went dull: +" + fmtRpo(M(pend)) + " RPO." : "") + " \u26A0\uFE0F They still need maintenance \u2014 maintain them now or they will go dull again within an hour." };
+  },
+  sellTool(acct, p, now) {
+    const t = TOOLS[p.k];
+    need(t, "Unknown tool.");
+    const st = acct.farm.tools[p.k];
+    need(st && st.count > 0, "You own no such tool.");
+    const wasDull = !!st.sick;
+    if (!Array.isArray(st.born)) st.born = Array(st.count).fill(st.lastCollect || now);
+    st.born.pop();
+    st.count--;
+    if (st.count === 0) {
+      st.lastCollect = 0;
+      st.lastFed = 0;
+      st.treatedAt = 0;
+      st.born = [];
+      st.sick = false;
+      st.sickSince = 0;
+    }
+    const price = toolSellbackPrice(p.k, wasDull);
+    acct.balance += M(price);
+    return { message: "Sold a tool back to us for +" + fmtRpo(M(price)) + " RPO (95%" + (wasDull ? " \u2014 50 RPO repair cost deducted" : "") + ")." };
+  },
   // ---- workers ----
   collectWorkerPay(acct, p, now) {
     const amt = pendingWorkerRPO(acct, now);
@@ -24481,7 +24697,6 @@ Object.assign(EVENTS, {
     need(cd !== void 0, "Unknown activity.");
     need(now - last >= cd, "\u23F3 Wait a little before doing this again.");
     if (k === "fishing") return activityFishing(acct, now);
-    if (k === "mining") return activityMining(acct, now);
     if (k === "petcare") {
       need((acct.day.petcare || 0) < 1, "\u{1F43E} Pets already cared for today. Come back tomorrow!");
       need(acct.pets.length > 0, "\u{1F43E} Buy a pet at the Pet Shop first.");
@@ -24598,21 +24813,6 @@ function activityFishing(acct, now) {
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
   return { message: "\u{1F3A3} Caught a fish (" + w + ")! +" + fmtRpo(M(rpo)) + " RPO, +1 REP.", extra: { weight: w, rpo } };
-}
-function activityMining(acct, now) {
-  need((acct.day.mining || 0) < 3, "\u26CF\uFE0F Daily mining limit reached (3 digs). Come back tomorrow!");
-  pay(acct, M(MINE_PAY), "Mining needs a rented pickaxe: 10 RPO per dig.");
-  const roll = Math.random();
-  let rpo;
-  if (roll < 0.5) rpo = 5;
-  else if (roll < 0.8) rpo = 10;
-  else if (roll < 0.95) rpo = 15;
-  else rpo = 25;
-  acct.balance += M(rpo);
-  acct.rep += 1;
-  acct.act.mining = now;
-  acct.day.mining = (acct.day.mining || 0) + 1;
-  return { message: "\u26CF\uFE0F Mined ore worth " + fmtRpo(M(rpo)) + " RPO! +1 REP.", extra: { rpo } };
 }
 var WalletLock = class {
   constructor(state, env) {
