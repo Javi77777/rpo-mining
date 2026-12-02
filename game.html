@@ -1053,7 +1053,7 @@ let S = null;
 function freshState(){
   return {
     player:null, rpo:0, rep:0,
-    hunger:100, health:100, happiness:50, sick:false,
+    hunger:100, health:100, happiness:50, sick:false, hungrySince:0,
     lastSeen:Date.now(), lastLogin:null, streak:0,
     land:[], inventory:{}, meals:0, feasts:0, pets:[],
     petLastCare:0, petSick:false, petSickSince:0, // pets: sick if no Pet Care for 7 days (user 2 Des 13:10), never die
@@ -1173,6 +1173,7 @@ function bankApplySnapshot(s){
   if (s.hunger !== undefined) S.hunger = s.hunger;
   if (s.health !== undefined) S.health = s.health;
   if (s.sick !== undefined) S.sick = !!s.sick;
+  if (s.hungrySince !== undefined) S.hungrySince = s.hungrySince;
   S.land = s.land || []; S.inventory = s.inventory || {};
   S.meals = s.meals || 0; S.feasts = s.feasts || 0;
   S.pets = s.pets || []; S.skills = s.skills || [];
@@ -1443,9 +1444,22 @@ function tick(){
     if (mins > 0){
       const hungerBefore = S.hunger;
       S.hunger = Math.max(0, S.hunger - mins/36);          // -1 per 36 min = -40/day (user 2 Des: Meal +40 lasts 24h, Feast +80 lasts 48h)
-      // Health decays ONLY while starving (hunger already 0): count just the time after hunger hit 0.
+      // Hunger warning (user 2 Des): hunger 0 starts a 12h warning (hungrySince);
+      // health does NOT drop during the warning. After 12h the player gets sick
+      // at health 50, then starving drains -5/hour again (heal is the only cure).
       const starveMins = Math.max(0, mins - hungerBefore*36);
-      if (S.hunger <= 0 && starveMins > 0) S.health = Math.max(0, S.health - (starveMins/60)*5); // -5/hour while starving
+      if (S.hunger <= 0 && starveMins > 0){
+        if (!S.hungrySince) S.hungrySince = now - starveMins*MIN;
+        const warnEnd = S.hungrySince + 12*HOUR;
+        if (now >= warnEnd){
+          if (!S.sick){ S.sick = true; S.health = Math.min(S.health, 50); }
+          const drainStart = Math.max(now - starveMins*MIN, warnEnd);
+          const drainMins = Math.max(0, (now - drainStart)/MIN);
+          S.health = Math.max(0, S.health - (drainMins/60)*5);
+        }
+      } else if (S.hunger > 0){
+        S.hungrySince = 0;
+      }
       if (S.health <= 50 && S.health > 0) S.sick = true;
       if (S.health <= 0) S.health = 0;
     }
@@ -1521,11 +1535,20 @@ function updateConnectGate(){
   if (!S.player || BANK.enabled){ g.innerHTML = ''; return; }
   g.innerHTML = '<div class="connect-gate"><div class="card"><h3>🏦 Connect your wallet to play</h3><p class="small">Your RPO is saved on the <b>Game Bank</b> server, so it can be withdrawn. Playing without a wallet only earns local demo RPO that cannot be withdrawn and is lost when you connect — so the game asks you to connect first.</p><button class="btn" onclick="bankConnect()">🔗 Connect Wallet</button></div></div>';
 }
+function hungerWarningText(){
+  // 12h hunger warning (user 2 Des): hunger 0 starts the clock; health does
+  // not drop until the warning ends. Returns '' when no warning is active.
+  if (S.hunger > 0 || !S.hungrySince || S.sick) return '';
+  const leftMs = 12*HOUR - (Date.now() - S.hungrySince);
+  if (leftMs <= 0) return '';
+  return '⚠️ HUNGRY — eat within '+Math.ceil(leftMs / HOUR)+'h or you\'ll get sick!';
+}
 function renderVitals(){
   const lvl = levelFromREP(S.rep);
   const bar = (v, cls) => '<div class="bar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';
+  const warn = hungerWarningText();
   $('#vitals').innerHTML =
-    '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/100</b></div>'+bar(S.hunger,'hunger')+'<div class="small mt">Eat or your health drops. Buy meals at the Restaurant.</div></div>' +
+    '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/100</b></div>'+bar(S.hunger,'hunger')+'<div class="small mt">'+(warn || 'Eat or your health drops. Buy meals at the Restaurant.')+'</div></div>' +
     '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/100'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health,'health')+'<div class="small mt">Health drops while starving. Hospital heals you.</div></div>' +
     '<div class="vital"><div class="row"><span>🎖️ Level '+lvl+'/20</span><b>'+fmt(S.rep)+' REP</b></div>'+bar(levelProgress(S.rep),'')+'<div class="small mt">Next level at '+fmt(repForLevel(Math.min(20,lvl+1)))+' REP. REP comes from land, farming, missions and rigs. Max Lv 20 = 950 REP.</div></div>';
   $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · Level '+lvl+' · '+
@@ -2584,15 +2607,17 @@ function eatMeal(kind){
   const m = MEALS[kind];
   if (kind==='meal') S.meals--; else S.feasts--;
   S.hunger = Math.min(100, S.hunger + m.hunger);
-  if (S.hunger > 0 && S.health < 100) S.health = Math.min(100, S.health + 5);
-  if (S.health > 50) S.sick = false;
+  // Eating clears the hunger warning — but while sick it ONLY fills hunger:
+  // no health restore, no cure (heal is the only cure, user 2 Des).
+  if (S.hunger > 0) S.hungrySince = 0;
+  if (!S.sick && S.health < 100) S.health = Math.min(100, S.health + 5);
   save(); render();
   toast('😋 You ate a '+m.name+'. Hunger: '+Math.round(S.hunger)+'/100.');
 }
 function heal(){
   if (BANK.enabled) return bankEvent('heal', {});
   if (S.rpo < 100){ toast('Need 100 RPO to heal.', true); return; }
-  S.rpo -= 100; S.health = 100; S.sick = false; S.hunger = Math.max(S.hunger, 20);
+  S.rpo -= 100; S.health = 100; S.sick = false; S.hungrySince = 0; S.hunger = Math.max(S.hunger, 20);
   save(); render();
   toast('🏥 Healed! Health back to 100. Remember to eat regularly.');
 }

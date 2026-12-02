@@ -451,7 +451,7 @@ function freshAccount(wallet) {
   return {
     wallet, createdAt: Date.now(), migrated: null, rev: 0,
     balance: 0, rep: 0, happiness: 50, lastWithdrawAt: 0,
-    hunger: 100, health: 100, sick: false, lastSeen: Date.now(),
+    hunger: 100, health: 100, sick: false, hungrySince: 0, lastSeen: Date.now(),
     land: [], inventory: {}, meals: 0, feasts: 0, pets: [], skills: [],
     petLastCare: 0, petSick: false, petSickSince: 0, // pets: sick if no Pet Care for 7 days (user 2 Des 13:10), never die
     guild: null, guildRepClaimed: false, visited: {}, parkAt: 0,
@@ -819,8 +819,23 @@ function tickState(acct, now) {
   if (mins > 0) {
     const hungerBefore = acct.hunger ?? 100;
     acct.hunger = Math.max(0, hungerBefore - mins / 36);
+    // Hunger warning (user 2 Des): when hunger hits 0, a 12h warning starts
+    // (hungrySince). Health does NOT drop during the warning. After 12h at
+    // hunger 0 the player gets sick at health 50; past that, starving drains
+    // health -5/hour again (heal is the only cure — eating only fills hunger).
     const starveMins = Math.max(0, mins - hungerBefore * 36);
-    if (acct.hunger <= 0 && starveMins > 0) acct.health = Math.max(0, (acct.health ?? 100) - (starveMins / 60) * 5);
+    if (acct.hunger <= 0 && starveMins > 0) {
+      if (!acct.hungrySince) acct.hungrySince = now - starveMins * MIN;
+      const warnEnd = acct.hungrySince + 12 * HOUR;
+      if (now >= warnEnd) {
+        if (!acct.sick) { acct.sick = true; acct.health = Math.min(acct.health ?? 100, 50); }
+        const drainStart = Math.max(now - starveMins * MIN, warnEnd);
+        const drainMins = Math.max(0, (now - drainStart) / MIN);
+        acct.health = Math.max(0, (acct.health ?? 100) - (drainMins / 60) * 5);
+      }
+    } else if (acct.hunger > 0) {
+      acct.hungrySince = 0;
+    }
     if (acct.health <= 50 && acct.health > 0) acct.sick = true;
     if (acct.health <= 0) acct.health = 0;
   }
@@ -928,6 +943,7 @@ function snapshot(acct) {
     wallet: acct.wallet,
     balance: R(acct.balance), rep: acct.rep, happiness: acct.happiness,
     hunger: Math.round(acct.hunger ?? 100), health: Math.round(acct.health ?? 100), sick: !!acct.sick,
+    hungrySince: acct.hungrySince || 0,
 
     land: acct.land, inventory: acct.inventory, meals: acct.meals, feasts: acct.feasts,
     pets: acct.pets, skills: acct.skills, guild: acct.guild, guildRepClaimed: acct.guildRepClaimed,
@@ -1566,17 +1582,18 @@ Object.assign(EVENTS, {
       need(acct.feasts > 0, 'No feasts in inventory.');
       acct.feasts--;
     }
-    // Mirror game.html eatMeal: hunger +40 (meal) / +100 (feast), eating while
-    // hurt restores +5 health, and health above 50 clears sickness.
+    // Mirror game.html eatMeal: hunger +40 (meal) / +100 (feast). Eating clears
+    // the hunger warning — but while sick it ONLY fills hunger: no health
+    // restore, no cure (heal is the only cure, user 2 Des).
     acct.hunger = Math.min(100, (acct.hunger ?? 100) + m.hunger);
-    if (acct.hunger > 0 && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
-    if ((acct.health ?? 100) > 50) acct.sick = false;
+    if ((acct.hunger ?? 0) > 0) acct.hungrySince = 0;
+    if (!acct.sick && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
     return { message: '😋 You ate a ' + m.name + '. Hunger: ' + Math.round(acct.hunger) + '/100' + (acct.sick ? ' (still sick — heal at the Hospital)' : '') + '.' };
   },
   heal(acct, p, now) {
     pay(acct, M(100), 'Need 100 RPO to heal.');
     // Mirror game.html heal: full health, sickness cleared, hunger at least 20.
-    acct.health = 100; acct.sick = false; acct.hunger = Math.max(acct.hunger ?? 100, 20);
+    acct.health = 100; acct.sick = false; acct.hungrySince = 0; acct.hunger = Math.max(acct.hunger ?? 100, 20);
     return { message: '🏥 Healed! Health back to 100. Remember to eat regularly.' };
   },
   visitPark(acct, p, now) {

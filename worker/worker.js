@@ -23807,6 +23807,7 @@ function freshAccount(wallet) {
     hunger: 100,
     health: 100,
     sick: false,
+    hungrySince: 0,
     lastSeen: Date.now(),
     land: [],
     inventory: {},
@@ -24223,7 +24224,21 @@ function tickState(acct, now) {
     const hungerBefore = acct.hunger ?? 100;
     acct.hunger = Math.max(0, hungerBefore - mins / 36);
     const starveMins = Math.max(0, mins - hungerBefore * 36);
-    if (acct.hunger <= 0 && starveMins > 0) acct.health = Math.max(0, (acct.health ?? 100) - starveMins / 60 * 5);
+    if (acct.hunger <= 0 && starveMins > 0) {
+      if (!acct.hungrySince) acct.hungrySince = now - starveMins * MIN;
+      const warnEnd = acct.hungrySince + 12 * HOUR;
+      if (now >= warnEnd) {
+        if (!acct.sick) {
+          acct.sick = true;
+          acct.health = Math.min(acct.health ?? 100, 50);
+        }
+        const drainStart = Math.max(now - starveMins * MIN, warnEnd);
+        const drainMins = Math.max(0, (now - drainStart) / MIN);
+        acct.health = Math.max(0, (acct.health ?? 100) - drainMins / 60 * 5);
+      }
+    } else if (acct.hunger > 0) {
+      acct.hungrySince = 0;
+    }
     if (acct.health <= 50 && acct.health > 0) acct.sick = true;
     if (acct.health <= 0) acct.health = 0;
   }
@@ -24325,6 +24340,7 @@ function snapshot(acct) {
     hunger: Math.round(acct.hunger ?? 100),
     health: Math.round(acct.health ?? 100),
     sick: !!acct.sick,
+    hungrySince: acct.hungrySince || 0,
     land: acct.land,
     inventory: acct.inventory,
     meals: acct.meals,
@@ -24963,14 +24979,15 @@ Object.assign(EVENTS, {
       acct.feasts--;
     }
     acct.hunger = Math.min(100, (acct.hunger ?? 100) + m.hunger);
-    if (acct.hunger > 0 && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
-    if ((acct.health ?? 100) > 50) acct.sick = false;
+    if ((acct.hunger ?? 0) > 0) acct.hungrySince = 0;
+    if (!acct.sick && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
     return { message: "\u{1F60B} You ate a " + m.name + ". Hunger: " + Math.round(acct.hunger) + "/100" + (acct.sick ? " (still sick \u2014 heal at the Hospital)" : "") + "." };
   },
   heal(acct, p, now) {
     pay(acct, M(100), "Need 100 RPO to heal.");
     acct.health = 100;
     acct.sick = false;
+    acct.hungrySince = 0;
     acct.hunger = Math.max(acct.hunger ?? 100, 20);
     return { message: "\u{1F3E5} Healed! Health back to 100. Remember to eat regularly." };
   },
