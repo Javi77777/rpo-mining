@@ -193,6 +193,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <button class="tab" data-tab="livestock">🐄 Livestock</button>
       <button class="tab" data-tab="mining">🔩 Metal</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
+      <button class="tab" data-tab="bank">🏦 Game Bank</button>
       <button class="tab" data-tab="social">👥 Social</button>
       <button class="tab" data-tab="land">🏝️ Land</button>
       <button class="tab" data-tab="guide">📖 Guide</button>
@@ -322,6 +323,12 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <div class="grid2" id="facilities-grid"></div>
     </div>
 
+    <div class="panel" id="panel-bank">
+      <h2>🏦 Game Bank</h2>
+      <p class="small">Your RPO lives on the Game Bank server — it can be withdrawn. Deposit BNB, USDT or RPO, or save RPO for 0.67%/day.</p>
+      <div class="grid2" id="bank-grid"></div>
+    </div>
+
     <div class="panel" id="panel-social">
       <h2>👥 Social</h2>
       <div class="grid2">
@@ -377,7 +384,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>💰 8️⃣ Withdraw — on the web dashboard</h3>
-          <p class="small">There is no withdrawal inside the game — cash out from the <b>web dashboard</b> (mining page) once your <b>Game Bank balance</b> reaches <b>1,000 RPO</b>. The vault pays you RPO directly on BNB Smart Chain — no bridge step needed. Bridge and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in <b>🏛️ Facilities → Game Bank</b> — your balance then lives on the server (localStorage cannot be edited to fake it).</p>
+          <p class="small">There is no withdrawal inside the game — cash out from the <b>web dashboard</b> (mining page) once your <b>Game Bank balance</b> reaches <b>1,000 RPO</b>. The vault pays you RPO directly on BNB Smart Chain — no bridge step needed. Bridge and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in the <b>🏦 Game Bank</b> tab — your balance then lives on the server (localStorage cannot be edited to fake it).</p>
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
@@ -1746,7 +1753,7 @@ function renderActivities(){
 function renderFacilities(){
   const parkLeft = Math.max(0, PARK_COOLDOWN - (Date.now()-S.parkAt));
   const parkH = Math.floor(parkLeft/HOUR), parkM = Math.ceil((parkLeft%HOUR)/MIN);
-  $('#facilities-grid').innerHTML = bankCardHtml() +
+  $('#facilities-grid').innerHTML =
   // Restaurant
   '<div class="card"><h3>🍽️ Restaurant <span class="tag">Food</span></h3><p class="small">You must eat. One Meal a day keeps you full for 24h; a Feast lasts 48h. If hunger hits 0, your health drops 5 per hour — get sick (health 50 or less) and you need the hospital.</p>' +
     '<div class="kv"><span>🍲 Meal — +'+MEALS.meal.hunger+' hunger (24h)</span><b>'+MEALS.meal.price+' RPO</b></div><div class="kv"><span>🍱 Feast — +'+MEALS.feast.hunger+' hunger (48h)</span><b>'+MEALS.feast.price+' RPO</b></div>' +
@@ -1779,6 +1786,11 @@ function renderFacilities(){
   // Offices
   '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: fishing and pet care earn RPO — metal pays through your Metal Plot (🔩 Metal tab).</p>' +
     '<button class="btn mt" onclick="switchTab(\'activities\')">Open Activities →</button></div>';
+}
+
+/* ---------- render: game bank ---------- */
+function renderBank(){
+  $('#bank-grid').innerHTML = bankCardHtml();
 }
 
 /* ---------- render: social ---------- */
@@ -2511,7 +2523,7 @@ function showGame(){
 }
 function render(){
   if (!S.player) return;
-  renderTop(); renderVitals(); renderCity(); renderLand(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderSocial();
+  renderTop(); renderVitals(); renderCity(); renderLand(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderBank(); renderSocial();
 }
 function collectAll(){
   if (BANK.enabled) return bankEvent('collect', {});
@@ -2832,7 +2844,7 @@ function mapInteractables(){
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
-    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Game Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Game Bank — deposit BNB / USDT / RPO, or save RPO for 0.67%/day.'); }},
+    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Game Bank', zone:'Market Square', run:()=>{ switchTab('bank'); toast('🏦 Game Bank — deposit BNB / USDT / RPO, or save RPO for 0.67%/day.'); }},
     {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
     {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},
@@ -3525,7 +3537,7 @@ function init(){
   else { $('#screen-register').style.display = 'block'; }
   bankRestoreSession().then(()=>{ if (S.player) renderTop(); }); // re-render after restore: hides the connect gate for returning players
   // refresh cooldown timers + pending earnings every 30s
-  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFarm(); renderFacilities(); } }, 30000);
+  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFarm(); renderFacilities(); renderBank(); } }, 30000);
 }
 init();
 </script>
