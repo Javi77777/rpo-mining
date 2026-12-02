@@ -1113,7 +1113,7 @@ async function bankRestoreSession(){
 function bankCardHtml(){
   if (!BANK.enabled) return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3><p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it, and it cannot be withdrawn. Connect your wallet so your earnings are saved on the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance. ⚠️ Local progress does not move to the server — connect before you play to keep your earnings.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button></div>' + bankDepositHtml();
   const queued = BANK.payouts.filter(p=>p.status==='queued');
-  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically.</p><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
+  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically.</p><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
 }
 /* Bank Deposit panel (user 1 Des 23:01, rate 0.67% user 1 Des 23:15): 0.67%/day simple interest, min
    5,000 RPO, unlock anytime — withdrawal pays 95% (5% cut). The numbers
@@ -1142,6 +1142,84 @@ function bankDepositHtml(){
       '<button class="btn mt" onclick="bankDeposit(document.getElementById(\'bank-deposit-amount\').value)">💰 Deposit</button>';
   }
   return h + '</div>';
+}
+
+/* ---------- external deposit (user 2 Des): BNB / USDT / RPO -> Game Bank ----------
+   Same flow as the web dashboard (index.html): send to the deposit contract on
+   BSC, the Worker verifies the Deposit event on-chain and credits the Game
+   Bank in RPO (RPO 1:1, USDT 1 = 1,428 RPO, BNB at market price / $0.0007).
+   Min credit 100 RPO, 1 tx credits exactly once. Deposit once, spend many
+   times in the game. */
+const DEPOSIT_SELECTOR_BNB = '0x42220f34';
+const DEPOSIT_SELECTOR_TOKEN = '0x338b5dea';
+const APPROVE_SELECTOR = '0x095ea7b3';
+function hexPad32(h){ return String(h).replace(/^0x/, '').padStart(64, '0'); }
+async function gameDepositWaitForReceipt(txHash){
+  for (let i=0;i<20;i++){
+    await new Promise(r=>setTimeout(r, 3000));
+    try {
+      const rc = await window.ethereum.request({ method:'eth_getTransactionReceipt', params:[txHash] });
+      if (rc && rc.blockNumber) return rc;
+    } catch(e){ /* keep polling */ }
+  }
+  return null;
+}
+async function gameDepositEnsureChain(chainId){
+  const want = '0x' + Number(chainId).toString(16);
+  try {
+    const cur = await window.ethereum.request({ method:'eth_chainId' });
+    if (cur && cur.toLowerCase() === want.toLowerCase()) return true;
+    await window.ethereum.request({ method:'wallet_switchEthereumChain', params:[{chainId:want}] });
+    return true;
+  } catch(e){
+    toast('Switch your wallet to chain ' + chainId + ' (BSC testnet) to deposit.', true);
+    return false;
+  }
+}
+async function gameDeposit(){
+  if (!BANK.enabled || !BANK.wallet || !window.ethereum){ toast('Connect your wallet first (Game Bank).', true); return; }
+  let info;
+  try { info = await bankFetch('/api/deposit/info'); }
+  catch(e){ toast('Deposit service unreachable — try again in a moment.', true); return; }
+  if (!info.ok){ toast('Deposits are not configured yet.', true); return; }
+  const chainId = info.chainId || 97;
+  if (!(await gameDepositEnsureChain(chainId))) return;
+  let tokenChoice = prompt('Deposit to your Game Bank (min 100 RPO credited).\nRates: RPO 1:1 · 1 USDT = 1,428 RPO · BNB at market price / $0.0007.\nWhich token? Type BNB, USDT or RPO:', 'RPO');
+  if (tokenChoice === null) return;
+  tokenChoice = String(tokenChoice).trim().toUpperCase();
+  if (tokenChoice !== 'BNB' && tokenChoice !== 'USDT' && tokenChoice !== 'RPO'){ toast('Choose BNB, USDT or RPO.', true); return; }
+  const raw = prompt('Amount of ' + tokenChoice + ' to deposit:', tokenChoice === 'RPO' ? '1000' : tokenChoice === 'USDT' ? '1' : '0.01');
+  if (raw === null) return;
+  const amount = Number(raw);
+  if (!amount || amount <= 0){ toast('Enter an amount greater than 0.', true); return; }
+  const amountWei = BigInt(Math.round(amount * 1e18));
+  const est = tokenChoice === 'RPO' ? amount : tokenChoice === 'USDT' ? amount / 0.0007 : null;
+  if (est !== null && est < 100){ toast('That deposits only ~' + fmt(est) + ' RPO — minimum credit is 100 RPO.', true); return; }
+  if (!confirm('Deposit ' + fmt(amount) + ' ' + tokenChoice + ' to the deposit contract?' + (est !== null ? ' You will be credited ~' + fmt(est) + ' RPO.' : ' BNB is converted at the market price — the Worker tells you the exact credit after.') + ' You pay the gas.')) return;
+  try {
+    let txHash;
+    if (tokenChoice === 'BNB'){
+      txHash = await window.ethereum.request({ method:'eth_sendTransaction', params:[{from:BANK.wallet, to:info.deposit, value:'0x' + amountWei.toString(16), data:DEPOSIT_SELECTOR_BNB}] });
+    } else {
+      const tokenAddr = tokenChoice === 'USDT' ? info.tokens.usdt : info.tokens.rpo;
+      const approveData = APPROVE_SELECTOR + hexPad32(info.deposit) + hexPad32(amountWei.toString(16));
+      const approveTx = await window.ethereum.request({ method:'eth_sendTransaction', params:[{from:BANK.wallet, to:tokenAddr, data:approveData}] });
+      toast('✅ Approval sent (' + approveTx.slice(0, 18) + '…) — waiting for confirmation, then the deposit…');
+      const approveRc = await gameDepositWaitForReceipt(approveTx);
+      if (!approveRc || (approveRc.status !== '0x1' && approveRc.status !== '1')){ toast('Approval failed on-chain — deposit cancelled.', true); return; }
+      const depositData = DEPOSIT_SELECTOR_TOKEN + hexPad32(tokenAddr) + hexPad32(amountWei.toString(16));
+      txHash = await window.ethereum.request({ method:'eth_sendTransaction', params:[{from:BANK.wallet, to:info.deposit, data:depositData}] });
+    }
+    toast('💰 Deposit sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
+    const rc = await gameDepositWaitForReceipt(txHash);
+    if (!rc){ toast('Deposit sent (' + txHash.slice(0, 18) + '…) but still confirming — submit the tx hash again in a moment if it is not credited.', true); return; }
+    if (rc.status !== '0x1' && rc.status !== '1'){ toast('Deposit failed on-chain (tx ' + txHash.slice(0, 18) + '…). Nothing was credited.', true); return; }
+    const message = 'RPO Game Bank deposit: ' + txHash;
+    const signature = await window.ethereum.request({ method:'personal_sign', params:[message, BANK.wallet] });
+    const j = await bankFetch('/api/deposit/submit', {wallet:BANK.wallet, txHash, message, signature});
+    toast('✅ ' + (j.message || 'Deposit credited.'));
+    bankSync();
+  } catch(e){ toast('Deposit failed: ' + (e.message || e), true); }
 }
 
 /* ---------- economy helpers ---------- */
@@ -2355,6 +2433,7 @@ function mapInteractables(){
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
+    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Game Bank', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🏦 Game Bank — deposit BNB / USDT / RPO, or save RPO for 0.67%/day.'); }},
     {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
     {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},
