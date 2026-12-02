@@ -447,7 +447,7 @@ function freshFarm() {
 function freshAccount(wallet) {
   const today = gameDate();
   return {
-    wallet, createdAt: Date.now(), migrated: null,
+    wallet, createdAt: Date.now(), migrated: null, rev: 0,
     balance: 0, rep: 0, happiness: 50, lastWithdrawAt: 0,
     hunger: 100, health: 100, sick: false, lastSeen: Date.now(),
     land: [], inventory: {}, meals: 0, feasts: 0, pets: [], skills: [],
@@ -1628,6 +1628,20 @@ export class WalletLock {
     this.token = null;
     this.waiters = []; // [{resolve, timer}]
   }
+  // Grant the lock to the next waiter (or clear it). The rev is read at
+  // GRANT time — a mutation may land while a waiter queues, and the waiter
+  // must see the new rev, not the one from when it first asked.
+  async _grantNext() {
+    const next = this.waiters.shift();
+    if (!next) { this.locked = false; this.token = null; return; }
+    clearTimeout(next.timer);
+    this.locked = true;
+    this.token = uid();
+    await this.state.storage.put('lock', { locked: true, token: this.token, at: Date.now() });
+    await this.state.storage.setAlarm(Date.now() + 30000);
+    const rev = (await this.state.storage.get('rev').catch(() => null)) ?? 0;
+    next.resolve(json({ ok: true, token: this.token, rev }));
+  }
   async fetch(request) {
     let body = {};
     try { body = await request.json(); } catch { /* ignore */ }
@@ -1640,12 +1654,13 @@ export class WalletLock {
       // live lock (and the in-memory flag agrees).
       const stored = await this.state.storage.get('lock').catch(() => null);
       const live = stored && stored.locked && (Date.now() - (stored.at || 0) < 30000);
+      const rev = (await this.state.storage.get('rev').catch(() => null)) ?? 0;
       if (!this.locked && !live) {
         this.locked = true;
         this.token = uid();
         await this.state.storage.put('lock', { locked: true, token: this.token, at: Date.now() });
         await this.state.storage.setAlarm(Date.now() + 30000);
-        return json({ ok: true, token: this.token });
+        return json({ ok: true, token: this.token, rev });
       }
       // Locked: queue until released (max 10s), then this same request gets the lock.
       return await new Promise((resolve) => {
@@ -1664,20 +1679,14 @@ export class WalletLock {
       const storedRel = await this.state.storage.get('lock').catch(() => null);
       const cur = this.token || (storedRel && storedRel.token);
       if (!body.token || body.token !== cur) return json({ ok: false, error: 'bad token' }, 409);
+      // The holder reports the account revision its mutation saved (if any).
+      // Stored separately from the lock record so it survives the unlock.
+      if (body.rev !== null && body.rev !== undefined && Number.isFinite(Number(body.rev))) {
+        await this.state.storage.put('rev', Number(body.rev));
+      }
       await this.state.storage.delete('lock');
       try { await this.state.storage.deleteAlarm(); } catch { /* no alarm set */ }
-      const next = this.waiters.shift();
-      if (next) {
-        clearTimeout(next.timer);
-        this.locked = true;
-        this.token = uid();
-        await this.state.storage.put('lock', { locked: true, token: this.token, at: Date.now() });
-        await this.state.storage.setAlarm(Date.now() + 30000);
-        next.resolve(json({ ok: true, token: this.token }));
-      } else {
-        this.locked = false;
-        this.token = null;
-      }
+      await this._grantNext();
       return json({ ok: true });
     }
     return json({ error: 'unknown action' }, 400);
@@ -1688,37 +1697,50 @@ export class WalletLock {
     if (!stored || !stored.locked) return;
     if (Date.now() - (stored.at || 0) < 30000) { await this.state.storage.setAlarm(Date.now() + 5000); return; }
     await this.state.storage.delete('lock');
-    const next = this.waiters.shift();
-    if (next) {
-      clearTimeout(next.timer);
-      this.locked = true;
-      this.token = uid();
-      await this.state.storage.put('lock', { locked: true, token: this.token, at: Date.now() });
-      await this.state.storage.setAlarm(Date.now() + 30000);
-      next.resolve(json({ ok: true, token: this.token }));
-    } else {
-      this.locked = false;
-      this.token = null;
-    }
+    await this._grantNext();
   }
 }
+// ---- Account revision (anti-lost-update, 2 Des) ----
+// Cloudflare KV is eventually consistent: two mutations ~1s apart can race —
+// the second one's KV load may return the pre-first-mutation account, and its
+// save then silently drops the first mutation (observed live: an h5 rig
+// vanished between admin activation and collect). The Durable Object lock
+// serializes mutations but cannot make KV reads fresh, so the account carries
+// a revision counter that the DO (strongly consistent, per-wallet) tracks:
+//   - acquire returns the DO's current rev;
+//   - loadAccount retries until the KV copy's rev matches (or fails closed);
+//   - saveAccount stamps rev+1 and records it, so the release updates the DO.
+// Existing accounts have no rev (treated as 0); the DO starts at 0.
+// revCtx is per-wallet and only set while that wallet's lock is held, so
+// concurrent requests for different wallets never interfere; the DO lock
+// guarantees at most one mutation per wallet is active at a time.
+const revCtx = new Map(); // wallet -> { expected, saved }
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 // Run fn() while holding this wallet's DO lock. Throws if the lock cannot
 // be acquired — callers convert that to a 503 (safe: nothing was mutated).
 async function withWalletLock(env, wallet, fn) {
   const ns = env.GAME_BANK_DO;
   if (!ns) throw new Error('Durable Object binding missing — refusing to mutate without the wallet lock');
   const stub = ns.get(ns.idFromName(wallet));
-  const call = (action, token) => stub.fetch(new Request('https://do/lock', {
+  const call = (action, token, rev) => stub.fetch(new Request('https://do/lock', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ action, token }),
+    body: JSON.stringify({ action, token, rev }),
   }));
   const acq = await call('acquire');
   const acqJ = await acq.json().catch(() => ({}));
   if (!acq.ok || !acqJ.ok) throw new Error('wallet lock unavailable');
+  // Rev tracking is only active when the DO reports a revision. A DO that
+  // doesn't return one (old deployment, or a test mock that grants without
+  // tracking) can't anchor the check — enforce nothing and bump nothing, so
+  // the mutation behaves exactly as it did before rev tracking existed.
+  const hasRev = acqJ.rev !== null && acqJ.rev !== undefined && Number.isFinite(Number(acqJ.rev));
+  const ctx = hasRev ? { expected: Number(acqJ.rev), saved: null } : null;
+  if (ctx) revCtx.set(wallet, ctx);
   try {
     return await fn();
   } finally {
-    try { await call('release', acqJ.token); } catch { /* stale lock releases via alarm */ }
+    if (ctx) revCtx.delete(wallet);
+    try { await call('release', acqJ.token, ctx ? ctx.saved : null); } catch { /* stale lock releases via alarm */ }
   }
 }
 
@@ -1735,6 +1757,25 @@ async function loadAccount(kv, wallet) {
   if (!/^0x[0-9a-f]{40}$/.test(w)) return null;
   let acct = await kv.get('acct:' + w, 'json').catch(() => null);
   if (!acct) { acct = freshAccount(w); }
+  // Anti-lost-update (rev): inside a mutation, the KV copy must be at the
+  // DO's revision — a stale copy means a previous mutation hasn't propagated
+  // yet, and saving on top of it would drop that mutation. Retry briefly,
+  // then fail closed (the caller returns 503; the player retries).
+  const ctx = revCtx.get(w);
+  if (ctx) {
+    // If the KV copy is NEWER than the DO's revision, the DO is behind (its
+    // rev record was reset, or the account predates rev tracking) — adopt the
+    // KV revision instead of failing. The save below bumps it and the release
+    // brings the DO up to date.
+    if ((acct.rev ?? 0) > ctx.expected) ctx.expected = acct.rev ?? 0;
+    let tries = 0;
+    while ((acct.rev ?? 0) !== ctx.expected && tries < 20) {
+      await sleep(150);
+      acct = await kv.get('acct:' + w, 'json').catch(() => null) || freshAccount(w);
+      tries++;
+    }
+    if ((acct.rev ?? 0) !== ctx.expected) throw new Error('account state not yet visible — try again in a few seconds');
+  }
   // Bank facility deleted by user order 1 Des: any RPO still sitting in the
   // old deposit pocket is refunded to the balance (the WD pays from balance,
   // so a deposit left behind would be trapped). One-time, idempotent.
@@ -1746,6 +1787,11 @@ async function loadAccount(kv, wallet) {
   return acct;
 }
 async function saveAccount(kv, acct) {
+  const ctx = revCtx.get(acct.wallet);
+  if (ctx) {
+    acct.rev = ctx.expected + 1;
+    ctx.saved = acct.rev;
+  }
   await kv.put('acct:' + acct.wallet, JSON.stringify(acct));
 }
 async function getSessionWallet(kv, token) {

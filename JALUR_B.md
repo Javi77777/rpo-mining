@@ -1,6 +1,7 @@
 # Jalur B — Mining + Earn → Game Bank
 
-**Status:** implemented (Worker + site wiring + tests), verified on testnet.
+**Status:** implemented (Worker + site wiring + tests), deployed to the live Worker
+2 Des ~17:45 WIB, commit `2447b5d`; live E2E in progress (see §7).
 **Decision (user 2 Des 07:55, LOCKED):** mining rig rewards AND web earn land in the
 server Game Bank, so they become withdrawable via the existing WD flow
 (min 1,000 RPO, max net 50,000, fee 3%, payout vault). Wiring before mainnet.
@@ -123,6 +124,22 @@ Policy (user 2 Des): 5% of a referral's **Free-rig** mining (first 25 referrals)
 - The demo mining balance (`rpo_balance` localStorage) stays display-only and
   stays labeled "simulated" wherever it appears; the Game Bank balance is the
   only withdrawable one (already labeled in the dashboard).
+- Connect button state (user 2 Des): `renderBankBtn()` shows "✓ Game Bank
+  Connected" + disabled while a session is stored (set at load and after a
+  successful connect), and back to "Connect Game Bank" + enabled when the
+  session is gone (wallet disconnect, or a 401 from `/api/state` — the expired
+  session is cleared from localStorage). The connect flow itself is unchanged
+  (personal_sign + `/api/auth` + `syncGameBalance`). The connect toast is
+  shortened to "Game Bank connected" (the 7-day note is gone from the text;
+  the session is still 7 days server-side).
+- Inline bank forms (user 2 Des): the dashboard Withdraw/Deposit flows use
+  inline forms instead of native `prompt()`/`confirm()` dialogs — amount
+  input + live preview (amount, 3% fee, net) + Confirm for withdraw; token
+  picker (RPO/USDT/BNB) + amount + tx-hash field for deposit. Same
+  validation (WD min 1,000, max net 50,000, fee 3%; deposit min credit 100
+  RPO) and the same Worker calls (`/api/withdraw`, `/api/deposit/submit`)
+  and vault claim flow. No `prompt()`/`confirm()`/`alert()` remains in
+  index.html.
 
 ## 6. Tests
 
@@ -135,18 +152,49 @@ for the rent receipt, same patterns as `test-bank.mjs` / `test-deposit.mjs`):
 - rent receipt verification (exact amount + receiver + replay)
 - referral bonus (5% first 25, 1% after, Free-only, queue drain)
 - full path: earn + mining → balance → `/api/withdraw` 1,000 RPO → payout record
-Full suite must stay green (267 PASS before this change).
+Full suite green after this change: **347 PASS, 0 FAIL** (test-jalurb.mjs 37,
+test-index.mjs 33).
+
+### 6a. Account revision — anti-lost-update (2 Des, after the h5 loss)
+
+E2E runs 2 and 3 both lost the h5 rig: after `admin/activate-rig` h5 (ok)
+then h1 (ok) ~1.2s apart, the account held h1 but not h5 — its 540 RPO never
+accrued. Root cause: Cloudflare KV is eventually consistent. The DO lock
+serializes mutations but cannot make KV reads fresh, so the h1 activation's
+`loadAccount` read the pre-h5 account and its `saveAccount` silently dropped
+h5. No code path deletes a rig; it was a lost update from a stale KV read.
+
+Fix (Worker only, no site change): the account carries a revision counter
+(`acct.rev`, starts 0) tracked by the per-wallet Durable Object (strongly
+consistent). `acquire` returns the DO's current rev; `loadAccount` retries
+the KV read (150ms, up to 20 tries ≈ 3s) until the copy's rev matches, then
+fails closed with 503 ("Wallet is busy — try again") instead of overwriting
+a stale copy; `saveAccount` stamps rev+1 and the release stores it in the
+DO. Two safety valves: if the DO returns no rev (old deployment, or a test
+mock that grants without tracking), rev tracking is off for that mutation
+— it behaves exactly as before; if the KV copy is NEWER than the DO's rev
+(DO record reset), the mutation adopts the KV revision instead of failing.
+Tests (test-jalurb.mjs, 4 new): rapid h5+h1 keeps both rigs; a lagging KV
+(300ms propagation) loses nothing — proven sensitive (fails with the retry
+disabled); a permanently stale read fails closed (503, account unchanged);
+a DO behind the account adopts the account rev. Live verification
+(`/tmp/e2e-h5fix.mjs`, no on-chain tx): auth → admin h5+h1 (backdated 9d)
+→ rigs [h5, h1] → collect h5 540.001 + h1 105.3 RPO, second collect ~0 —
+**9/9 passed**. Deployed live 2 Des ~18:00 WIB.
 
 ## 7. E2E verification (testnet, test wallet — not the user's wallet)
 
 Script `~/workspace/rpo-mining-tests/e2e-jalurb.mjs` (run manually, needs tBNB +
 MockUSDT + RPO on BSC testnet for the test wallet — all testnet, no real funds):
-auth → earn (check-in + quiz + 4 quests = 26 RPO in Game Bank) → startFreeRig →
-rent Junior (pay $0.25 MockUSDT, submit txHash) → activate Max via admin
-(backdated 10 days) → collectMining → balance ≥ 3,400 RPO → withdraw 1,000 RPO →
-vault claim submitted on-chain → RPO arrives in the test wallet → claim-confirm.
-Referral: register referrer + referee, referee collects Free accrual, referrer's
-`/api/state` shows the bonus.
+auth → referral register (referrer + referee) → startFreeRig → earn
+(check-in + quiz 5/5 + 4 quests = 26 RPO in Game Bank) → rent Junior (pay
+$0.25 MockUSDT, submit txHash) → admin-activate h5 + h1 (backdated 9 days) →
+deposit 1,100 RPO on-chain → wait ~6 min (free-rig accrual for the referral
+bonus) → collectMining (~645.3 RPO h5+h1 + free/junior) → second collect ~0 →
+referrer `/api/state` shows the 5% Free bonus → withdraw 1,000 RPO (net 970) →
+vault claim submitted on-chain → 970 RPO arrives in the test wallet →
+claim-confirm → payout paid. Replay/cap checks included (double check-in,
+6th quiz, duplicate quest, rent replay → rejected).
 
 ## 8. Open decisions (user)
 

@@ -209,6 +209,19 @@
   .empty-note { color: var(--muted); font-size: .94rem; }
   .dash-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .dash-note { color: var(--muted); font-size: .85rem; }
+  /* Inline bank forms (user 2 Des): replace the native prompt()/confirm()
+     dialogs — the Chrome dialog ("javi77777.github.io says") looked foreign.
+     Same dark card + gold button language as the rest of the dashboard. */
+  .bank-form { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .bank-form[hidden] { display: none; }
+  .bank-form label { font-size: .88rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .bank-form input { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 14px; font-size: .95rem; width: 100%; box-sizing: border-box; }
+  .bank-form input:focus { outline: none; border-color: var(--amber); }
+  .bank-preview { font-size: .9rem; color: var(--text); margin: 0; }
+  .bank-preview b { color: var(--amber); }
+  .bank-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .bank-hint { font-size: .82rem; color: var(--muted); margin: 0; }
+  .token-pick { display: flex; gap: 8px; }
 
   /* Tokenomics */
   .token-strip {
@@ -484,6 +497,39 @@
         <span class="dash-note">Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet. Deposit: send BNB, USDT or RPO to the deposit contract and it is credited to your Game Bank in RPO (min 100 RPO credited) — spend it on plots, land, livestock and seeds.</span>
       </div>
       <p class="dash-note" id="miningPendingNote"></p>
+      <div class="bank-form" id="withdrawForm" hidden>
+        <label>Amount to withdraw (RPO)
+          <input id="withdrawAmount" type="number" min="1000" step="1" inputmode="numeric" placeholder="1000" value="1000">
+        </label>
+        <p class="bank-preview" id="withdrawPreview"></p>
+        <div class="bank-row">
+          <button class="btn" id="withdrawConfirmBtn" type="button">Confirm Withdraw</button>
+          <button class="btn btn-ghost" id="withdrawCancelBtn" type="button">Cancel</button>
+        </div>
+        <p class="bank-hint">Minimum 1,000 RPO · 3% fee (you receive 97%) · maximum 50,000 RPO net per withdrawal. The payout is signed by the Worker and claimed on-chain from the vault — you pay the gas.</p>
+      </div>
+      <div class="bank-form" id="depositForm" hidden>
+        <div class="token-pick" id="depositTokenPick">
+          <button class="btn btn-sm" id="depositTokenRpo" type="button">RPO</button>
+          <button class="btn btn-sm btn-ghost" id="depositTokenUsdt" type="button">USDT</button>
+          <button class="btn btn-sm btn-ghost" id="depositTokenBnb" type="button">BNB</button>
+        </div>
+        <label>Amount
+          <input id="depositAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="1000">
+        </label>
+        <p class="bank-preview" id="depositPreview"></p>
+        <div class="bank-row">
+          <button class="btn" id="depositSendBtn" type="button">Send Deposit</button>
+          <button class="btn btn-ghost" id="depositCancelBtn" type="button">Cancel</button>
+        </div>
+        <p class="bank-hint">Rates: RPO 1:1 · 1 USDT ≈ 1,428 RPO · BNB at market price / $0.0007. Minimum credit 100 RPO. You pay the gas.</p>
+        <label>Already sent a deposit? Paste the tx hash to credit it
+          <input id="depositTxHash" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="bank-row">
+          <button class="btn btn-ghost" id="depositSubmitHashBtn" type="button">Submit tx hash</button>
+        </div>
+      </div>
       <div id="pendingPayouts"></div>
     </div>
   </div>
@@ -1852,6 +1898,20 @@
     } catch (e) {}
     return null;
   }
+  // Game Bank connect button state (user 2 Des): show Connected + disabled
+  // while a session is active, so the button can't be clicked again and the
+  // user can see the Game Bank is linked. Reset when the session is gone.
+  function renderBankBtn() {
+    var b = document.getElementById('connectBankBtn');
+    if (!b) return;
+    if (getGameSession()) {
+      b.textContent = '\u2713 Game Bank Connected';
+      b.disabled = true;
+    } else {
+      b.textContent = 'Connect Game Bank';
+      b.disabled = false;
+    }
+  }
   async function connectGameBank() {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
     try {
@@ -1861,17 +1921,26 @@
       var j = await res.json();
       if (!res.ok) { showToast('Game Bank connect failed: ' + (j.error || res.status)); return; }
       try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch (e) {}
-      showToast('Game Bank connected — balance merged here for 7 days.');
+      showToast('Game Bank connected');
+      renderBankBtn();
       syncGameBalance();
       registerRef();
     } catch (e) { showToast('Game Bank connect failed: ' + (e.message || e)); }
   }
   async function syncGameBalance() {
-    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); return; }
+    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); return; }
     var sess = getGameSession();
-    if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); return; }
+    if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); return; }
     try {
       var res = await fetch(GAME_BANK_URL + '/api/state?session=' + encodeURIComponent(sess));
+      if (res.status === 401) {
+        // Session expired/invalid server-side — drop it so the connect
+        // button goes back to "Connect Game Bank" instead of looking
+        // connected while the balance can no longer be read.
+        try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
+        gameBalance = 0; gamePayouts = []; bankState = null;
+        renderBalance(); renderBankBtn(); return;
+      }
       if (!res.ok) throw new Error('bank ' + res.status);
       var s = await res.json();
       gameBalance = s.balance || 0;
@@ -1881,6 +1950,7 @@
       registerRef();
     } catch (e) { /* bank unreachable — keep the last known game balance */ }
     renderBalance();
+    renderBankBtn();
   }
   // Jalur B: server rigs are authoritative. Mirror their timers into the local
   // display values so the existing dashboard timers keep working from one source.
@@ -2067,11 +2137,40 @@
     });
   }
 
+  // Inline bank forms (user 2 Des): the native prompt()/confirm() dialogs
+  // ("javi77777.github.io says") looked foreign — replaced by inline
+  // dashboard forms. Same validation + same Worker calls, no logic change.
+  var withdrawForm = document.getElementById('withdrawForm');
+  var depositForm = document.getElementById('depositForm');
+  // Explicit initial state (the HTML `hidden` attribute does this in a real
+  // browser, but the test harness stubs getElementById without attributes).
+  withdrawForm.hidden = true;
+  depositForm.hidden = true;
+  function showBankForm(which) {
+    withdrawForm.hidden = which !== 'withdraw';
+    depositForm.hidden = which !== 'deposit';
+    if (which === 'withdraw') { updateWithdrawPreview(); document.getElementById('withdrawAmount').focus(); }
+    if (which === 'deposit') { updateDepositPreview(); document.getElementById('depositAmount').focus(); }
+  }
+  function hideBankForms() { withdrawForm.hidden = true; depositForm.hidden = true; }
+  function wdPreview(amount) {
+    var fee = Math.floor(amount * 0.03), net = amount - fee;
+    return { fee: fee, net: net };
+  }
+  function updateWithdrawPreview() {
+    var el = document.getElementById('withdrawPreview');
+    var amount = Math.floor(Number(document.getElementById('withdrawAmount').value));
+    if (!amount || amount <= 0) { el.textContent = 'Enter an amount (minimum 1,000 RPO).'; return; }
+    var p = wdPreview(amount);
+    el.innerHTML = 'Withdraw <b>' + fmt(amount, 2) + ' RPO</b> · fee 3% (<b>' + fmt(p.fee, 2) + ' RPO</b>) · you receive <b>' + fmt(p.net, 2) + ' RPO</b>' + (p.net > 50000 ? ' — over the 50,000 RPO net maximum.' : '') + (amount > gameBalance ? ' — more than your Game Bank balance (' + fmt(gameBalance, 2) + ' RPO).' : '');
+  }
+
   // Withdraw (REAL — via the Game Bank; user 1 Des: the web dashboard is the
   // single cash-out place, the game has no WD. The Worker verifies the
   // signature, deducts from the server balance under the wallet's Durable
   // Object lock, and queues a payout the team pays manually.
   document.getElementById('connectBankBtn').addEventListener('click', connectGameBank);
+  renderBankBtn(); // on load: show Connected if a session is already stored
   // Collect Mining (Jalur B): bank the accrued rig rewards into the Game Bank.
   document.getElementById('collectMiningBtn').addEventListener('click', async function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
@@ -2081,19 +2180,28 @@
     syncGameBalance();
   });
 
-  document.getElementById('withdrawBtn').addEventListener('click', async function () {
+  document.getElementById('withdrawBtn').addEventListener('click', function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
     if (gameBalance < 1000) {
       showToast('Minimum withdrawal is 1,000 RPO of Game Bank balance — you have ' + fmt(gameBalance, 2) + ' RPO there (mining demo balance is simulated, not withdrawable yet).');
       return;
     }
-    var raw = prompt('Withdraw RPO from your Game Bank balance (' + fmt(gameBalance, 2) + ' RPO). Amount (min 1,000):', '1000');
-    if (raw === null) return;
-    var amount = Math.floor(Number(raw));
+    if (!withdrawForm.hidden) { hideBankForms(); return; } // toggle: click again closes
+    showBankForm('withdraw');
+  });
+  document.getElementById('withdrawAmount').addEventListener('input', updateWithdrawPreview);
+  document.getElementById('withdrawCancelBtn').addEventListener('click', hideBankForms);
+  document.getElementById('withdrawConfirmBtn').addEventListener('click', async function () {
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    if (gameBalance < 1000) {
+      showToast('Minimum withdrawal is 1,000 RPO of Game Bank balance — you have ' + fmt(gameBalance, 2) + ' RPO there (mining demo balance is simulated, not withdrawable yet).');
+      return;
+    }
+    var amount = Math.floor(Number(document.getElementById('withdrawAmount').value));
     if (!amount || amount < 1000) { showToast('Minimum withdrawal is 1,000 RPO.'); return; }
+    var p = wdPreview(amount);
+    if (p.net > 50000) { showToast('Maximum withdrawal is 50,000 RPO net (about 51,546 RPO gross). Withdraw in smaller amounts.'); return; }
     if (amount > gameBalance) { showToast('Not enough Game Bank balance (' + fmt(gameBalance, 2) + ' RPO).'); return; }
-    var wdFee = Math.floor(amount * 0.03), wdNet = amount - wdFee;
-    if (!confirm('Withdraw ' + fmt(amount, 2) + ' RPO? 3% fee (' + fmt(wdFee, 2) + ' RPO) — you receive ' + fmt(wdNet, 2) + ' RPO.')) return;
     try {
       var eventId = 'wd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       var message = 'RPO Game Bank withdraw: ' + amount + ' RPO to ' + connectedWallet + ', ' + eventId;
@@ -2102,6 +2210,7 @@
       var j = await res.json();
       if (!res.ok) { showToast('Withdraw failed: ' + (j.error || res.status)); return; }
       showToast('💸 ' + (j.message || 'Withdrawal queued.'));
+      hideBankForms();
       syncGameBalance();
       // Auto-WD: if the Worker signed a vault claim, submit it on-chain now
       // (player pays gas). No team review. If the player declines the tx,
@@ -2117,6 +2226,45 @@
   var DEPOSIT_SELECTOR_BNB = '0x42220f34';
   var DEPOSIT_SELECTOR_TOKEN = '0x338b5dea';
   var APPROVE_SELECTOR = '0x095ea7b3';
+  var depositToken = 'RPO';
+  var depositInfo = null; // /api/deposit/info, fetched when the form opens
+  function depositDefaults() {
+    return { RPO: '1000', USDT: '1', BNB: '0.01' }[depositToken];
+  }
+  function updateDepositPreview() {
+    var el = document.getElementById('depositPreview');
+    var amount = Number(document.getElementById('depositAmount').value);
+    if (!amount || amount <= 0) { el.textContent = 'Enter an amount to deposit.'; return; }
+    var est = depositToken === 'RPO' ? amount : depositToken === 'USDT' ? amount / 0.0007 : null;
+    if (est !== null) {
+      el.innerHTML = 'You will be credited ≈ <b>' + fmt(est, 2) + ' RPO</b>' + (est < 100 ? ' — below the 100 RPO minimum credit.' : '');
+    } else {
+      el.textContent = 'BNB is converted at the market price — the Worker tells you the exact credit after.';
+    }
+  }
+  function setDepositToken(tok) {
+    depositToken = tok;
+    ['RPO', 'USDT', 'BNB'].forEach(function (t) {
+      var b = document.getElementById(DEPOSIT_TOKEN_IDS[t]);
+      if (!b) return;
+      if (t === tok) b.classList.remove('btn-ghost'); else b.classList.add('btn-ghost');
+    });
+    var amt = document.getElementById('depositAmount');
+    amt.placeholder = depositDefaults();
+    updateDepositPreview();
+  }
+  // Sign + submit a deposit tx hash to the Worker (shared by the send flow
+  // and the "already sent" retry). Returns true when credited.
+  async function submitDepositTx(txHash) {
+    var message = 'RPO Game Bank deposit: ' + txHash;
+    var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
+    var res = await fetch(GAME_BANK_URL + '/api/deposit/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, txHash: txHash, message: message, signature: signature }) });
+    var j = await res.json();
+    if (!res.ok) { showToast('Deposit on-chain OK (' + txHash.slice(0, 18) + '…), but the server could not credit it: ' + (j.error || res.status) + ' — try submitting the tx hash again.'); return false; }
+    showToast('✅ ' + (j.message || 'Deposit credited.'));
+    syncGameBalance();
+    return true;
+  }
   async function waitForReceipt(txHash) {
     for (var i = 0; i < 20; i++) {
       await new Promise(function (r) { setTimeout(r, 3000); });
@@ -2129,52 +2277,59 @@
   }
   document.getElementById('depositBtn').addEventListener('click', async function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
-    var infoRes;
+    if (!depositForm.hidden) { hideBankForms(); return; } // toggle: click again closes
+    showBankForm('deposit');
+    // Fetch deposit info once (chain + token addresses) so the send is ready.
     try {
-      infoRes = await fetch(GAME_BANK_URL + '/api/deposit/info');
-    } catch (e) { showToast('Deposit service unreachable — try again in a moment.'); return; }
-    var info = await infoRes.json();
-    if (!info.ok) { showToast('Deposits are not configured yet.'); return; }
-    var chainId = info.chainId || 97;
+      var infoRes = await fetch(GAME_BANK_URL + '/api/deposit/info');
+      depositInfo = await infoRes.json();
+      if (!depositInfo.ok) { showToast('Deposits are not configured yet.'); depositInfo = null; }
+    } catch (e) { showToast('Deposit service unreachable — try again in a moment.'); depositInfo = null; }
+  });
+  document.getElementById('depositAmount').addEventListener('input', updateDepositPreview);
+  document.getElementById('depositCancelBtn').addEventListener('click', hideBankForms);
+  var DEPOSIT_TOKEN_IDS = { RPO: 'depositTokenRpo', USDT: 'depositTokenUsdt', BNB: 'depositTokenBnb' };
+  ['RPO', 'USDT', 'BNB'].forEach(function (t) {
+    document.getElementById(DEPOSIT_TOKEN_IDS[t]).addEventListener('click', function () { setDepositToken(t); });
+  });
+  document.getElementById('depositSendBtn').addEventListener('click', async function () {
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    if (!depositInfo || !depositInfo.ok) { showToast('Deposit service unreachable — try again in a moment.'); return; }
+    var chainId = depositInfo.chainId || 97;
     if (!(await ensureVaultChain(chainId))) return; // same chain-switch helper as the vault claim
-    var tokenChoice = prompt('Deposit to your Game Bank (min 100 RPO credited).\nRates: RPO 1:1 · 1 USDT = 1,428 RPO · BNB at market price / $0.0007.\nWhich token? Type BNB, USDT or RPO:', 'RPO');
-    if (tokenChoice === null) return;
-    tokenChoice = String(tokenChoice).trim().toUpperCase();
-    if (tokenChoice !== 'BNB' && tokenChoice !== 'USDT' && tokenChoice !== 'RPO') { showToast('Choose BNB, USDT or RPO.'); return; }
-    var raw = prompt('Amount of ' + tokenChoice + ' to deposit:', tokenChoice === 'RPO' ? '1000' : tokenChoice === 'USDT' ? '1' : '0.01');
-    if (raw === null) return;
-    var amount = Number(raw);
+    var amount = Number(document.getElementById('depositAmount').value);
     if (!amount || amount <= 0) { showToast('Enter an amount greater than 0.'); return; }
     var amountWei = BigInt(Math.round(amount * 1e18));
     // Rough credit estimate (BNB uses the live oracle server-side, so this is a guide only).
-    var est = tokenChoice === 'RPO' ? amount : tokenChoice === 'USDT' ? amount / 0.0007 : null;
+    var est = depositToken === 'RPO' ? amount : depositToken === 'USDT' ? amount / 0.0007 : null;
     if (est !== null && est < 100) { showToast('That deposits only ~' + fmt(est, 2) + ' RPO — minimum credit is 100 RPO.'); return; }
-    if (!confirm('Deposit ' + fmt(amount, 4) + ' ' + tokenChoice + ' to the deposit contract?' + (est !== null ? ' You will be credited ~' + fmt(est, 2) + ' RPO.' : ' BNB is converted at the market price — the Worker tells you the exact credit after.') + ' You pay the gas.')) return;
     try {
       var txHash;
-      if (tokenChoice === 'BNB') {
-        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: info.deposit, value: '0x' + amountWei.toString(16), data: DEPOSIT_SELECTOR_BNB }] });
+      if (depositToken === 'BNB') {
+        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: depositInfo.deposit, value: '0x' + amountWei.toString(16), data: DEPOSIT_SELECTOR_BNB }] });
       } else {
-        var tokenAddr = tokenChoice === 'USDT' ? info.tokens.usdt : info.tokens.rpo;
-        var approveData = APPROVE_SELECTOR + hexPad32(info.deposit) + hexPad32(amountWei.toString(16));
+        var tokenAddr = depositToken === 'USDT' ? depositInfo.tokens.usdt : depositInfo.tokens.rpo;
+        var approveData = APPROVE_SELECTOR + hexPad32(depositInfo.deposit) + hexPad32(amountWei.toString(16));
         var approveTx = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: tokenAddr, data: approveData }] });
         showToast('✅ Approval sent (' + approveTx.slice(0, 18) + '…) — waiting for confirmation, then the deposit…');
         var approveRc = await waitForReceipt(approveTx);
         if (!approveRc || (approveRc.status !== '0x1' && approveRc.status !== '1')) { showToast('Approval failed on-chain — deposit cancelled.'); return; }
         var depositData = DEPOSIT_SELECTOR_TOKEN + hexPad32(tokenAddr) + hexPad32(amountWei.toString(16));
-        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: info.deposit, data: depositData }] });
+        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: depositInfo.deposit, data: depositData }] });
       }
       showToast('💰 Deposit sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
       var rc = await waitForReceipt(txHash);
-      if (!rc) { showToast('Deposit sent (' + txHash.slice(0, 18) + '…) but still confirming — submit the tx hash again in a moment if it is not credited.'); return; }
+      if (!rc) { showToast('Deposit sent (' + txHash.slice(0, 18) + '…) but still confirming — submit the tx hash again in a moment if it is not credited.'); document.getElementById('depositTxHash').value = txHash; return; }
       if (rc.status !== '0x1' && rc.status !== '1') { showToast('Deposit failed on-chain (tx ' + txHash.slice(0, 18) + '…). Nothing was credited.'); return; }
-      var message = 'RPO Game Bank deposit: ' + txHash;
-      var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
-      var res = await fetch(GAME_BANK_URL + '/api/deposit/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, txHash: txHash, message: message, signature: signature }) });
-      var j = await res.json();
-      if (!res.ok) { showToast('Deposit on-chain OK (' + txHash.slice(0, 18) + '…), but the server could not credit it: ' + (j.error || res.status) + ' — try submitting the tx hash again.'); return; }
-      showToast('✅ ' + (j.message || 'Deposit credited.'));
-      syncGameBalance();
+      if (await submitDepositTx(txHash)) hideBankForms();
+    } catch (e) { showToast('Deposit failed: ' + (e.message || e)); }
+  });
+  document.getElementById('depositSubmitHashBtn').addEventListener('click', async function () {
+    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
+    var txHash = String(document.getElementById('depositTxHash').value || '').trim();
+    if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) { showToast('Enter a valid tx hash (0x + 64 hex characters).'); return; }
+    try {
+      if (await submitDepositTx(txHash)) hideBankForms();
     } catch (e) { showToast('Deposit failed: ' + (e.message || e)); }
   });
 

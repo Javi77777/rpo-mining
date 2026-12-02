@@ -23797,6 +23797,7 @@ function freshAccount(wallet) {
     wallet,
     createdAt: Date.now(),
     migrated: null,
+    rev: 0,
     balance: 0,
     rep: 0,
     happiness: 50,
@@ -25023,6 +25024,24 @@ var WalletLock = class {
     this.token = null;
     this.waiters = [];
   }
+  // Grant the lock to the next waiter (or clear it). The rev is read at
+  // GRANT time — a mutation may land while a waiter queues, and the waiter
+  // must see the new rev, not the one from when it first asked.
+  async _grantNext() {
+    const next = this.waiters.shift();
+    if (!next) {
+      this.locked = false;
+      this.token = null;
+      return;
+    }
+    clearTimeout(next.timer);
+    this.locked = true;
+    this.token = uid();
+    await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
+    await this.state.storage.setAlarm(Date.now() + 3e4);
+    const rev = await this.state.storage.get("rev").catch(() => null) ?? 0;
+    next.resolve(json({ ok: true, token: this.token, rev }));
+  }
   async fetch(request) {
     let body = {};
     try {
@@ -25032,12 +25051,13 @@ var WalletLock = class {
     if (body.action === "acquire") {
       const stored = await this.state.storage.get("lock").catch(() => null);
       const live = stored && stored.locked && Date.now() - (stored.at || 0) < 3e4;
+      const rev = await this.state.storage.get("rev").catch(() => null) ?? 0;
       if (!this.locked && !live) {
         this.locked = true;
         this.token = uid();
         await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
         await this.state.storage.setAlarm(Date.now() + 3e4);
-        return json({ ok: true, token: this.token });
+        return json({ ok: true, token: this.token, rev });
       }
       return await new Promise((resolve) => {
         const entry = { resolve, timer: null };
@@ -25052,23 +25072,15 @@ var WalletLock = class {
       const storedRel = await this.state.storage.get("lock").catch(() => null);
       const cur = this.token || storedRel && storedRel.token;
       if (!body.token || body.token !== cur) return json({ ok: false, error: "bad token" }, 409);
+      if (body.rev !== null && body.rev !== void 0 && Number.isFinite(Number(body.rev))) {
+        await this.state.storage.put("rev", Number(body.rev));
+      }
       await this.state.storage.delete("lock");
       try {
         await this.state.storage.deleteAlarm();
       } catch {
       }
-      const next = this.waiters.shift();
-      if (next) {
-        clearTimeout(next.timer);
-        this.locked = true;
-        this.token = uid();
-        await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
-        await this.state.storage.setAlarm(Date.now() + 3e4);
-        next.resolve(json({ ok: true, token: this.token }));
-      } else {
-        this.locked = false;
-        this.token = null;
-      }
+      await this._grantNext();
       return json({ ok: true });
     }
     return json({ error: "unknown action" }, 400);
@@ -25081,37 +25093,34 @@ var WalletLock = class {
       return;
     }
     await this.state.storage.delete("lock");
-    const next = this.waiters.shift();
-    if (next) {
-      clearTimeout(next.timer);
-      this.locked = true;
-      this.token = uid();
-      await this.state.storage.put("lock", { locked: true, token: this.token, at: Date.now() });
-      await this.state.storage.setAlarm(Date.now() + 3e4);
-      next.resolve(json({ ok: true, token: this.token }));
-    } else {
-      this.locked = false;
-      this.token = null;
-    }
+    await this._grantNext();
   }
 };
+var revCtx = /* @__PURE__ */ new Map();
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
 async function withWalletLock(env, wallet, fn) {
   const ns = env.GAME_BANK_DO;
   if (!ns) throw new Error("Durable Object binding missing \u2014 refusing to mutate without the wallet lock");
   const stub = ns.get(ns.idFromName(wallet));
-  const call = (action, token) => stub.fetch(new Request("https://do/lock", {
+  const call = (action, token, rev) => stub.fetch(new Request("https://do/lock", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action, token })
+    body: JSON.stringify({ action, token, rev })
   }));
   const acq = await call("acquire");
   const acqJ = await acq.json().catch(() => ({}));
   if (!acq.ok || !acqJ.ok) throw new Error("wallet lock unavailable");
+  const hasRev = acqJ.rev !== null && acqJ.rev !== void 0 && Number.isFinite(Number(acqJ.rev));
+  const ctx = hasRev ? { expected: Number(acqJ.rev), saved: null } : null;
+  if (ctx) revCtx.set(wallet, ctx);
   try {
     return await fn();
   } finally {
+    if (ctx) revCtx.delete(wallet);
     try {
-      await call("release", acqJ.token);
+      await call("release", acqJ.token, ctx ? ctx.saved : null);
     } catch {
     }
   }
@@ -25127,6 +25136,17 @@ async function loadAccount(kv, wallet) {
   if (!acct) {
     acct = freshAccount(w);
   }
+  const ctx = revCtx.get(w);
+  if (ctx) {
+    if ((acct.rev ?? 0) > ctx.expected) ctx.expected = acct.rev ?? 0;
+    let tries = 0;
+    while ((acct.rev ?? 0) !== ctx.expected && tries < 20) {
+      await sleep(150);
+      acct = await kv.get("acct:" + w, "json").catch(() => null) || freshAccount(w);
+      tries++;
+    }
+    if ((acct.rev ?? 0) !== ctx.expected) throw new Error("account state not yet visible \u2014 try again in a few seconds");
+  }
   if (acct.bankDeposited > 0) {
     acct.balance = (acct.balance || 0) + acct.bankDeposited;
     acct.bankDeposited = 0;
@@ -25135,6 +25155,11 @@ async function loadAccount(kv, wallet) {
   return acct;
 }
 async function saveAccount(kv, acct) {
+  const ctx = revCtx.get(acct.wallet);
+  if (ctx) {
+    acct.rev = ctx.expected + 1;
+    ctx.saved = acct.rev;
+  }
   await kv.put("acct:" + acct.wallet, JSON.stringify(acct));
 }
 async function getSessionWallet(kv, token) {
