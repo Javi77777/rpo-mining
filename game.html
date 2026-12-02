@@ -188,6 +188,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <button class="tab" data-tab="farm">🌾 Farm</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
       <button class="tab" data-tab="social">👥 Social</button>
+      <button class="tab" data-tab="land">🏝️ Land</button>
       <button class="tab" data-tab="guide">📖 Guide</button>
     </div>
 
@@ -309,6 +310,13 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         <h3>🏆 Leaderboard — Season 1: Harvest Season <span class="tag">ends 31 Dec 2026</span></h3>
         <div id="leaderboard"></div>
       </div>
+    </div>
+
+    <div class="panel" id="panel-land">
+      <h2>🏝️ My Land</h2>
+      <p class="small">Every land plot you own, in one place — what it earns, what is pending, and what you can build or sell back. Land is bought in the Market; each plot comes with its shop already built in.</p>
+      <div class="card" id="land-summary"></div>
+      <div class="grid" id="land-plots"></div>
     </div>
 
     <div class="panel" id="panel-guide">
@@ -1380,39 +1388,53 @@ function renderVitals(){
 }
 
 /* ---------- render: city ---------- */
+/* Land plots (user 2 Des): the owned-land cards, shared by My City and the
+   dedicated Land tab — one source of truth, so a fix lands in both. */
+function landPlotsHtml(){
+  if (!S.land.length){
+    return '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 20,250 RPO (Level 1) and earns 135 RPO/day — land + building in one package.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
+  }
+  return S.land.map(p=>{
+    const L = LAND[p.tier];
+    const days = Math.min(7, (Date.now()-(p.lastCollect||Date.now()))/DAY);
+    const pendP = Math.floor(plotRate(p)*days*yieldMult());
+    let bHtml = '';
+    if (p.building === 'shop'){
+      bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+' (included in package)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield)+' RPO/day</b></div>' +
+        '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
+        '<div class="small mt">House adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop. Needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
+    } else if (p.building === 'house'){
+      bHtml = '<div class="kv"><span>Building</span><b>🏠 House (shop still running)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield+HOUSE.baseYield)+' RPO/day + '+HOUSE.baseRep+' REP/day</b></div>';
+    } else {
+      // empty plots exist only in old saves (bought before the package change) — no shop build anymore
+      bHtml = '<div class="kv"><span>Building</span><b>Empty plot (bought before the package change)</b></div>' +
+        '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
+        '<div class="small mt">House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
+    }
+    return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">'+fmt(L.price)+' RPO</span></h3>' +
+      '<div class="kv"><span>Yield now</span><b>'+fmt(plotRate(p))+' RPO/day'+(plotRepRate(p)?' + '+plotRepRate(p)+' REP/day':'')+'</b></div>' +
+      '<div class="kv"><span>Pending</span><b>'+fmt(pendP)+' RPO</b></div>' + bHtml +
+      '<div class="row-flex mt">' +
+        '<button class="btn btn-sm" onclick="sellPlot(\''+p.id+'\')">🏠 Sell to house — '+fmt(plotSellbackValue(p))+' RPO</button>' +
+      '</div></div>';
+  }).join('');
+}
+/* Land tab (user 2 Des): your owned land in one place — totals + each plot. */
+function renderLand(){
+  const pend = pendingEarnings();
+  const totalYield = S.land.reduce((s,p)=>s+plotRate(p), 0);
+  $('#land-summary').innerHTML =
+    '<div class="kv"><span>🏝️ Plots owned</span><b>'+S.land.length+'</b></div>' +
+    '<div class="kv"><span>💰 Total yield</span><b>'+fmt(totalYield)+' RPO/day</b></div>' +
+    '<div class="kv"><span>⏳ Pending to collect</span><b>'+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+'</b></div>' +
+    '<div class="row-flex mt"><button class="btn" onclick="collectAll()">💰 Collect Earnings</button><button class="btn btn-ghost" onclick="switchTab(\'market\')">🛒 Buy more land</button></div>';
+  $('#land-plots').innerHTML = landPlotsHtml();
+}
 function renderCity(){
   const pend = pendingEarnings();
   $('#earn-tag').textContent = fmt(totalDailyRate())+' RPO/day';
   $('#pending-earn').textContent = pend.rpo>0 ? 'Pending: '+fmt(pend.rpo)+' RPO'+(pend.rep>0?' + '+pend.rep+' REP':'')+' — collect now!' : 'Nothing pending yet. Earnings accrue in real time.';
-  const box = $('#city-plots');
-  if (!S.land.length){
-    box.innerHTML = '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 20,250 RPO (Level 1) and earns 135 RPO/day — land + building in one package.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
-  } else {
-    box.innerHTML = S.land.map(p=>{
-      const L = LAND[p.tier];
-      const days = Math.min(7, (Date.now()-(p.lastCollect||Date.now()))/DAY);
-      const pendP = Math.floor(plotRate(p)*days*yieldMult());
-      let bHtml = '';
-      if (p.building === 'shop'){
-        bHtml = '<div class="kv"><span>Building</span><b>'+SHOP_EMOJI[p.tier]+' '+L.shopName+' (included in package)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield)+' RPO/day</b></div>' +
-          '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
-          '<div class="small mt">House adds +'+HOUSE.baseYield+' RPO/day + '+HOUSE.baseRep+' REP/day on top of the shop. Needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
-      } else if (p.building === 'house'){
-        bHtml = '<div class="kv"><span>Building</span><b>🏠 House (shop still running)</b></div><div class="kv"><span>Yield</span><b>'+fmt(L.yield+HOUSE.baseYield)+' RPO/day + '+HOUSE.baseRep+' REP/day</b></div>';
-      } else {
-        // empty plots exist only in old saves (bought before the package change) — no shop build anymore
-        bHtml = '<div class="kv"><span>Building</span><b>Empty plot (bought before the package change)</b></div>' +
-          '<div class="row-flex mt"><button class="btn btn-ghost btn-sm" onclick="buildHouse(\''+p.id+'\')">🏠 Build House — '+fmt(HOUSE.buildCost)+' RPO</button></div>' +
-          '<div class="small mt">House needs: '+esc(matsText(HOUSE.mats))+' ('+fmt(HOUSE.buildCost)+' RPO). Missing materials are bought automatically.</div>';
-      }
-      return '<div class="card"><h3>'+L.emoji+' '+L.name+' <span class="tag">'+fmt(L.price)+' RPO</span></h3>' +
-        '<div class="kv"><span>Yield now</span><b>'+fmt(plotRate(p))+' RPO/day'+(plotRepRate(p)?' + '+plotRepRate(p)+' REP/day':'')+'</b></div>' +
-        '<div class="kv"><span>Pending</span><b>'+fmt(pendP)+' RPO</b></div>' + bHtml +
-        '<div class="row-flex mt">' +
-          '<button class="btn btn-sm" onclick="sellPlot(\''+p.id+'\')">🏠 Sell to house — '+fmt(plotSellbackValue(p))+' RPO</button>' +
-        '</div></div>';
-    }).join('');
-  }
+  $('#city-plots').innerHTML = landPlotsHtml();
   const inv = Object.keys(S.inventory).filter(k=>S.inventory[k]>0);
   $('#inventory').innerHTML =
     (inv.length ? inv.map(k=>'<span class="chip">'+MATS[k].emoji+' '+MATS[k].name+' <b>×'+S.inventory[k]+'</b></span> ').join('') : '<span class="small">No materials yet. Buy them in the Market.</span>') +
@@ -2102,7 +2124,7 @@ function showGame(){
 }
 function render(){
   if (!S.player) return;
-  renderTop(); renderVitals(); renderCity(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderSocial();
+  renderTop(); renderVitals(); renderCity(); renderLand(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderSocial();
 }
 function collectAll(){
   if (BANK.enabled) return bankEvent('collect', {});
