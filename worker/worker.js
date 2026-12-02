@@ -23739,7 +23739,7 @@ function freshFarm() {
   Object.keys(ANIMALS).forEach((k) => {
     animals[k] = { count: 0, born: [], lastCollect: 0, sick: false, sickSince: 0, lastFed: 0, treatedAt: 0, fedLog: [] };
   });
-  return { owned: false, plots: 0, robots: [], crops: [], animals, workers: [], workerLast: Date.now(), built: { cottage: false, barn: false, beds: [] } };
+  return { owned: false, cropPlots: 0, livestockPlots: 0, robots: [], crops: [], animals, workers: [], workerLast: Date.now(), built: { cottage: false, barn: false, beds: [] } };
 }
 function freshAccount(wallet) {
   const today = gameDate();
@@ -23795,23 +23795,38 @@ function ensureFarmShape(acct) {
     if (!Array.isArray(f2.animals[k].fedLog)) f2.animals[k].fedLog = f2.animals[k].lastFed ? [f2.animals[k].lastFed] : [];
     if (!Array.isArray(f2.animals[k].born)) f2.animals[k].born = Array(f2.animals[k].count || 0).fill(f2.animals[k].lastCollect || Date.now());
   });
-  const bedCap = (f2.plots || 0) * FARM_BEDS_PER_PLOT;
+  if (f2.plots) {
+    f2.cropPlots = f2.plots;
+    f2.livestockPlots = f2.plots;
+    delete f2.plots;
+  }
+  if (!f2.cropPlots && !f2.livestockPlots && f2.owned) {
+    f2.cropPlots = 1;
+    f2.livestockPlots = 1;
+  }
+  const bedCap = (f2.cropPlots || 0) * FARM_BEDS_PER_PLOT;
   if (!Array.isArray(f2.built.beds) || f2.built.beds.length !== bedCap) {
     const old = Array.isArray(f2.built.beds) ? f2.built.beds : [];
     f2.built.beds = Array.from({ length: bedCap }, (_, i) => !!old[i]);
   }
   if (!f2.workerLast) f2.workerLast = Date.now();
   for (const w of f2.workers) if (!w.hiredAt) w.hiredAt = f2.workerLast;
-  f2.owned = (f2.plots || 0) > 0;
+  f2.owned = (f2.cropPlots || 0) + (f2.livestockPlots || 0) > 0;
+}
+function cropPlots(acct) {
+  return acct.farm.cropPlots || 0;
+}
+function livestockPlots(acct) {
+  return acct.farm.livestockPlots || 0;
 }
 function farmPlots(acct) {
-  return acct.farm.plots || 0;
+  return cropPlots(acct) + livestockPlots(acct);
 }
 function livestockCap(acct) {
-  return farmPlots(acct) * LIVESTOCK_VALUE_CAP_PER_PLOT;
+  return livestockPlots(acct) * LIVESTOCK_VALUE_CAP_PER_PLOT;
 }
 function cropCap(acct) {
-  return farmPlots(acct) * CROP_VALUE_CAP_PER_PLOT;
+  return cropPlots(acct) * CROP_VALUE_CAP_PER_PLOT;
 }
 function livestockValue(acct) {
   return Object.keys(ANIMALS).reduce((s, k) => s + ((acct.farm.animals[k] || {}).count || 0) * ANIMALS[k].price, 0);
@@ -23910,8 +23925,8 @@ function useMats(acct, mats) {
 function activeRobots(acct, now) {
   return (acct.farm.robots || []).filter((r) => r.until > now);
 }
-function robotOnPlot(acct, p, now) {
-  return activeRobots(acct, now).find((r) => r.plot === p) || null;
+function robotOnPlot(acct, p, now, kind) {
+  return activeRobots(acct, now).find((r) => r.plot === p && (r.kind || "crop") === (kind || "crop")) || null;
 }
 function workingWorkers(acct) {
   return acct.farm.workers.filter((w) => !w.sick);
@@ -23958,7 +23973,7 @@ function robotTick(acct, now) {
   for (const g of [...acct.farm.crops || []]) {
     if (g.withered || !CROPS[g.crop]) continue;
     if (now < g.readyAt) continue;
-    if (!robotOnPlot(acct, Math.floor(g.bed / FARM_BEDS_PER_PLOT), now)) continue;
+    if (!robotOnPlot(acct, Math.floor(g.bed / FARM_BEDS_PER_PLOT), now, "crop")) continue;
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     acct.balance += M(c.sell * qty);
@@ -24188,37 +24203,45 @@ var EVENTS = {
   },
   // ---- farm plots / buildings ----
   buyFarmPlot(acct, p, now) {
-    pay(acct, M(FARM_PLOT_PRICE), "A farm plot costs " + fmtRpo(M(FARM_PLOT_PRICE)) + " RPO.");
-    acct.farm.plots = farmPlots(acct) + 1;
+    const kind = p.kind === "livestock" ? "livestock" : "crop";
+    pay(acct, M(FARM_PLOT_PRICE), "A " + kind + " plot costs " + fmtRpo(M(FARM_PLOT_PRICE)) + " RPO.");
+    if (kind === "livestock") acct.farm.livestockPlots = livestockPlots(acct) + 1;
+    else acct.farm.cropPlots = cropPlots(acct) + 1;
     acct.farm.owned = true;
     ensureFarmShape(acct);
-    return { message: "\u{1F33E} Farm plot #" + acct.farm.plots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." };
+    return { message: kind === "livestock" ? "\u{1F404} Livestock plot #" + acct.farm.livestockPlots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." : "\u{1F331} Crop plot #" + acct.farm.cropPlots + " bought! You can build up to " + cropPlots(acct) * FARM_BEDS_PER_PLOT + " garden beds." };
   },
   sellFarmPlot(acct, p, now) {
-    const n2 = farmPlots(acct);
-    need(n2 > 0, "You own no farm plot to sell.");
+    const kind = p.kind === "livestock" ? "livestock" : "crop";
+    const n2 = kind === "livestock" ? livestockPlots(acct) : cropPlots(acct);
+    need(n2 > 0, "You own no " + kind + " plot to sell.");
     const idx = n2 - 1;
-    need(!robotOnPlot(acct, idx, now), "Plot " + (idx + 1) + " has an active robot. Wait for the rental to end first.");
-    for (let b2 = idx * FARM_BEDS_PER_PLOT; b2 < (idx + 1) * FARM_BEDS_PER_PLOT; b2++) {
-      need(!acct.farm.built.beds[b2], "Plot " + (idx + 1) + " still has built beds. Sell the beds first.");
-      need(!acct.farm.crops.some((g) => g.bed === b2), "Plot " + (idx + 1) + " still has growing crops.");
+    need(!robotOnPlot(acct, idx, now, kind), (kind === "livestock" ? "Livestock" : "Crop") + " Plot " + (idx + 1) + " has an active robot. Wait for the rental to end first.");
+    if (kind === "crop") {
+      for (let b2 = idx * FARM_BEDS_PER_PLOT; b2 < (idx + 1) * FARM_BEDS_PER_PLOT; b2++) {
+        need(!acct.farm.built.beds[b2], "Crop Plot " + (idx + 1) + " still has built beds. Sell the beds first.");
+        need(!acct.farm.crops.some((g) => g.bed === b2), "Crop Plot " + (idx + 1) + " still has growing crops.");
+      }
+      const newCap = (n2 - 1) * CROP_VALUE_CAP_PER_PLOT;
+      need(growingCropValue(acct) <= newCap, "Your growing crops are worth more than the capacity you would have left.");
+      acct.farm.cropPlots = n2 - 1;
+    } else {
+      const newCap = (n2 - 1) * LIVESTOCK_VALUE_CAP_PER_PLOT;
+      need(livestockValue(acct) <= newCap, "Your livestock is worth more than the capacity you would have left. Sell some animals first.");
+      acct.farm.livestockPlots = n2 - 1;
     }
-    const newCap = (n2 - 1) * LIVESTOCK_VALUE_CAP_PER_PLOT;
-    need(livestockValue(acct) <= newCap, "Your livestock is worth more than the capacity you would have left. Sell some animals first.");
-    need(growingCropValue(acct) <= newCap, "Your growing crops are worth more than the capacity you would have left.");
-    acct.farm.plots = n2 - 1;
-    acct.farm.owned = acct.farm.plots > 0;
-    acct.farm.robots = (acct.farm.robots || []).filter((r) => r.plot !== idx);
+    acct.farm.owned = farmPlots(acct) > 0;
+    acct.farm.robots = (acct.farm.robots || []).filter((r) => !(r.plot === idx && (r.kind || "crop") === kind));
     acct.balance += M(FARM_PLOT_SELLBACK);
     ensureFarmShape(acct);
-    return { message: "\u{1F33E} Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (95%)." };
+    return { message: "\u{1F33E} " + (kind === "livestock" ? "Livestock" : "Crop") + " Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (95%)." };
   },
   buildFarm(acct, p, now) {
     const b2 = FARM_BUILD[p.kind];
     need(b2, "Unknown building.");
     if (p.kind === "bed") {
       const idx = Number(p.idx);
-      need(Number.isInteger(idx) && idx >= 0 && idx < farmPlots(acct) * FARM_BEDS_PER_PLOT, "That bed does not exist yet \u2014 buy another farm plot first.");
+      need(Number.isInteger(idx) && idx >= 0 && idx < cropPlots(acct) * FARM_BEDS_PER_PLOT, "That bed does not exist yet \u2014 buy another crop plot first.");
       need(!acct.farm.built.beds[idx], "Bed already built.");
     } else {
       need(!acct.farm.built[p.kind], "Already built.");
@@ -24251,16 +24274,18 @@ var EVENTS = {
   },
   rentRobot(acct, p, now) {
     const plot = Number(p.plot);
-    need(Number.isInteger(plot) && plot >= 0 && plot < farmPlots(acct), "That plot does not exist yet.");
+    const kind = p.kind === "livestock" ? "livestock" : "crop";
+    const n2 = kind === "livestock" ? livestockPlots(acct) : cropPlots(acct);
+    need(Number.isInteger(plot) && plot >= 0 && plot < n2, "That plot does not exist yet.");
     pay(acct, M(ROBOT_RENT), "Renting a robot costs " + fmtRpo(M(ROBOT_RENT)) + " RPO for 10 days.");
-    const ex = (acct.farm.robots || []).find((r) => r.plot === plot);
+    const ex = (acct.farm.robots || []).find((r) => r.plot === plot && (r.kind || "crop") === kind);
     if (ex) {
       ex.until = Math.max(ex.until, now) + ROBOT_DAYS * DAY;
       const left = Math.max(0, Math.ceil((ex.until - now) / DAY));
-      return { message: "\u{1F504} Robot on Plot " + (plot + 1) + " renewed for 10 more days (" + left + " days left in total)." };
+      return { message: "\u{1F504} Robot on " + (kind === "livestock" ? "Livestock" : "Crop") + " Plot " + (plot + 1) + " renewed for 10 more days (" + left + " days left in total)." };
     }
-    acct.farm.robots.push({ plot, until: now + ROBOT_DAYS * DAY });
-    return { message: "\u{1F916} Robot rented for Plot " + (plot + 1) + "! It works for 10 days: feeds your animals, harvests crops on time." };
+    acct.farm.robots.push({ plot, kind, until: now + ROBOT_DAYS * DAY });
+    return { message: "\u{1F916} Robot rented for " + (kind === "livestock" ? "Livestock" : "Crop") + " Plot " + (plot + 1) + "! It works for 10 days: feeds your animals, harvests crops on time." };
   },
   // ---- crops ----
   plantCrop(acct, p, now, ctx) {

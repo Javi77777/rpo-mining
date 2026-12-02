@@ -52,18 +52,21 @@ header{position:sticky;top:0;z-index:60;background:rgba(11,14,19,.95);border-bot
 .panel{display:none}
 .panel.active{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-.card h3{font-size:1.05rem}
-.card h3 .tag{float:right;font-size:.72rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.card h3{font-size:1.05rem;overflow:hidden}
+/* Prices (user 2 Des): every price must read at a glance — bright gold, bold, big.
+   The card tag is the price pill on every card (land, materials, animals, seeds,
+   plots, crops); .kv b is the value column (Price, Yield, Stock, Sell). */
+.card h3 .tag{float:right;font-size:.88rem;font-weight:800;color:var(--amber2);border:1px solid var(--amber);background:rgba(245,166,35,.12);border-radius:99px;padding:3px 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .btn{display:inline-block;background:var(--amber);color:#1a1206;border:none;border-radius:10px;padding:9px 16px;font-weight:700;font-size:.92rem;cursor:pointer}
 .btn:hover{background:var(--amber2)}
 .btn:disabled{background:#3a4356;color:#8b96ab;cursor:not-allowed}
-.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:800}
 .btn-ghost:hover{border-color:var(--amber)}
 .btn-green{background:var(--green);color:#06281c}
 .btn-red{background:transparent;color:var(--red);border:1px solid var(--red)}
-.btn-sm{padding:6px 12px;font-size:.85rem}
+.btn-sm{padding:6px 12px;font-size:.9rem;font-weight:800}
 .btn-block{width:100%;text-align:center}
 .row-flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mt{margin-top:10px}.mb{margin-bottom:10px}
@@ -90,7 +93,7 @@ th{color:var(--muted);font-weight:600}
 .kv{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
 .kv:last-child{border-bottom:none}
 .kv span{color:var(--muted)}
-.kv b{text-align:right}
+.kv b{text-align:right;color:#fff;font-weight:800;font-size:1.02rem}
 #toast{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:min(360px,90vw)}
 .toast{background:#1d2536;border:1px solid var(--amber);border-radius:12px;padding:12px 14px;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .toast.err{border-color:var(--red)}
@@ -186,6 +189,8 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <button class="tab" data-tab="market">🛒 Market</button>
       <button class="tab" data-tab="activities">🎮 Activities</button>
       <button class="tab" data-tab="farm">🌾 Farm</button>
+      <button class="tab" data-tab="gardens">🌱 Gardens</button>
+      <button class="tab" data-tab="livestock">🐄 Livestock</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
       <button class="tab" data-tab="social">👥 Social</button>
       <button class="tab" data-tab="land">🏝️ Land</button>
@@ -281,15 +286,21 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <h3>🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage is your farmhouse, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
-      <h3 class="mt">🌱 Garden Beds — buy seeds from us</h3>
-      <p class="small">5 garden beds — build a bed (5 wood) first, then plant one crop per bed. Seeds are bought right here when you plant — you pay only the seed price, and 1 Fertilizer + 1 Water per plant come from your inventory (buy them in the Market). Grow it, sell the harvest back to us. Seed stock is limited — when a seed is sold out, wait for the team to restock.</p>
-      <div class="grid" id="farm-crops"></div>
-      <h3 class="mt">🐄 Livestock — we buy your produce</h3>
-      <p class="small">Animals are bought right here in the Farm tab — you need a Barn first. Buy an animal once. It produces every day — collect and sell the produce to us. Collect every 7 days — produce is only ready to sell once a week; leave it uncollected past 7 days and your animals get sick; treat them for 50 RPO or they die in 7 days. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die. Barn capacity is 33,000 RPO of livestock per farm plot (not head count) — buy more plots (1,000 RPO each) to raise it: 1 plot = 33,000, 10 plots = 330,000. E.g. 1 plot fits max 146 chickens, or 1 cow + a few more animals. Animal stock is limited (1,000 heads total) — sold-out animals come back when someone sells one to us.</p>
-      <div class="grid" id="farm-animals"></div>
       <div class="grid2 mt">
         <div class="card" id="farm-workers"></div>
       </div>
+    </div>
+
+    <div class="panel" id="panel-gardens">
+      <h2>🌱 Gardens</h2>
+      <p class="small">Your crop plots — one plot is 1,000 RPO and gives 5 garden beds. Build a bed (5 wood), plant a crop, grow it, sell the harvest back to us.</p>
+      <div class="grid" id="gardens-crops"></div>
+    </div>
+
+    <div class="panel" id="panel-livestock">
+      <h2>🐄 Livestock</h2>
+      <p class="small">Your livestock plots — one plot is 1,000 RPO and gives 33,000 RPO of barn capacity. Buy an animal once — it produces every day, and we buy the produce back from you. You need a Barn first (build it in the Farm tab).</p>
+      <div class="grid" id="livestock-animals"></div>
     </div>
 
     <div class="panel" id="panel-facilities">
@@ -574,16 +585,20 @@ const FARM_BUILD = {
   barn:{name:'Barn', emoji:'🏚️', mats:{wood:5, stone:2}, desc:'A barn for your livestock. Required before buying animals.'},
   bed:{name:'Garden Bed', emoji:'🛏️', mats:{wood:5}, desc:'One bed grows one crop at a time.'},
 };
-const FARM_BEDS_PER_PLOT = 5; // beds buildable PER farm plot (1 plot = 5 beds, 10 plots = 50)
-const FARM_PLOT_PRICE = 1000; // the farm plot itself must be bought — nothing in the game is free except creating your name + character
-// Plots owned (1 plot = 33,000 RPO livestock capacity + 5 beds). Old saves only
-// stored owned=true/false — they migrate to plots=1 in ensureFarm().
-function farmPlots(){ return (S.farm && S.farm.plots) || (S.farm && S.farm.owned ? 1 : 0); }
-function bedCapacity(){ return farmPlots() * FARM_BEDS_PER_PLOT; }
+const FARM_BEDS_PER_PLOT = 5; // beds buildable PER crop plot (1 crop plot = 5 beds, 10 plots = 50)
+const FARM_PLOT_PRICE = 1000; // each plot type costs 1,000 RPO (user 2 Des)
+// Two plot types (user 2 Des): a CROP plot (tanaman) gives 5 garden beds +
+// 33,000 RPO crop value cap; a LIVESTOCK plot (ternak) gives 33,000 RPO
+// livestock capacity. Old saves stored one shared `plots` count — each old
+// plot gave BOTH, so it migrates to 1 crop + 1 livestock plot in ensureFarm().
+function cropPlots(){ return (S.farm && S.farm.cropPlots) || 0; }
+function livestockPlots(){ return (S.farm && S.farm.livestockPlots) || 0; }
+function farmPlots(){ return cropPlots() + livestockPlots(); } // total plots (both kinds)
+function bedCapacity(){ return cropPlots() * FARM_BEDS_PER_PLOT; }
 function freshFarm(){
   const animals = {};
   Object.keys(ANIMALS).forEach(k=>animals[k]={count:0, lastCollect:0, sick:false, sickSince:0, lastFed:0, treatedAt:0, fedLog:[]});
-  return {owned:false, plots:0, robots:[], crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
+  return {owned:false, cropPlots:0, livestockPlots:0, robots:[], crops:[], animals, workers:[], workerLast:Date.now(), built:{cottage:false, barn:false, beds:[false,false,false,false,false]}};
 }
 /* ---------- robots: 300 RPO per 10 days per plot, 1 robot per plot (user 1 Des) ----------
    A robot does the plot's daily chores: it feeds the livestock (feed cost is
@@ -598,7 +613,7 @@ function freshFarm(){
    (3,300/10 days); minus the 300 RPO rent that is 300 RPO/day net. */
 const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 function activeRobots(){ return (S.farm.robots||[]).filter(r=>r.until > Date.now()); }
-function robotOnPlot(p){ return activeRobots().find(r=>r.plot===p) || null; }
+function robotOnPlot(p, kind){ return activeRobots().find(r=>r.plot===p && (r.kind||'crop')===(kind||'crop')) || null; }
 function robotDaysLeft(r){ return Math.max(0, Math.ceil((r.until - Date.now())/DAY)); }
 // feed due today: every animal type not fed for 1+ days. Cost = feed x count.
 function robotFeedDue(){
@@ -611,23 +626,25 @@ function robotFeedDue(){
   }
   return {cost:Math.round(cost*100)/100, types};
 }
-function rentRobot(plot){
-  if (BANK.enabled) return bankEvent('rentRobot', {plot});
+function rentRobot(plot, kind){
+  if (BANK.enabled) return bankEvent('rentRobot', {plot, kind: kind||'crop'});
   ensureFarm();
   if (!S.player) return;
-  if (plot < 0 || plot >= farmPlots()){ toast('That plot does not exist yet — buy another farm plot first.', true); return; }
-  const ex = (S.farm.robots||[]).find(r=>r.plot===plot);
+  kind = kind||'crop';
+  const n = kind==='livestock' ? livestockPlots() : cropPlots();
+  if (plot < 0 || plot >= n){ toast('That plot does not exist yet — buy another '+(kind==='livestock'?'livestock':'crop')+' plot first.', true); return; }
+  const ex = (S.farm.robots||[]).find(r=>r.plot===plot && (r.kind||'crop')===kind);
   if (S.rpo < ROBOT_RENT){ toast('Not enough RPO. Renting a robot costs '+fmt(ROBOT_RENT)+' RPO for 10 days.', true); return; }
   S.rpo -= ROBOT_RENT;
   if (ex){
     ex.until = Math.max(ex.until, Date.now()) + ROBOT_DAYS*DAY; // renew: extend the current rental by 10 days (never a 2nd robot on the same plot)
     save(); render();
-    toast('🔄 Robot on Plot '+(plot+1)+' renewed for 10 more days ('+robotDaysLeft(ex)+' days left in total).');
+    toast('🔄 Robot on '+(kind==='livestock'?'Livestock':'Crop')+' Plot '+(plot+1)+' renewed for 10 more days ('+robotDaysLeft(ex)+' days left in total).');
     return;
   }
-  S.farm.robots.push({plot, until: Date.now() + ROBOT_DAYS*DAY});
+  S.farm.robots.push({plot, kind, until: Date.now() + ROBOT_DAYS*DAY});
   save(); render();
-  toast('🤖 Robot rented for Plot '+(plot+1)+'! It works for 10 days: feeds your animals, harvests crops on time. Feed costs are still deducted from your balance.');
+  toast('🤖 Robot rented for '+(kind==='livestock'?'Livestock':'Crop')+' Plot '+(plot+1)+'! It works for 10 days: feeds your animals, harvests crops on time. Feed costs are still deducted from your balance.');
 }
 // Robot duties, run at the START of farmTick (before the neglect checks, so
 // a working robot always feeds/harvests in time). Feeding is skipped when
@@ -656,7 +673,7 @@ function robotTick(now){
   for (const g of [...(S.farm.crops||[])]){
     if (g.withered || !CROPS[g.crop]) continue;
     if (now < g.readyAt) continue;
-    if (!robotOnPlot(Math.floor(g.bed / FARM_BEDS_PER_PLOT))) continue;
+    if (!robotOnPlot(Math.floor(g.bed / FARM_BEDS_PER_PLOT), 'crop')) continue;
     const c = CROPS[g.crop], qty = g.qty||1;
     S.farm.crops.splice(S.farm.crops.indexOf(g),1);
     S.rpo += c.sell * qty; S.rep += 1;
@@ -664,50 +681,61 @@ function robotTick(now){
   save();
 }
 /* Sell back a farm plot to the house: 95% of its 1,000 RPO price = 950 RPO
-   (same 5% cut as city land, user 1 Des). The plot sold is always the
-   highest-indexed one — plots are fungible, only the count matters.
+   (same 5% cut as city land, user 1 Des). `kind` is 'crop' or 'livestock'
+   (user 2 Des) — the plot sold is always the highest-indexed one of that
+   kind; plots are fungible, only the count matters.
    BLOCKED (option A — nothing is deleted silently) while:
    - a robot is active on that plot (renew/let it expire first);
-   - any bed is built on that plot, or a crop is growing/withered there
-     (sell the bed / sell or harvest the crop / clear the withered crop first);
-   - the livestock value or the growing-crop value would exceed the REDUCED
-     capacity (plots-1) x 33,000 RPO — sell some animals / crops first.
-   Selling the last plot (plots -> 0) makes the barn/cottage dormant; they
-   work again if a plot is bought back. */
-function sellFarmPlot(){
-  if (BANK.enabled) return bankEvent('sellFarmPlot', {});
+   - (crop only) any bed is built on that plot, or a crop is growing/withered
+     there (sell the bed / sell or harvest the crop / clear it first);
+   - the livestock value (livestock plot) or growing-crop value (crop plot)
+     would exceed the REDUCED capacity — sell some animals / crops first.
+   Selling the last plot of both kinds (plots -> 0) makes the barn/cottage
+   dormant; they work again if a plot is bought back. */
+function sellFarmPlot(kind){
+  if (BANK.enabled) return bankEvent('sellFarmPlot', {kind: kind||'crop'});
   ensureFarm();
-  const n = farmPlots();
-  if (n <= 0){ toast('You own no farm plot to sell.', true); return; }
-  const p = n - 1; // highest-indexed plot
-  if (robotOnPlot(p)){ toast('Plot '+(p+1)+' has an active robot. Wait for the rental to end before selling the plot.', true); return; }
-  for (let b = p*FARM_BEDS_PER_PLOT; b < (p+1)*FARM_BEDS_PER_PLOT; b++){
-    if (S.farm.built.beds[b]){ toast('Plot '+(p+1)+' still has built beds. Sell the beds first (95% back), then sell the plot.', true); return; }
-    if (S.farm.crops.some(g=>g.bed===b)){ toast('Plot '+(p+1)+' still has growing crops. Harvest them, sell them back, or clear them first.', true); return; }
+  kind = kind||'crop';
+  const label = kind==='livestock' ? 'Livestock' : 'Crop';
+  const n = kind==='livestock' ? livestockPlots() : cropPlots();
+  if (n <= 0){ toast('You own no '+label.toLowerCase()+' plot to sell.', true); return; }
+  const p = n - 1; // highest-indexed plot of this kind
+  if (robotOnPlot(p, kind)){ toast(label+' Plot '+(p+1)+' has an active robot. Wait for the rental to end before selling the plot.', true); return; }
+  if (kind==='crop'){
+    for (let b = p*FARM_BEDS_PER_PLOT; b < (p+1)*FARM_BEDS_PER_PLOT; b++){
+      if (S.farm.built.beds[b]){ toast('Crop Plot '+(p+1)+' still has built beds. Sell the beds first (95% back), then sell the plot.', true); return; }
+      if (S.farm.crops.some(g=>g.bed===b)){ toast('Crop Plot '+(p+1)+' still has growing crops. Harvest them, sell them back, or clear them first.', true); return; }
+    }
+    const newCap = (n-1) * CROP_VALUE_CAP_PER_PLOT;
+    if (growingCropValue() > newCap){ toast('Your growing crops are worth '+fmt(growingCropValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Harvest or sell some crops first.', true); return; }
+    S.farm.cropPlots = n - 1;
+  } else {
+    const newCap = (n-1) * LIVESTOCK_VALUE_CAP_PER_PLOT;
+    if (livestockValue() > newCap){ toast('Your livestock is worth '+fmt(livestockValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Sell some animals first.', true); return; }
+    S.farm.livestockPlots = n - 1;
   }
-  const newCap = (n-1) * LIVESTOCK_VALUE_CAP_PER_PLOT;
-  if (livestockValue() > newCap){ toast('Your livestock is worth '+fmt(livestockValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Sell some animals first.', true); return; }
-  if (growingCropValue() > newCap){ toast('Your growing crops are worth '+fmt(growingCropValue())+' RPO — more than the '+fmt(newCap)+' RPO capacity you would have left. Harvest or sell some crops first.', true); return; }
-  S.farm.plots = n - 1;
-  S.farm.owned = S.farm.plots > 0;
-  S.farm.robots = (S.farm.robots||[]).filter(r=>r.plot !== p);
+  S.farm.owned = farmPlots() > 0;
+  S.farm.robots = (S.farm.robots||[]).filter(r=>!(r.plot===p && (r.kind||'crop')===kind));
   S.rpo += FARM_PLOT_SELLBACK;
   save(); render();
-  toast('🌾 Plot sold back to the house for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). '+(S.farm.plots ? S.farm.plots+' plot(s) left.' : 'No farm plots left — the barn and cottage are dormant until you buy a plot again.'));
+  toast('🌾 '+label+' Plot sold back to the house for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). '+(farmPlots() ? farmPlots()+' plot(s) left.' : 'No farm plots left — the barn and cottage are dormant until you buy a plot again.'));
 }
 const FARM_PLOT_SELLBACK = 950; // 95% of the 1,000 RPO plot price (user 1 Des)
-function buyFarmPlot(){
+function buyFarmPlot(kind){
   if (!S.player) return;
-  if (BANK.enabled) return bankEvent('buyFarmPlot', {});
+  if (BANK.enabled) return bankEvent('buyFarmPlot', {kind: kind||'crop'});
   ensureFarm();
-  if (S.rpo < FARM_PLOT_PRICE){ toast('Not enough RPO. A farm plot costs '+fmt(FARM_PLOT_PRICE)+' RPO — mine, do quests, or buy RPO first.', true); return; }
+  kind = kind||'crop';
+  const label = kind==='livestock' ? 'Livestock' : 'Crop';
+  if (S.rpo < FARM_PLOT_PRICE){ toast('Not enough RPO. A '+label.toLowerCase()+' plot costs '+fmt(FARM_PLOT_PRICE)+' RPO — mine, do quests, or buy RPO first.', true); return; }
   S.rpo -= FARM_PLOT_PRICE;
-  // extra plots can be bought any time — each one adds 33,000 RPO of livestock
-  // capacity and room for 5 more garden beds (user 1 Des)
-  S.farm.plots = farmPlots() + 1;
+  // each plot type is bought on its own — a crop plot adds 5 garden beds,
+  // a livestock plot adds 33,000 RPO of livestock capacity (user 2 Des)
+  if (kind==='livestock') S.farm.livestockPlots = livestockPlots() + 1;
+  else S.farm.cropPlots = cropPlots() + 1;
   S.farm.owned = true;
   save(); render();
-  toast('🌾 Farm plot #'+S.farm.plots+' bought! Livestock capacity is now '+fmt(livestockCap())+' RPO and you can build up to '+bedCapacity()+' garden beds.');
+  toast('🌾 '+label+' plot #'+(kind==='livestock'?livestockPlots():cropPlots())+' bought! '+(kind==='livestock' ? 'Livestock capacity is now '+fmt(livestockCap())+' RPO.' : 'You can build up to '+bedCapacity()+' garden beds.'));
 }
 function ensureFarm(){
   if (!S.farm) S.farm = freshFarm();
@@ -724,10 +752,12 @@ function ensureFarm(){
   if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
   for (const w of S.farm.workers){ w.sick = false; w.hunger = 100; }
   if (!S.farm.workers.length) S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name:'Budi', hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
-  // migration: old saves only stored owned=true/false — one owned plot = plots 1.
-  // (freshFarm starts plots at 0, so owned=true with plots 0 also means 1 plot.)
-  if (!S.farm.plots && S.farm.owned) S.farm.plots = 1;
-  S.farm.owned = S.farm.plots > 0;
+  // migration: old saves stored one shared `plots` count (each old plot gave
+  // both beds + livestock capacity) — one old plot = 1 crop + 1 livestock plot.
+  // (freshFarm starts both at 0, so owned=true with 0 of each also means 1+1.)
+  if (S.farm.plots){ S.farm.cropPlots = S.farm.plots; S.farm.livestockPlots = S.farm.plots; delete S.farm.plots; }
+  if (!S.farm.cropPlots && !S.farm.livestockPlots && S.farm.owned){ S.farm.cropPlots = 1; S.farm.livestockPlots = 1; }
+  S.farm.owned = farmPlots() > 0;
   // beds array grows with plots: 5 buildable beds per plot
   const bedCap = bedCapacity();
   if (!Array.isArray(S.farm.built.beds) || S.farm.built.beds.length !== bedCap){
@@ -1517,13 +1547,13 @@ function renderMarket(){
       '<div class="row-flex mt"><button class="btn btn-block" onclick="goPlantSeed(\''+k+'\')" '+((soldOut)?'disabled':'')+'>'+(soldOut?'Sold out':'🌱 Plant in Farm')+'</button></div></div>';
   }).join('');
 }
-// Jump from the Seed Market to the Farm tab and pre-select this crop in the first empty bed.
+// Jump from the Seed Market to the Gardens tab and pre-select this crop in the first empty bed.
 function goPlantSeed(k){
-  switchTab('farm');
+  switchTab('gardens');
   setTimeout(function(){
     const sels = document.querySelectorAll('[id^="bed-crop-"]');
     if (sels.length){ sels[0].value = k; sels[0].scrollIntoView({behavior:'smooth', block:'center'}); }
-    else { const el = document.getElementById('farm-crops'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
+    else { const el = document.getElementById('gardens-crops'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
   }, 60);
   toast(CROPS[k].emoji+' '+CROPS[k].name+' picked — plant it in an empty garden bed below!');
 }
@@ -1643,37 +1673,30 @@ function renderFarm(){
   // --- robot rows for the Plots card (1 robot per plot, 300 RPO / 10 days) ---
   const _due = robotFeedDue();
   const _robotStopped = activeRobots().length>0 && _due.cost>0 && _due.cost>S.rpo;
-  const robotRows = Array.from({length: farmPlots()}, (_,i)=>{
-    const r = robotOnPlot(i);
+  const robotRow = (kind, i)=>{
+    const r = robotOnPlot(i, kind);
     const st = r ? '✅ Active — '+robotDaysLeft(r)+' day'+(robotDaysLeft(r)===1?'':'s')+' left' : '— no robot';
-    return '<div class="kv"><span>🤖 Plot '+(i+1)+' robot</span><b>'+st+'</b></div>' +
-      '<button class="btn btn-sm mt" onclick="rentRobot('+i+')">'+(r?'🔄 Renew Robot — '+fmt(ROBOT_RENT)+' RPO':'🤖 Rent Robot — '+fmt(ROBOT_RENT)+' RPO')+'</button>';
-  }).join('') + (_robotStopped ? '<p class="small mt" style="color:var(--red)">⚠️ Your robot stopped: today\'s feed costs '+fmt(_due.cost)+' RPO but your balance is '+fmt(S.rpo)+' RPO. Top up your balance and the robot resumes — until then the normal sick/death/wilt rules apply.</p>' : '');
-  // --- the farm plot itself must be bought (1,000 RPO) — nothing in the game is free except your name + character ---
+    const label = (kind==='livestock'?'Livestock':'Crop')+' Plot '+(i+1);
+    return '<div class="kv"><span>🤖 '+label+' robot</span><b>'+st+'</b></div>' +
+      '<button class="btn btn-sm mt" onclick="rentRobot('+i+',\''+kind+'\')">'+(r?'🔄 Renew Robot — '+fmt(ROBOT_RENT)+' RPO':'🤖 Rent Robot — '+fmt(ROBOT_RENT)+' RPO')+'</button>';
+  };
+  const robotRows = Array.from({length: cropPlots()}, (_,i)=>robotRow('crop', i)).join('') +
+    Array.from({length: livestockPlots()}, (_,i)=>robotRow('livestock', i)).join('') + (_robotStopped ? '<p class="small mt" style="color:var(--red)">⚠️ Your robot stopped: today\'s feed costs '+fmt(_due.cost)+' RPO but your balance is '+fmt(S.rpo)+' RPO. Top up your balance and the robot resumes — until then the normal sick/death/wilt rules apply.</p>' : '');
+  // --- the farm plots must be bought (1,000 RPO each) — nothing in the game is free except your name + character ---
   if (!S.farm.owned){
     $('#farm-build').innerHTML =
-      '<div class="card"><h3>🌾 Buy Your Farm Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
-      '<p class="small">Nothing in the game is free except creating your name and character — the farm plot must be bought, so only serious players farm. Buy the plot, then build your cottage, barn and garden beds with materials from the Market. Each plot gives 33,000 RPO of livestock capacity and room for 5 garden beds — buy more plots later to expand.</p>' +
+      '<div class="card"><h3>🌱 Buy a Crop Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
+      '<p class="small">Nothing in the game is free except creating your name and character — a crop plot must be bought, so only serious players farm. One crop plot gives room for <b>5 garden beds</b> and a 33,000 RPO crop value cap. Buy it, then build garden beds with wood from the Market.</p>' +
+      '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+      '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
+      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>' +
+      '<div class="card"><h3>🐄 Buy a Livestock Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
+      '<p class="small">One livestock plot gives <b>33,000 RPO of barn capacity</b>. Buy it, then build a barn (5 wood + 2 stone) and raise animals — we buy their produce back from you.</p>' +
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
       '<p class="small">No RPO yet? Mine with the Free rig, do the daily check-in, quiz and quests on the Mining page — or buy RPO on Trade / Swap.</p>' +
-      '<button class="btn btn-block mt" onclick="buyFarmPlot()">🌾 Buy Farm Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
-    $('#farm-crops').innerHTML = '<div class="card"><h3>🌱 What you can grow <span class="tag">preview</span></h3><p class="small">🔒 Buy your farm plot first to plant — these are the crops waiting for you.</p></div>' + Object.keys(CROPS).map(k=>{
-      const c = CROPS[k];
-      const profit = Math.round((c.sell - c.seed - 300)*100)/100;
-      return '<div class="card"><h3>'+c.emoji+' '+c.name+' <span class="tag">seed '+fmt(c.seed)+' RPO</span></h3>' +
-        '<div class="kv"><span>We buy harvest for</span><b>'+fmt(c.sell)+' RPO</b></div>' +
-        '<div class="kv"><span>Profit per plant</span><b>+'+fmt(profit)+' RPO</b></div>' +
-        '<div class="kv"><span>Grows in</span><b>7 days</b></div>' +
-        '<div class="kv"><span>Team stock</span><b>'+fmt(getStock().seeds[k]||0)+' left</b></div></div>';
-    }).join('');
-    $('#farm-animals').innerHTML = '<div class="card"><h3>🐄 What you can raise <span class="tag">preview</span></h3><p class="small">🔒 Buy your farm plot first, then build a Barn to raise animals — these are waiting for you.</p></div>' + Object.keys(ANIMALS).map(k=>{
-      const a = ANIMALS[k];
-      return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+fmt(a.price)+' RPO</span></h3>' +
-        '<div class="kv"><span>Produces</span><b>'+a.produce+' — '+a.perDay+' RPO/day each</b></div>' +
-        '<div class="kv"><span>Feed</span><b>'+fmt(feedEach(k))+' RPO/day each</b></div>' +
-        '<div class="kv"><span>Team stock</span><b>'+fmt(getStock().animals[k]||0)+' left</b></div></div>';
-    }).join('');
+      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+    renderGardens(); renderLivestock();
     $('#farm-workers').innerHTML = '<h3>🔒 Workers locked</h3><p class="small">Buy your farm plot first.</p>';
 
     return;
@@ -1694,85 +1717,24 @@ function renderFarm(){
     '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.barn.mats)+'</b></div>' +
     (b.barn ? '<p class="small mt">✅ Built — you can buy animals.</p><button class="btn btn-sm mt" onclick="sellFarmBuild(\'barn\')">💰 Sell barn — '+fmt(farmBuildSellback('barn'))+' RPO</button>'
       : '<button class="btn btn-block mt" onclick="buildFarm(\'barn\')">🔨 Build Barn</button>') + '</div>' +
-    // --- expand: extra plots raise livestock capacity (33,000 RPO each) + 5 beds each ---
-    '<div class="card"><h3>🌾 Farm Plots <span class="tag">'+farmPlots()+' owned</span></h3>' +
-    '<p class="small">Each plot adds 33,000 RPO of livestock capacity and room for 5 more garden beds. Capacity now: '+fmt(livestockCap())+' RPO · beds: '+bedCapacity()+'.</p>' +
-    '<div class="kv"><span>Extra plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
-    '<button class="btn btn-block mt" onclick="buyFarmPlot()">🌾 Buy Another Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
-    '<p class="small mt">Sell a plot back to the house for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered plot is sold — it must be empty (no beds, no crops, no active robot) and your animals + crops must still fit the capacity you keep.</p>' +
-    '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot()">💰 Sell a Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button>' +
+    // --- expand: each plot type is bought on its own (user 2 Des) ---
+    '<div class="card"><h3>🌱 Crop Plots <span class="tag">'+cropPlots()+' owned</span></h3>' +
+    '<p class="small">Each crop plot adds room for 5 more garden beds + 33,000 RPO crop value cap. Beds now: '+bedCapacity()+'.</p>' +
+    '<div class="kv"><span>Extra crop plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Another Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
+    '<p class="small mt">Sell a crop plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered crop plot is sold — it must be empty (no beds, no crops, no active robot) and your crops must still fit the capacity you keep.</p>' +
+    '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'crop\')">💰 Sell a Crop Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
+    '<div class="card"><h3>🐄 Livestock Plots <span class="tag">'+livestockPlots()+' owned</span></h3>' +
+    '<p class="small">Each livestock plot adds 33,000 RPO of barn capacity. Capacity now: '+fmt(livestockCap())+' RPO.</p>' +
+    '<div class="kv"><span>Extra livestock plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Another Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
+    '<p class="small mt">Sell a livestock plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered livestock plot is sold — it must have no active robot and your animals must still fit the capacity you keep.</p>' +
+    '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'livestock\')">💰 Sell a Livestock Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button>' +
     '<h3 class="mt">🤖 Robots — '+fmt(ROBOT_RENT)+' RPO / 10 days per plot</h3>' +
     '<p class="small">One robot per plot. It feeds your animals and harvests ready crops on time — feed costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again.</p>' +
     robotRows + '</div>';
-  // --- garden beds: build a bed (5 wood), then plant one batch per bed (5 beds per plot) ---
-  $('#farm-crops').innerHTML = '<div class="card"><h3>🌱 Crop capacity</h3><p class="small">Growing crops value: <b>'+fmt(growingCropValue())+' / '+fmt(cropCap())+' RPO</b> ('+farmPlots()+' plot'+(farmPlots()===1?'':'s')+' x 33,000) — capacity is measured by total RPO cost of growing crops, not bed count. One bed grows one batch; a batch can hold many plants.</p></div>' + Array.from({length: bedCapacity()}, (_,i)=>i).map(i=>{
-    const g = S.farm.crops.find(x=>x.bed===i);
-    if (!b.beds[i]){
-      return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+'</h3>' +
-        '<p class="small">Not built yet. One bed grows one batch at a time — a batch can hold many plants.</p>' +
-        '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.bed.mats)+'</b></div>' +
-        '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.bed.mats)+'</b></div>' +
-        '<button class="btn btn-block mt" onclick="buildFarm(\'bed\','+i+')">🔨 Build Bed — 5 wood</button></div>';
-    }
-    if (g){
-      const c = CROPS[g.crop];
-      if (g.withered){
-        return '<div class="card" style="opacity:.8;border-color:var(--amber)"><h3>🥀 Withered '+(g.qty||1)+'× '+c.name+' <span class="tag">Bed '+(i+1)+'</span></h3>' +
-          '<p class="small">This crop withered — it was ready for 24h without being harvested. The seeds are lost.</p>' +
-          '<button class="btn btn-block mt" onclick="clearBed('+i+')">🧹 Clear Bed</button></div>';
-      }
-      const total = c.hours*HOUR;
-      const el = now - g.plantedAt;
-      const pct = Math.max(0, Math.min(100, Math.round(el/total*100)));
-      const ready = el >= total;
-      const witherIn = ready ? (g.readyAt + CROP_WITHER_AFTER - now) : null;
-      const witherWarn = ready && witherIn <= CROP_WITHER_WARN;
-      return '<div class="card"><h3>'+c.emoji+' '+(g.qty||1)+'× '+c.name+' <span class="tag">Bed '+(i+1)+' · +'+fmt((c.sell-c.seed-300)*(g.qty||1))+' RPO profit</span></h3>' +
-        '<div class="progress mb"><i style="width:'+pct+'%"></i></div>' +
-        '<div class="kv"><span>Status</span><b>'+(ready?'✅ Ready to harvest!':'🌱 Growing — '+fmtDur(total-el)+' left')+'</b></div>' +
-        (ready ? '<div class="kv"><span>⏳ Withers in</span><b style="'+(witherWarn?'color:var(--red)':'')+'">'+fmtDur(witherIn)+(witherWarn?' — ⚠️ harvest now or it withers!':'')+'</b></div>' : '') +
-        '<button class="btn btn-green btn-block mt" onclick="harvestCropBed('+i+')" '+(ready?'':'disabled')+'>'+(ready?'🌾 Harvest & Sell — +'+fmt(c.sell*(g.qty||1))+' RPO':'Growing '+pct+'%')+'</button>' +
-        '<button class="btn btn-ghost btn-sm mt" onclick="sellCropBed('+i+')">💰 Sell crop — '+fmt(cropSellback(g.crop)*(g.qty||1))+' RPO (95% of cost)</button></div>';
-    }
-    const opts = Object.keys(CROPS).map(k=>'<option value="'+k+'">'+CROPS[k].emoji+' '+CROPS[k].name+' — seed '+fmt(CROPS[k].seed)+' RPO, we buy for '+fmt(CROPS[k].sell)+' RPO · stock '+fmt(getStock().seeds[k]||0)+'</option>').join('');
-    return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+' <span class="tag">empty</span></h3>' +
-      '<p class="small">Pick a crop, buy its seed from us, grow it, sell the harvest back to us.</p>' +
-      '<select id="bed-crop-'+i+'">'+opts+'</select>' +
-      '<div class="kv"><span>Quantity</span><b><input id="bed-qty-'+i+'" type="number" min="1" value="1" style="width:90px"></b></div>' +
-      '<button class="btn btn-block mt" onclick="plantCropBed('+i+', document.getElementById(\'bed-qty-'+i+'\').value)">🌱 Buy Seed & Plant</button>' +
-      '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmBuild(\'bed\','+i+')">💰 Sell bed — '+fmt(farmBuildSellback('bed'))+' RPO</button></div>';
-  }).join('');
-  // --- livestock: buy once, sell the produce to us (barn required) ---
-  $('#farm-animals').innerHTML = (b.barn ? '<div class="card"><h3>🐄 Barn capacity</h3><p class="small">Livestock value: <b>'+fmt(livestockValue())+' / '+fmt(livestockCap())+' RPO</b> ('+farmPlots()+' plot'+(farmPlots()===1?'':'s')+' x 33,000) — capacity is measured by total RPO value, not head count. Buy another farm plot to raise it.</p></div>' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (5 wood + 2 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
-    const a = ANIMALS[k];
-    const st = S.farm.animals[k];
-    const sick = !!st.sick;
-    // a sick animal stops producing — pending is frozen at what it made before getting sick
-    const refTime = sick ? (st.sickSince||now) : now;
-    const pend = animalPending(k, refTime);
-    const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
-    const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
-    // feeding: per-animal cost (10% of yield) — whole pen or nothing, no selective feeding
-    const feedPer = feedEach(k), feedCost = feedPer*st.count;
-    const unfedDays = st.count>0 ? (now-(st.lastFed||st.lastCollect||now))/DAY : 0;
-    return '<div class="card"'+(sick?' style="border-color:var(--red)"':'')+'><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span>'+(sick?' <span class="pill red">🤒 Sick</span>':'')+'</h3>' +
-      '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
-      '<div class="kv"><span>Team stock</span><b>'+fmt(getStock().animals[k]||0)+' left</b></div>' +
-      '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
-      (st.count>0 ? '<div class="kv"><span>Feed</span><b>'+fmt(feedPer)+' RPO each · last fed '+(st.lastFed? Math.floor(unfedDays)+'d ago':'never')+'</b></div>' : '') +
-      (sick
-        ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat soon or it will die in '+fmtDur(dieIn)+'. You can still sell it — the 50 RPO treatment cost is deducted from the price.</p>' +
-          '<div class="row-flex mt"><button class="btn btn-sm" onclick="treatAnimal(\''+k+'\')" '+(S.rpo>=ANIMAL_TREAT?'':'disabled')+'>💊 Treat — '+fmt(ANIMAL_TREAT)+' RPO</button>' +
-          '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
-          '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, true))+' RPO</button>' +
-          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'
-        : ((uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 7 days.</p>' : '') +
-          (unfedDays>=2 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not fed for '+Math.floor(unfedDays)+' days — feed them or they get sick at 3 days unfed (die at 7).</p>' : '') +
-          '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price&&(getStock().animals[k]||0)>0)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
-          '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
-          '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, false))+' RPO</button>' +
-          '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'));
-  }).join('');
+
+
   // --- worker: one free worker per player, no hunger, no sickness ---
   const pendW = pendingWorkerRPO();
   const w0 = S.farm.workers[0];
@@ -1781,10 +1743,113 @@ function renderFarm(){
     (w0 ? '<div class="kv"><span>👷 '+esc(w0.name)+'</span><b><span class="pill green">✅ Working</span></b></div>' : '') +
     '<div class="kv"><span>Pending worker pay</span><b>'+fmt(pendW)+' RPO</b></div>' +
     '<div class="row-flex mt"><button class="btn btn-green btn-sm" onclick="collectWorkerPay()" '+(pendW>0?'':'disabled')+'>💰 Collect Pay</button></div>';
+  renderGardens(); renderLivestock();
 
 
 }
 
+/* ---------- render: gardens (user 2 Des) — split out of the Farm tab ---------- */
+  function renderGardens(){
+    ensureFarm();
+    if (cropPlots() === 0){
+      $('#gardens-crops').innerHTML = '<div class="card"><h3>🌱 What you can grow <span class="tag">preview</span></h3><p class="small">🔒 Buy a crop plot first to plant — these are the crops waiting for you.</p></div>' + Object.keys(CROPS).map(k=>{
+        const c = CROPS[k];
+        const profit = Math.round((c.sell - c.seed - 300)*100)/100;
+        return '<div class="card"><h3>'+c.emoji+' '+c.name+' <span class="tag">seed '+fmt(c.seed)+' RPO</span></h3>' +
+          '<div class="kv"><span>We buy harvest for</span><b>'+fmt(c.sell)+' RPO</b></div>' +
+          '<div class="kv"><span>Profit per plant</span><b>+'+fmt(profit)+' RPO</b></div>' +
+          '<div class="kv"><span>Grows in</span><b>7 days</b></div>' +
+          '<div class="kv"><span>Team stock</span><b>'+fmt(getStock().seeds[k]||0)+' left</b></div></div>';
+      }).join('') + '<div class="card"><h3>🌱 Buy a Crop Plot</h3><p class="small">One crop plot is 1,000 RPO and gives 5 garden beds.</p><button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+      return;
+    }
+    const b = S.farm.built, now = Date.now();
+    const invTxt = m => Object.keys(m).map(k=>MATS[k].emoji+' '+(S.inventory[k]||0)+'/'+m[k]+' '+MATS[k].name).join(' · ');
+    // --- garden beds: build a bed (5 wood), then plant one batch per bed (5 beds per plot) ---
+    $('#gardens-crops').innerHTML = '<div class="card"><h3>🌱 Crop capacity</h3><p class="small">Growing crops value: <b>'+fmt(growingCropValue())+' / '+fmt(cropCap())+' RPO</b> ('+cropPlots()+' crop plot'+(cropPlots()===1?'':'s')+' x 33,000) — capacity is measured by total RPO cost of growing crops, not bed count. One bed grows one batch; a batch can hold many plants.</p></div>' + Array.from({length: bedCapacity()}, (_,i)=>i).map(i=>{
+      const g = S.farm.crops.find(x=>x.bed===i);
+      if (!b.beds[i]){
+        return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+'</h3>' +
+          '<p class="small">Not built yet. One bed grows one batch at a time — a batch can hold many plants.</p>' +
+          '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.bed.mats)+'</b></div>' +
+          '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.bed.mats)+'</b></div>' +
+          '<button class="btn btn-block mt" onclick="buildFarm(\'bed\','+i+')">🔨 Build Bed — 5 wood</button></div>';
+      }
+      if (g){
+        const c = CROPS[g.crop];
+        if (g.withered){
+          return '<div class="card" style="opacity:.8;border-color:var(--amber)"><h3>🥀 Withered '+(g.qty||1)+'× '+c.name+' <span class="tag">Bed '+(i+1)+'</span></h3>' +
+            '<p class="small">This crop withered — it was ready for 24h without being harvested. The seeds are lost.</p>' +
+            '<button class="btn btn-block mt" onclick="clearBed('+i+')">🧹 Clear Bed</button></div>';
+        }
+        const total = c.hours*HOUR;
+        const el = now - g.plantedAt;
+        const pct = Math.max(0, Math.min(100, Math.round(el/total*100)));
+        const ready = el >= total;
+        const witherIn = ready ? (g.readyAt + CROP_WITHER_AFTER - now) : null;
+        const witherWarn = ready && witherIn <= CROP_WITHER_WARN;
+        return '<div class="card"><h3>'+c.emoji+' '+(g.qty||1)+'× '+c.name+' <span class="tag">Bed '+(i+1)+' · +'+fmt((c.sell-c.seed-300)*(g.qty||1))+' RPO profit</span></h3>' +
+          '<div class="progress mb"><i style="width:'+pct+'%"></i></div>' +
+          '<div class="kv"><span>Status</span><b>'+(ready?'✅ Ready to harvest!':'🌱 Growing — '+fmtDur(total-el)+' left')+'</b></div>' +
+          (ready ? '<div class="kv"><span>⏳ Withers in</span><b style="'+(witherWarn?'color:var(--red)':'')+'">'+fmtDur(witherIn)+(witherWarn?' — ⚠️ harvest now or it withers!':'')+'</b></div>' : '') +
+          '<button class="btn btn-green btn-block mt" onclick="harvestCropBed('+i+')" '+(ready?'':'disabled')+'>'+(ready?'🌾 Harvest & Sell — +'+fmt(c.sell*(g.qty||1))+' RPO':'Growing '+pct+'%')+'</button>' +
+          '<button class="btn btn-ghost btn-sm mt" onclick="sellCropBed('+i+')">💰 Sell crop — '+fmt(cropSellback(g.crop)*(g.qty||1))+' RPO (95% of cost)</button></div>';
+      }
+      const opts = Object.keys(CROPS).map(k=>'<option value="'+k+'">'+CROPS[k].emoji+' '+CROPS[k].name+' — seed '+fmt(CROPS[k].seed)+' RPO, we buy for '+fmt(CROPS[k].sell)+' RPO · stock '+fmt(getStock().seeds[k]||0)+'</option>').join('');
+      return '<div class="card"><h3>🛏️ Garden Bed '+(i+1)+' <span class="tag">empty</span></h3>' +
+        '<p class="small">Pick a crop, buy its seed from us, grow it, sell the harvest back to us.</p>' +
+        '<select id="bed-crop-'+i+'">'+opts+'</select>' +
+        '<div class="kv"><span>Quantity</span><b><input id="bed-qty-'+i+'" type="number" min="1" value="1" style="width:90px"></b></div>' +
+        '<button class="btn btn-block mt" onclick="plantCropBed('+i+', document.getElementById(\'bed-qty-'+i+'\').value)">🌱 Buy Seed & Plant</button>' +
+        '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmBuild(\'bed\','+i+')">💰 Sell bed — '+fmt(farmBuildSellback('bed'))+' RPO</button></div>';
+  }).join('');
+}
+/* ---------- render: livestock (user 2 Des) — split out of the Farm tab ---------- */
+  function renderLivestock(){
+    ensureFarm();
+    if (livestockPlots() === 0){
+      $('#livestock-animals').innerHTML = '<div class="card"><h3>🐄 What you can raise <span class="tag">preview</span></h3><p class="small">🔒 Buy a livestock plot first, then build a Barn to raise animals — these are waiting for you.</p></div>' + Object.keys(ANIMALS).map(k=>{
+        const a = ANIMALS[k];
+        return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+fmt(a.price)+' RPO</span></h3>' +
+          '<div class="kv"><span>Produces</span><b>'+a.produce+' — '+a.perDay+' RPO/day each</b></div>' +
+          '<div class="kv"><span>Feed</span><b>'+fmt(feedEach(k))+' RPO/day each</b></div>' +
+          '<div class="kv"><span>Team stock</span><b>'+fmt(getStock().animals[k]||0)+' left</b></div></div>';
+      }).join('') + '<div class="card"><h3>🐄 Buy a Livestock Plot</h3><p class="small">One livestock plot is 1,000 RPO and gives 33,000 RPO of barn capacity.</p><button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+      return;
+    }
+    const b = S.farm.built, now = Date.now();
+    // --- livestock: buy once, sell the produce to us (barn required) ---
+    $('#livestock-animals').innerHTML = (b.barn ? '<div class="card"><h3>🐄 Barn capacity</h3><p class="small">Livestock value: <b>'+fmt(livestockValue())+' / '+fmt(livestockCap())+' RPO</b> ('+livestockPlots()+' livestock plot'+(livestockPlots()===1?'':'s')+' x 33,000) — capacity is measured by total RPO value, not head count. Buy another livestock plot to raise it.</p></div>' : '<div class="card"><h3>🏚️ Barn not built</h3><p class="small">Build the barn first (5 wood + 2 stone) — buy the materials in the Market, then come back to buy animals.</p></div>') + Object.keys(ANIMALS).map(k=>{
+      const a = ANIMALS[k];
+      const st = S.farm.animals[k];
+      const sick = !!st.sick;
+      // a sick animal stops producing — pending is frozen at what it made before getting sick
+      const refTime = sick ? (st.sickSince||now) : now;
+      const pend = animalPending(k, refTime);
+      const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
+      const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
+      // feeding: per-animal cost (10% of yield) — whole pen or nothing, no selective feeding
+      const feedPer = feedEach(k), feedCost = feedPer*st.count;
+      const unfedDays = st.count>0 ? (now-(st.lastFed||st.lastCollect||now))/DAY : 0;
+      return '<div class="card"'+(sick?' style="border-color:var(--red)"':'')+'><h3>'+a.emoji+' '+a.name+' <span class="tag">owned ×'+st.count+'</span>'+(sick?' <span class="pill red">🤒 Sick</span>':'')+'</h3>' +
+        '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
+        '<div class="kv"><span>Team stock</span><b>'+fmt(getStock().animals[k]||0)+' left</b></div>' +
+        '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
+        (st.count>0 ? '<div class="kv"><span>Feed</span><b>'+fmt(feedPer)+' RPO each · last fed '+(st.lastFed? Math.floor(unfedDays)+'d ago':'never')+'</b></div>' : '') +
+        (sick
+          ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat soon or it will die in '+fmtDur(dieIn)+'. You can still sell it — the 50 RPO treatment cost is deducted from the price.</p>' +
+            '<div class="row-flex mt"><button class="btn btn-sm" onclick="treatAnimal(\''+k+'\')" '+(S.rpo>=ANIMAL_TREAT?'':'disabled')+'>💊 Treat — '+fmt(ANIMAL_TREAT)+' RPO</button>' +
+            '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
+            '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, true))+' RPO</button>' +
+            '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'
+          : ((uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 7 days.</p>' : '') +
+            (unfedDays>=2 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not fed for '+Math.floor(unfedDays)+' days — feed them or they get sick at 3 days unfed (die at 7).</p>' : '') +
+            '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price&&(getStock().animals[k]||0)>0)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
+            '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
+            '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, false))+' RPO</button>' +
+            '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'));
+  }).join('');
+}
 /* ---------- farm actions ---------- */
 function buildFarm(kind, idx){
   if (BANK.enabled) return bankEvent('buildFarm', {kind, idx});
@@ -1810,7 +1875,7 @@ function buildFarm(kind, idx){
 // can hold any quantity up to the value cap.
 const CROP_VALUE_CAP_PER_PLOT = 33000;
 function cropCost(k){ return CROPS[k].seed + 300; } // seed + fertilizer 200 + water 100
-function cropCap(){ return farmPlots() * CROP_VALUE_CAP_PER_PLOT; }
+function cropCap(){ return cropPlots() * CROP_VALUE_CAP_PER_PLOT; }
 function growingCropValue(){
   return (S.farm.crops||[]).reduce((s,g)=>s+(g.qty||1)*cropCost(g.crop),0);
 }
@@ -1833,7 +1898,7 @@ function plantCropBed(i, qty){
   if ((S.inventory.fertilizer||0) < qty){ toast('🌱 Buy Fertilizer in the Market first (200 RPO). Every plant needs 1 fertilizer.', true); return; }
   if ((S.inventory.water||0) < qty){ toast('💧 Buy Water in the Market first (100 RPO). Every plant needs 1 water.', true); return; }
   // crop capacity is the TOTAL RPO VALUE of growing crops (33,000 per plot) — not bed count
-  if (growingCropValue() + cost > cropCap()){ toast('🌱 Crop capacity full! Growing crops are capped at '+fmt(cropCap())+' RPO total cost ('+farmPlots()+' plot'+(farmPlots()===1?'':'s')+' x 33,000) — now '+fmt(growingCropValue())+' RPO. Harvest something first or buy another farm plot.', true); return; }
+  if (growingCropValue() + cost > cropCap()){ toast('🌱 Crop capacity full! Growing crops are capped at '+fmt(cropCap())+' RPO total cost ('+cropPlots()+' crop plot'+(cropPlots()===1?'':'s')+' x 33,000) — now '+fmt(growingCropValue())+' RPO. Harvest something first or buy another crop plot.', true); return; }
   S.rpo -= cash;
   S.inventory.fertilizer -= qty; S.inventory.water -= qty;
   st.seeds[k] -= qty; // seeds leave the team stock when planted
@@ -1917,7 +1982,7 @@ function animalPending(k, refTime){
 // 1 plot: max 146 chickens (32,850), or 1 cow + 2 sheep + 2 goats + 8 chickens
 // (32,940). With 10 plots the cap is 330,000 RPO.
 const LIVESTOCK_VALUE_CAP_PER_PLOT = 33000;
-function livestockCap(){ return farmPlots() * LIVESTOCK_VALUE_CAP_PER_PLOT; }
+function livestockCap(){ return livestockPlots() * LIVESTOCK_VALUE_CAP_PER_PLOT; }
 function livestockValue(){
   return Object.keys(ANIMALS).reduce((s,k)=>s+((S.farm.animals[k]||{}).count||0)*ANIMALS[k].price,0);
 }
@@ -1933,7 +1998,7 @@ function buyAnimal(k){
   // capacity is measured by TOTAL RPO VALUE of livestock — max 33,000 RPO per
   // farm plot (user 1 Des), NOT head count. A purchase that would push the
   // total over plots x 33,000 is rejected. (Replaces the old max-1,000-heads cap.)
-  if (livestockValue() + a.price > livestockCap()){ toast('🐄 Barn full! Livestock is capped at '+fmt(livestockCap())+' RPO total value ('+farmPlots()+' plot'+(farmPlots()===1?'':'s')+' x 33,000) — now '+fmt(livestockValue())+' RPO. Buy another farm plot or sell some animals back first.', true); return; }
+  if (livestockValue() + a.price > livestockCap()){ toast('🐄 Barn full! Livestock is capped at '+fmt(livestockCap())+' RPO total value ('+livestockPlots()+' livestock plot'+(livestockPlots()===1?'':'s')+' x 33,000) — now '+fmt(livestockValue())+' RPO. Buy another livestock plot or sell some animals back first.', true); return; }
   if (S.rpo < a.price){ toast('Not enough RPO. A '+a.name+' costs '+fmt(a.price)+' RPO.', true); return; }
   S.rpo -= a.price;
   stk.animals[k]--; // the animal leaves the team stock when bought
