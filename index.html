@@ -767,11 +767,11 @@
   var HOLDER_FREE_MULT = 5; // free H5 needs 5x the Junior amounts (~$5)
   function holderWalletConnected() { return !!(connectedWallet || connectedSolWallet); }
 
-  // ---- Holder oracle (Opsi 3): cek saldo 11 token LANGSUNG on-chain, tanpa library ----
+  // ---- Holder oracle (Option 3): check 11 token balances DIRECTLY on-chain, no library ----
   // Semua alamat kontrak/mint TERVERIFIKASI on-chain 30 Nov 2026 (eth_getCode + getTokenSupply).
   // EVM pakai eth_call balanceOf via public RPC; Solana pakai getTokenAccountsByOwner.
-  // Dicek saat aktivasi H1/H5 + diulang tiap 5 menit + saat ganti wallet (Opsi 3: berkelanjutan).
-  // Kalau saldo jatuh di bawah minimum, mesin gratis BERHENTI — anti-curang.
+  // Checked at H1/H5 activation + repeated every 5 minutes + when wallet changes (Option 3: continuous).
+  // If balance falls below the minimum, the free rig STOPS — anti-cheat.
   var HOLDER_ORACLE = {
     evm: [
       { sym: 'UNI', rpc: 'https://ethereum.publicnode.com', token: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', dec: 18 },
@@ -859,8 +859,8 @@
       el.innerHTML = '<b>✓ Holder verified: ' + holderStatus.tier.toUpperCase() + ' — ' + q + '.</b><br>Your free ' + holderStatus.tier.toUpperCase() + ' rig is unlocked. Balance is re-checked every 5 minutes — if it drops below the minimum, the free rig stops.';
     }
   }
-  // Re-check berkelanjutan (Opsi 3): tiap 5 menit + saat wallet berubah.
-  // Kalau tier jatuh, mesin gratis yang sedang jalan DIHENTIKAN.
+  // Continuous re-check (Option 3): every 5 minutes + when wallet changes.
+  // If tier drops, the running free rig is STOPPED.
   function holderRecheck() {
     if (!holderWalletConnected()) return Promise.resolve(null);
     return checkHolderStatus().then(function (st) {
@@ -1850,7 +1850,7 @@
   }, 1000);
   // Persist balance every 10s
   setInterval(function () { saveBalance(balState.balance); }, 10000);
-  // Holder oracle: re-check balances every 5 minutes (Opsi 3 — berkelanjutan, anti-curang)
+  // Holder oracle: re-check balances every 5 minutes (Option 3 — continuous, anti-cheat)
   setInterval(function () { holderRecheck(); }, 300000);
   // On load: if a free H1/H5 rig is running, verify the holder still qualifies
   if (freeRigActive('h1') || freeRigActive('h5')) holderRecheck();

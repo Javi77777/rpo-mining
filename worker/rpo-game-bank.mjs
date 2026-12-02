@@ -82,7 +82,7 @@ const LAND = {
 // Land -70% (user 1 Des 23:01 WIB): price AND yield both x0.3, so the daily
 // rate and break-even days are unchanged (Small 150d, Medium 141d, Large
 // 133d, Prime 121d, District 110d). Only the entry ticket got cheaper.
-// House (user 1 Des: 'rumah cuma beli lahan dan bangun aja') — one build, no
+// House (user 1 Des: 'house is just buy land and build') — one build, no
 // levels, no upgrades. Flat +20 RPO/day + 2 REP/day on top of the land yield.
 const HOUSE = {
   buildCost: 1500, mats: { wood: 10, stone: 5, brick: 2, cement: 1 },

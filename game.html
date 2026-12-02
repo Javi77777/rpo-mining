@@ -444,7 +444,7 @@ const MATS = {
   copper:{name:'Copper', price:400, emoji:'🥉'}, marble:{name:'Marble', price:500, emoji:'🏛️'},
   fertilizer:{name:'Fertilizer', price:200, emoji:'🌱'}, water:{name:'Water', price:100, emoji:'💧'},
 };
-// House (user 1 Des: 'rumah cuma beli lahan dan bangun aja') — one build, no
+// House (user 1 Des: 'house is just buy land and build') — one build, no
 // levels, no upgrades. Flat +20 RPO/day + 2 REP/day on top of the land yield.
 const HOUSE = {
   name:'House', emoji:'🏠', buildCost:1500,
@@ -479,8 +479,8 @@ const ACTIVITIES = {
 };
 // Metal left ACTIVITIES on 2 Des (user): the Quarry gacha dig is deleted —
 // metal now lives on your own Metal Plot with bought pickaxes (🔩 Metal tab).
-/* ---------- fitur yang dihapus 1 Des — tampil lagi sebagai kartu TERKUNCI (Coming Soon) ----------
-   Cuma pajangan: tidak ada tombol aktif, tidak ada event Worker, tidak ada RPO.
+/* ---------- features deleted 1 Des — shown again as LOCKED cards (Coming Soon) ----------
+   Display only: no active buttons, no Worker events, no RPO.
    User 2 Des: "tampilkan lagi tapi dikunci / gembok coming soon". */
 const LOCKED_ACTIVITIES = [
   {name:'Farming', emoji:'🌾', desc:'Grow crops on your farm — plant seeds, water them and harvest the produce.'},
@@ -629,8 +629,8 @@ const FARM_BUILD = {
 };
 const FARM_BEDS_PER_PLOT = 5; // beds buildable PER crop plot (1 crop plot = 5 beds, 10 plots = 50)
 const FARM_PLOT_PRICE = 1000; // each plot type costs 1,000 RPO (user 2 Des)
-// Two plot types (user 2 Des): a CROP plot (tanaman) gives 5 garden beds +
-// 33,000 RPO crop value cap; a LIVESTOCK plot (ternak) gives 33,000 RPO
+// Two plot types (user 2 Des): a CROP plot gives 5 garden beds +
+// 33,000 RPO crop value cap; a LIVESTOCK plot gives 33,000 RPO
 // livestock capacity. Old saves stored one shared `plots` count — each old
 // plot gave BOTH, so it migrates to 1 crop + 1 livestock plot in ensureFarm().
 function cropPlots(){ return (S.farm && S.farm.cropPlots) || 0; }
@@ -3016,7 +3016,7 @@ function drawBuilding(ctx, b, isNight){
   }
 }
 
-/* ---------- orang: sosok chibi yang jelas (bukan emoji saja) ---------- */
+/* ---------- people: clear chibi figures (not just emoji) ---------- */
 const ROLE_ACCENT = {Farmer:'#4c8a3f', Chef:'#e07b39', Fisher:'#2b8a8a', Builder:'#f5c518', 'Office Worker':'#334155', Courier:'#b45309', Blacksmith:'#c0392b', Shopkeeper:'#2e7d32', Student:'#3b82f6', 'Pet Lover':'#ec4899'};
 function robotLook(role, id, o){
   let h = 0; for (const ch of String(id||'')) h += ch.charCodeAt(0);
@@ -3375,7 +3375,7 @@ function mapDraw(){
     }
     ctx.globalAlpha=1;
   }
-  // ikan lompat di danau (1x tiap ~6 detik)
+  // fish jumping in the lake (1x every ~6 seconds)
   const jumpCycle = 6, jumpDur = 0.8;
   const jt = mapTime % jumpCycle;
   if (jt < jumpDur){
