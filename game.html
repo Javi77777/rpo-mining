@@ -745,7 +745,7 @@ function robotTick(now){
    Selling the last plot of both kinds (plots -> 0) makes the barn/cottage
    dormant; they work again if a plot is bought back. */
 function sellFarmPlot(kind){
-  if (BANK.enabled) return bankEvent('sellFarmPlot', {kind: kind||'crop'});
+  if (BANK.enabled){ bankEvent('sellFarmPlot', {kind: kind||'crop'}).then((ok)=>{ if (ok) nftMaybeTransferOnSale('plot', kind||'crop'); }); return; }
   ensureFarm();
   kind = kind||'crop';
   const label = plotKindLabel(kind);
@@ -1187,6 +1187,7 @@ function bankApplySnapshot(s){
   S.tradeOrder = s.tradeOrder || null; S.deliveryJob = s.deliveryJob || null;
   S.farm = s.farm || S.farm; S.streak = s.streak || 0; S.lastLogin = s.lastLogin || null;
   if (Array.isArray(s.payouts)) BANK.payouts = s.payouts;
+  if (Array.isArray(s.nftMintRequests)) S.nftMintRequests = s.nftMintRequests;
   // Team stock (server is the truth) + bank deposit (server stores
   // milli-RPO — convert to RPO float for the local mirror).
   if (s.stock) BANK.stock = s.stock;
@@ -1304,6 +1305,217 @@ function bankDepositHtml(){
   } else {
     h += '<div class="kv"><span>💰 Deposit amount (RPO)</span><b><input id="bank-deposit-amount" type="number" min="5000" value="5000" style="width:120px"></b></div>' +
       '<button class="btn mt" onclick="bankDeposit(document.getElementById(\'bank-deposit-amount\').value)">💰 Deposit</button>';
+  }
+  return h + '</div>';
+}
+
+/* ---------- NFTs on L1 Cosmos (x/rponft) — Item 3, user 2 Des ----------
+   Every plot/land you buy can be minted as an NFT on the RPO chain (L1
+   Cosmos, Keplr wallet rpo1...). Two ways to mint:
+   (a) From your Game Bank RPO (works NOW): pay BNB/USDT/RPO via Deposit,
+       then request the mint here — the operator mints it to your L1 address
+       (no new DEX/bridge; the Worker never signs an L1 tx). The NFT always
+       lives on L1, never on BSC.
+   (b) Directly with Keplr (needs the public L1 node, Altare, + L1 RPO in
+       your Keplr wallet): sign MsgMintPlot/MsgMintLand yourself, you pay gas.
+   Selling a plot/land back to the house can also transfer its NFT back
+   (owner-only, Keplr sign). */
+const RPO_L1_CHAIN_ID = 'rpo-testnet-1';
+const RPO_L1_LCD = '';   // public L1 REST endpoint — empty until Altare is live
+const RPO_L1_RPC = '';   // public L1 RPC endpoint — empty until Altare is live
+const RPO_NFT_TEAM = ''; // L1 address the NFT goes to on a sell-back (empty = skip)
+function l1Param(name, def){ try { const u = new URLSearchParams(location.search); return u.get(name) || def; } catch(e){ return def; } }
+function nftLcd(){ return l1Param('l1lcd', RPO_L1_LCD); }
+function nftRpc(){ return l1Param('l1rpc', RPO_L1_RPC); }
+function nftTeam(){ return l1Param('l1team', RPO_NFT_TEAM); }
+// Chain variant names: the game calls metal plots 'mine', the chain 'metal';
+// land tiers map from the game's Indonesian names to the chain's English ones.
+const NFT_PLOT_CHAIN = { crop:'crop', livestock:'livestock', mine:'metal' };
+const NFT_LAND_CHAIN = { kecil:'small', sedang:'medium', besar:'large', prime:'prime', distrik:'district' };
+const NFT_OPTIONS = [
+  { kind:'plot', variant:'crop', label:'🌱 Crop Plot', price:1000 },
+  { kind:'plot', variant:'livestock', label:'🐄 Livestock Plot', price:1000 },
+  { kind:'plot', variant:'mine', label:'🔩 Metal Plot', price:1000 },
+  { kind:'land', variant:'kecil', label:'🌱 Small Land', price:20250 },
+  { kind:'land', variant:'sedang', label:'🌿 Medium Land', price:101250 },
+  { kind:'land', variant:'besar', label:'🌳 Large Land', price:405000 },
+  { kind:'land', variant:'prime', label:'🌴 Prime Land', price:2025000 },
+  { kind:'land', variant:'distrik', label:'🏙️ District Land', price:10125000 },
+];
+const NFT = { keplrAddr:null, owned:null, ownedAt:0, lcdOk:null, cosmjs:null };
+function nftClassId(kind, variant){ return kind === 'plot' ? 'plot-' + NFT_PLOT_CHAIN[variant] : 'land-' + NFT_LAND_CHAIN[variant]; }
+function nftPrice(kind, variant){ const o = NFT_OPTIONS.find(x=>x.kind===kind && x.variant===variant); return o ? o.price : 0; }
+function nftL1Re(){ return /^rpo1[0-9a-z]{38,44}$/; }
+// Minimal protobuf writer for the rponft messages (string fields only).
+// MsgMintPlot {creator:1, kind:2}, MsgMintLand {creator:1, tier:2},
+// MsgTransfer {creator:1, class_id:2, token_id:3, receiver:4}.
+function pbVarint(n){ const o=[]; n = n >>> 0; while (n >= 0x80){ o.push((n & 0x7f) | 0x80); n >>>= 7; } o.push(n); return o; }
+function pbEncode(fields){
+  let out = [];
+  for (const [num, str] of fields){
+    const b = Array.from(new TextEncoder().encode(String(str ?? '')));
+    out = out.concat([(num << 3) | 2]).concat(pbVarint(b.length)).concat(b);
+  }
+  return new Uint8Array(out);
+}
+function nftMsgType(fields){ // fields: [[jsonName, fieldNo], ...] in order
+  return {
+    encode: (msg) => ({ finish: () => pbEncode(fields.map(([name, num]) => [num, msg[name]])) }),
+    decode: () => { throw new Error('decode not supported for rponft messages'); },
+    fromPartial: (o) => o,
+  };
+}
+const NFT_MSG_TYPES = [
+  ['/rpochain.rponft.v1.MsgMintPlot', nftMsgType([['creator', 1], ['kind', 2]])],
+  ['/rpochain.rponft.v1.MsgMintLand', nftMsgType([['creator', 1], ['tier', 2]])],
+  ['/rpochain.rponft.v1.MsgTransfer', nftMsgType([['creator', 1], ['class_id', 2], ['token_id', 3], ['receiver', 4]])],
+];
+async function nftLoadCosmjs(){
+  if (NFT.cosmjs) return NFT.cosmjs;
+  const stargate = await import('https://cdn.jsdelivr.net/npm/@cosmjs/stargate@0.32.4/+esm');
+  const protoSigning = await import('https://cdn.jsdelivr.net/npm/@cosmjs/proto-signing@0.32.4/+esm');
+  NFT.cosmjs = { SigningStargateClient: stargate.SigningStargateClient, Registry: protoSigning.Registry, DirectSecp256k1Wallet: protoSigning.DirectSecp256k1Wallet, DirectSecp256k1HdWallet: protoSigning.DirectSecp256k1HdWallet };
+  return NFT.cosmjs;
+}
+function nftChainInfo(){
+  return {
+    chainId: RPO_L1_CHAIN_ID, chainName: 'RPO Testnet',
+    rpc: nftRpc(), rest: nftLcd(),
+    bip44: { coinType: 118 },
+    bech32Config: { bech32PrefixAccAddr: 'rpo', bech32PrefixAccPub: 'rpopub', bech32PrefixValAddr: 'rpovaloper', bech32PrefixValPub: 'rpovaloperpub', bech32PrefixConsAddr: 'rpovalcons', bech32PrefixConsPub: 'rpovalconspub' },
+    currencies: [{ coinDenom: 'RPO', coinMinimalDenom: 'urpo', coinDecimals: 6 }],
+    feeCurrencies: [{ coinDenom: 'RPO', coinMinimalDenom: 'urpo', coinDecimals: 6, gasPriceStep: { low: 0.001, average: 0.001, high: 0.002 } }],
+    stakeCurrency: { coinDenom: 'RPO', coinMinimalDenom: 'urpo', coinDecimals: 6 },
+  };
+}
+async function nftConnectKeplr(){
+  if (!window.keplr){ toast('Keplr wallet not found — install the Keplr extension first.', true); return false; }
+  if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — Keplr minting opens with it.', true); return false; }
+  try {
+    await window.keplr.experimentalSuggestChain(nftChainInfo());
+    await window.keplr.enable(RPO_L1_CHAIN_ID);
+    const key = await window.keplr.getKey(RPO_L1_CHAIN_ID);
+    NFT.keplrAddr = key.bech32Address;
+    toast('🔑 Keplr connected: ' + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4));
+    nftFetchOwned();
+    return true;
+  } catch(e){ toast('Keplr: ' + (e.message || 'connection failed'), true); return false; }
+}
+async function nftFetchOwned(){
+  const lcd = nftLcd();
+  if (!lcd || !NFT.keplrAddr) return;
+  try {
+    const r = await fetch(lcd.replace(/\/$/, '') + '/rpochain/rponft/v1/tokens_by_owner/' + NFT.keplrAddr);
+    if (!r.ok) throw new Error('LCD ' + r.status);
+    const j = await r.json();
+    NFT.owned = j.tokens || [];
+    NFT.lcdOk = true;
+  } catch(e){ NFT.lcdOk = false; NFT.owned = null; }
+  renderBank();
+}
+async function nftSignAndBroadcast(msgs){
+  if (!NFT.keplrAddr) { const ok = await nftConnectKeplr(); if (!ok) return null; }
+  const { SigningStargateClient, Registry } = await nftLoadCosmjs();
+  const registry = new Registry(NFT_MSG_TYPES);
+  const signer = window.keplr.getOfflineSigner(RPO_L1_CHAIN_ID);
+  const client = await SigningStargateClient.connectWithSigner(nftRpc(), signer, { registry });
+  const res = await client.signAndBroadcast(NFT.keplrAddr, msgs, { amount: [{ denom: 'urpo', amount: '2000' }], gas: '250000' });
+  client.disconnect();
+  return res;
+}
+async function nftMintKeplr(kind, variant){
+  if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — mint from your Game Bank RPO below instead.', true); return; }
+  const chainVariant = kind === 'plot' ? NFT_PLOT_CHAIN[variant] : NFT_LAND_CHAIN[variant];
+  if (!chainVariant){ toast('Unknown NFT variant.', true); return; }
+  try {
+    toast('🖼️ Signing the mint in Keplr — you pay the ' + fmt(nftPrice(kind, variant)) + ' RPO + gas on L1…');
+    const typeUrl = kind === 'plot' ? '/rpochain.rponft.v1.MsgMintPlot' : '/rpochain.rponft.v1.MsgMintLand';
+    const value = kind === 'plot' ? { creator: NFT.keplrAddr, kind: chainVariant } : { creator: NFT.keplrAddr, tier: chainVariant };
+    const res = await nftSignAndBroadcast([{ typeUrl, value }]);
+    if (!res || res.code !== 0){ toast('Mint failed on-chain' + (res ? ' (code ' + res.code + ')' : '') + '.', true); return; }
+    toast('🖼️ NFT minted! Tx ' + res.transactionHash.slice(0, 18) + '… — check My NFTs below.');
+    nftFetchOwned();
+  } catch(e){ toast('Keplr mint: ' + (e.message || 'failed'), true); }
+}
+async function nftTransferKeplr(classId, tokenId, receiver){
+  if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — the NFT stays with you for now.', true); return false; }
+  try {
+    const res = await nftSignAndBroadcast([{ typeUrl: '/rpochain.rponft.v1.MsgTransfer', value: { creator: NFT.keplrAddr, class_id: classId, token_id: tokenId, receiver } }]);
+    if (!res || res.code !== 0){ toast('Transfer failed on-chain' + (res ? ' (code ' + res.code + ')' : '') + '.', true); return false; }
+    toast('🖼️ NFT ' + classId + '-' + tokenId + ' transferred. Tx ' + res.transactionHash.slice(0, 18) + '…');
+    nftFetchOwned();
+    return true;
+  } catch(e){ toast('Keplr transfer: ' + (e.message || 'failed'), true); return false; }
+}
+// After a plot/land is sold back to the house, offer to transfer its NFT
+// back too (owner-only, Keplr sign). Never blocks the sale: if Keplr, the
+// public node or the team address is missing, the NFT simply stays with
+// the player and the sale already completed.
+async function nftMaybeTransferOnSale(kind, variant){
+  if (!NFT.keplrAddr || !nftTeam() || !nftLcd()) return;
+  try {
+    const r = await fetch(nftLcd().replace(/\/$/, '') + '/rpochain/rponft/v1/tokens_by_owner/' + NFT.keplrAddr);
+    if (!r.ok) return;
+    const j = await r.json();
+    const classId = nftClassId(kind, variant);
+    const tok = (j.tokens || []).find((t) => t.class_id === classId);
+    if (!tok) return;
+    if (!confirm('You own the NFT ' + classId + '-' + tok.token_id + '. Transfer it back to the house too? (Keplr will ask you to sign — you pay the gas.)')) return;
+    await nftTransferKeplr(classId, tok.token_id, nftTeam());
+  } catch(e){ /* transfer is best-effort — the sale already completed */ }
+}
+function nftRequestMint(){
+  if (!BANK.enabled){ toast('Connect the Game Bank first — the mint is paid from your Game Bank RPO.', true); return; }
+  const sel = document.getElementById('nft-mint-select');
+  const addrEl = document.getElementById('nft-mint-l1');
+  if (!sel || !addrEl) return;
+  const opt = NFT_OPTIONS.find((x) => (x.kind + ':' + x.variant) === sel.value);
+  if (!opt){ toast('Pick an NFT to mint.', true); return; }
+  const l1 = addrEl.value.trim().toLowerCase();
+  if (!nftL1Re().test(l1)){ toast('Give your L1 address (Keplr, rpo1…) — the NFT is minted to that address.', true); return; }
+  bankEvent('requestNftMint', { kind: opt.kind, variant: opt.variant, l1Address: l1 });
+}
+function nftCardHtml(){
+  let h = '<div class="card"><h3>🖼️ My NFTs <span class="tag">L1 Cosmos</span></h3>';
+  h += '<p class="small">Every plot and land you own can be an NFT on the RPO chain (L1 Cosmos) — the same price as in the game, 3% fee already included. The NFT always lives on L1, never on BSC.</p>';
+  if (!BANK.enabled){
+    h += '<p class="small">Connect the Game Bank first — NFTs are minted from your Game Bank RPO (deposit BNB, USDT or RPO, then request the mint below).</p></div>';
+    return h;
+  }
+  // --- mint from Game Bank RPO (works now, via the operator queue) ---
+  const reqs = S.nftMintRequests || [];
+  h += '<h4 class="mt">Mint from Game Bank RPO</h4><p class="small">Pay from your Game Bank balance — the operator mints the NFT to your L1 (Keplr) address. No Keplr signing needed for this path.</p>' +
+    '<div class="kv"><span>🖼️ NFT</span><b><select id="nft-mint-select">' +
+    NFT_OPTIONS.map((o) => '<option value="' + o.kind + ':' + o.variant + '">' + o.label + ' — ' + fmt(o.price) + ' RPO</option>').join('') +
+    '</select></b></div>' +
+    '<div class="kv"><span>🔑 Your L1 address (rpo1…)</span><b><input id="nft-mint-l1" type="text" placeholder="rpo1…" value="' + (NFT.keplrAddr || '') + '" style="width:220px"></b></div>' +
+    '<button class="btn btn-sm mt" onclick="nftRequestMint()">🖼️ Request Mint</button>';
+  if (reqs.length){
+    h += '<div class="mt">' + reqs.slice(-3).reverse().map((q) => '<div class="kv"><span>🖼️ ' + q.classId + ' → ' + String(q.l1Address || '').slice(0, 10) + '…</span><b>' + (q.status === 'minted' ? '✅ Minted' + (q.tokenId ? ' (' + q.tokenId + ')' : '') : '⏳ Queued — the operator mints it') + '</b></div>').join('') + '</div>';
+  }
+  // --- owned NFTs (needs the L1 node) ---
+  h += '<h4 class="mt">My NFTs on L1</h4>';
+  if (!nftLcd()){
+    h += '<p class="small">⏳ Minting and NFT display open when the public RPO node is live (Altare). Your plots and land are safe in the game meanwhile — you can already request an NFT mint from your Game Bank RPO above.</p>';
+  } else if (!NFT.keplrAddr){
+    h += '<button class="btn btn-sm" onclick="nftConnectKeplr()">🔑 Connect Keplr to see your NFTs</button>';
+  } else if (NFT.owned === null){
+    h += '<p class="small">Loading your NFTs…</p>';
+    setTimeout(nftFetchOwned, 0);
+  } else if (NFT.owned.length === 0){
+    h += '<p class="small">No NFTs yet on ' + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4) + ' — request a mint above or mint with Keplr below.</p>';
+  } else {
+    h += NFT.owned.map((t) => '<div class="kv"><span>🖼️ ' + t.class_id + '-' + t.token_id + ' <span class="tag">' + (t.origin || '') + '</span></span><b>' + fmt(Number(t.price_urpo || 0) / 1000000) + ' RPO</b></div>').join('');
+  }
+  // --- direct Keplr mint (needs the public node + L1 RPO) ---
+  if (nftLcd() && nftRpc()){
+    h += '<h4 class="mt">Mint directly with Keplr</h4><p class="small">Pay L1 RPO from your Keplr wallet — you sign MsgMintPlot / MsgMintLand and pay the gas.</p><div class="row-flex">' +
+      '<button class="btn btn-sm" onclick="nftMintKeplr(\'plot\',\'crop\')">🌱 Mint Crop Plot</button>' +
+      '<button class="btn btn-sm" onclick="nftMintKeplr(\'plot\',\'livestock\')">🐄 Mint Livestock Plot</button>' +
+      '<button class="btn btn-sm" onclick="nftMintKeplr(\'plot\',\'mine\')">🔩 Mint Metal Plot</button></div>' +
+      '<div class="row-flex mt"><button class="btn btn-sm" onclick="nftMintKeplr(\'land\',\'kecil\')">🌱 Mint Small Land</button>' +
+      '<button class="btn btn-sm" onclick="nftMintKeplr(\'land\',\'sedang\')">🌿 Mint Medium Land</button>' +
+      '<button class="btn btn-sm" onclick="nftMintKeplr(\'land\',\'besar\')">🌳 Mint Large Land</button></div>';
   }
   return h + '</div>';
 }
@@ -1799,7 +2011,7 @@ function renderFacilities(){
 
 /* ---------- render: game bank ---------- */
 function renderBank(){
-  $('#bank-grid').innerHTML = bankCardHtml();
+  $('#bank-grid').innerHTML = bankCardHtml() + nftCardHtml();
 }
 
 /* ---------- render: social ---------- */
@@ -2458,7 +2670,7 @@ function plotPending(p){
   return {rpo:Math.floor(plotRate(p)*days*yieldMult()), rep:Math.floor(plotRepRate(p)*days)};
 }
 function sellPlot(plotId){
-  if (BANK.enabled){ return bankEvent('sellPlot', {plotId}); }
+  if (BANK.enabled){ const p0 = S.land.find(x=>x.id===plotId); bankEvent('sellPlot', {plotId}).then((ok)=>{ if (ok && p0) nftMaybeTransferOnSale('land', p0.tier); }); return; }
   const p = S.land.find(x=>x.id===plotId); if (!p) return;
   const L = LAND[p.tier];
   const base = plotBaseValue(p);

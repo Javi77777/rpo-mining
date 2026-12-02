@@ -171,6 +171,16 @@ async function loadStock(kv) {
 async function saveStock(kv, stock) { await kv.put('stock', JSON.stringify(stock)); }
 const FARM_BEDS_PER_PLOT = 5;
 const FARM_PLOT_PRICE = 1000, FARM_PLOT_SELLBACK = 950; // sell-back 95% (user 1 Des 23:01)
+// NFT (x/rponft, L1 Cosmos) — prices mirror the game exactly (3% fee is
+// INCLUDED in the price on-chain, user 2 Des). The game calls metal plots
+// 'mine' but the chain class is 'plot-metal', so plot variants map the same
+// way land tiers map from the game's Indonesian names to the chain's English ones.
+const NFT_PLOT_VARIANT_MAP = { crop: 'crop', livestock: 'livestock', mine: 'metal' };
+const NFT_LAND_TIER_MAP = { kecil: 'small', sedang: 'medium', besar: 'large', prime: 'prime', distrik: 'district' };
+const NFT_CLASS = (kind, variant) => kind === 'plot' ? 'plot-' + NFT_PLOT_VARIANT_MAP[variant] : 'land-' + NFT_LAND_TIER_MAP[variant];
+const NFT_PRICE = (kind, variant) => kind === 'plot' ? FARM_PLOT_PRICE : (LAND[variant] ? LAND[variant].price : 0);
+// A player's L1 (Keplr) address — bech32 rpo1..., 39-45 chars, lowercase.
+const NFT_L1_RE = /^rpo1[0-9a-z]{38,44}$/;
 const LIVESTOCK_VALUE_CAP_PER_PLOT = 33000, CROP_VALUE_CAP_PER_PLOT = 33000, TOOL_VALUE_CAP_PER_PLOT = 33000;
 const ANIMAL_TREAT = 50, ANIMAL_SICK_AFTER = 10 * DAY;
 const ANIMAL_FEED_SICK_AFTER = 7 * DAY;
@@ -957,6 +967,7 @@ function snapshot(acct) {
     // Jalur B: server rigs + read-only pending mining (same math as collectMining,
     // no state change) so the dashboard can render rig status + a Collect button.
     rigs: acct.rigs || {},
+    nftMintRequests: acct.nftMintRequests || [],
     miningPendingRpo: (() => {
       let total = 0;
       for (const tier in (acct.rigs || {})) total += rigPendingMilli(acct.rigs[tier], tier, Date.now()).milli;
@@ -1455,6 +1466,34 @@ Object.assign(EVENTS, {
     acct.rep += 2;
     acct.day.streakClaimed = true;
     return { message: '🔥 Login streak claimed! +2 REP.' };
+  },
+
+  // ---- NFT mint from Game Bank RPO (Item 3, user 2 Des) ----
+  // The player pays BNB/USDT/RPO via the deposit contract (already live) so
+  // their Game Bank holds RPO; this event deducts the NFT price from the
+  // Game Bank and queues a mint request. The operator (testnet: bob, the
+  // chain's retro_minter) mints the NFT to the player's L1 address via
+  // MsgRetroactiveMintBatch with ref = the request ref — no new DEX/bridge,
+  // and the Worker never signs an L1 tx. The NFT always lives on L1 Cosmos.
+  // The game shows the NFT once it appears in TokensByOwner (the chain is
+  // the source of truth); the queued request is visible in /api/state.
+  requestNftMint(acct, p, now) {
+    const kind = p.kind === 'land' ? 'land' : p.kind === 'plot' ? 'plot' : null;
+    need(kind, 'Unknown NFT kind (plot or land).');
+    const variant = String(p.variant || '').toLowerCase();
+    const okVariant = kind === 'plot' ? !!NFT_PLOT_VARIANT_MAP[variant] : !!NFT_LAND_TIER_MAP[variant];
+    need(okVariant, 'Unknown NFT variant.');
+    const l1 = String(p.l1Address || '').trim().toLowerCase();
+    need(NFT_L1_RE.test(l1), 'Give your L1 address (Keplr, rpo1…) — the NFT is minted to that address on the RPO chain.');
+    const price = NFT_PRICE(kind, variant);
+    need(price > 0, 'Unknown NFT price.');
+    pay(acct, M(price), 'An NFT ' + (kind === 'plot' ? 'plot (' + variant + ')' : 'land (' + variant + ')') + ' costs ' + fmtRpo(M(price)) + ' RPO — deposit BNB, USDT or RPO first.');
+    const id = 'nft' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const req = { id, wallet: acct.wallet, kind, variant, classId: NFT_CLASS(kind, variant), l1Address: l1, price, ref: 'gamebank-' + id, status: 'queued', createdAt: now };
+    if (!acct.nftMintRequests) acct.nftMintRequests = [];
+    acct.nftMintRequests.push(req);
+    if (acct.nftMintRequests.length > 10) acct.nftMintRequests = acct.nftMintRequests.slice(-10);
+    return { message: '🖼️ NFT mint requested! ' + req.classId + ' (' + fmtRpo(M(price)) + ' RPO) — the operator mints it to ' + l1.slice(0, 10) + '…' + l1.slice(-4) + ' (ref ' + req.ref + '). Check your NFTs in the Game Bank tab.', extra: { nftMintRequest: req } };
   },
 
   // ---- daily missions (2 only, FINAL user 1 Des): collect 3+1, buyMat 2+1 flat ----
@@ -2022,6 +2061,18 @@ export default {
             await kv.delete(evtKey); // failed validation burns nothing — the client may retry with a fresh eventId
             return J({ error: e.message || 'event rejected' }, 400);
           }
+          // NFT mint request (Item 3): persist the queue entry BEFORE the
+          // account save, so a KV failure charges nothing — the deduction
+          // is only saved together with the queued request. A failure here
+          // deletes the event key so the client can retry with a fresh id.
+          if (out.extra && out.extra.nftMintRequest) {
+            try {
+              await kv.put('nftmint:' + out.extra.nftMintRequest.id, JSON.stringify(out.extra.nftMintRequest));
+            } catch {
+              await kv.delete(evtKey);
+              return J({ error: 'Mint queue unavailable — try again in a few seconds (nothing was charged).' }, 503);
+            }
+          }
           await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           // Jalur B referral: Free-rig accrual pays the referrer on top (5% first
@@ -2150,6 +2201,37 @@ export default {
           return J({ ok: true, tier, dailyRpo: RIG_RATES[tier], endsAt: start + RIG_CONTRACT_MS, state: snapshot(acct), message: '⛏️ Free ' + tier.toUpperCase() + ' activated for 10 days — mining ~' + RIG_RATES[tier] + ' RPO/day into your Game Bank.' });
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
+    }
+    // ---- admin: NFT mint queue (Item 3) ----
+    // GET /api/admin/nft-queue — list every queued/minted mint request
+    // (KV prefix nftmint:). POST /api/admin/nft-queue/done — mark one
+    // minted after the operator's RetroactiveMintBatch tx lands on L1.
+    // The operator script (worker/process-nft-queue.mjs) drives both.
+    if (path === '/api/admin/nft-queue' && method === 'GET') {
+      if (!isAdmin(request, env, body)) return J({ error: 'unauthorized' }, 401);
+      const list = await kv.list({ prefix: 'nftmint:' });
+      const items = [];
+      for (const k of list.keys) {
+        const v = await kv.get(k.name, 'json').catch(() => null);
+        if (v) items.push(v);
+      }
+      items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      return J({ ok: true, queued: items.filter((x) => x.status === 'queued').length, items });
+    }
+    if (path === '/api/admin/nft-queue/done' && method === 'POST') {
+      if (!isAdmin(request, env, body)) return J({ error: 'unauthorized' }, 401);
+      const { id, tokenId, txHash } = body;
+      if (!id || typeof id !== 'string') return J({ error: 'bad id' }, 400);
+      const key = 'nftmint:' + id;
+      const req = await kv.get(key, 'json').catch(() => null);
+      if (!req) return J({ error: 'request not found' }, 404);
+      if (req.status === 'minted') return J({ ok: true, already: true, request: req });
+      req.status = 'minted';
+      req.tokenId = tokenId || null;
+      req.txHash = txHash || null;
+      req.mintedAt = Date.now();
+      await kv.put(key, JSON.stringify(req));
+      return J({ ok: true, request: req });
     }
     // ---- Jalur B: referral code registry (RPO bonus) ----
     // The site's ref codes (RPO-XXXXXX) are random, not wallet addresses, so the

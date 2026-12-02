@@ -23555,6 +23555,11 @@ async function saveStock(kv, stock) {
 var FARM_BEDS_PER_PLOT = 5;
 var FARM_PLOT_PRICE = 1e3;
 var FARM_PLOT_SELLBACK = 950;
+var NFT_PLOT_VARIANT_MAP = { crop: "crop", livestock: "livestock", mine: "metal" };
+var NFT_LAND_TIER_MAP = { kecil: "small", sedang: "medium", besar: "large", prime: "prime", distrik: "district" };
+var NFT_CLASS = (kind, variant) => kind === "plot" ? "plot-" + NFT_PLOT_VARIANT_MAP[variant] : "land-" + NFT_LAND_TIER_MAP[variant];
+var NFT_PRICE = (kind, variant) => kind === "plot" ? FARM_PLOT_PRICE : LAND[variant] ? LAND[variant].price : 0;
+var NFT_L1_RE = /^rpo1[0-9a-z]{38,44}$/;
 var LIVESTOCK_VALUE_CAP_PER_PLOT = 33e3;
 var CROP_VALUE_CAP_PER_PLOT = 33e3;
 var TOOL_VALUE_CAP_PER_PLOT = 33e3;
@@ -24367,6 +24372,7 @@ function snapshot(acct) {
     // Jalur B: server rigs + read-only pending mining (same math as collectMining,
     // no state change) so the dashboard can render rig status + a Collect button.
     rigs: acct.rigs || {},
+    nftMintRequests: acct.nftMintRequests || [],
     miningPendingRpo: (() => {
       let total = 0;
       for (const tier in acct.rigs || {}) total += rigPendingMilli(acct.rigs[tier], tier, Date.now()).milli;
@@ -24860,6 +24866,33 @@ Object.assign(EVENTS, {
     acct.rep += 2;
     acct.day.streakClaimed = true;
     return { message: "\u{1F525} Login streak claimed! +2 REP." };
+  },
+  // ---- NFT mint from Game Bank RPO (Item 3, user 2 Des) ----
+  // The player pays BNB/USDT/RPO via the deposit contract (already live) so
+  // their Game Bank holds RPO; this event deducts the NFT price from the
+  // Game Bank and queues a mint request. The operator (testnet: bob, the
+  // chain's retro_minter) mints the NFT to the player's L1 address via
+  // MsgRetroactiveMintBatch with ref = the request ref — no new DEX/bridge,
+  // and the Worker never signs an L1 tx. The NFT always lives on L1 Cosmos.
+  // The game shows the NFT once it appears in TokensByOwner (the chain is
+  // the source of truth); the queued request is visible in /api/state.
+  requestNftMint(acct, p, now) {
+    const kind = p.kind === "land" ? "land" : p.kind === "plot" ? "plot" : null;
+    need(kind, "Unknown NFT kind (plot or land).");
+    const variant = String(p.variant || "").toLowerCase();
+    const okVariant = kind === "plot" ? !!NFT_PLOT_VARIANT_MAP[variant] : !!NFT_LAND_TIER_MAP[variant];
+    need(okVariant, "Unknown NFT variant.");
+    const l1 = String(p.l1Address || "").trim().toLowerCase();
+    need(NFT_L1_RE.test(l1), "Give your L1 address (Keplr, rpo1\u2026) \u2014 the NFT is minted to that address on the RPO chain.");
+    const price = NFT_PRICE(kind, variant);
+    need(price > 0, "Unknown NFT price.");
+    pay(acct, M(price), "An NFT " + (kind === "plot" ? "plot (" + variant + ")" : "land (" + variant + ")") + " costs " + fmtRpo(M(price)) + " RPO \u2014 deposit BNB, USDT or RPO first.");
+    const id2 = "nft" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const req = { id: id2, wallet: acct.wallet, kind, variant, classId: NFT_CLASS(kind, variant), l1Address: l1, price, ref: "gamebank-" + id2, status: "queued", createdAt: now };
+    if (!acct.nftMintRequests) acct.nftMintRequests = [];
+    acct.nftMintRequests.push(req);
+    if (acct.nftMintRequests.length > 10) acct.nftMintRequests = acct.nftMintRequests.slice(-10);
+    return { message: "\u{1F5BC}\uFE0F NFT mint requested! " + req.classId + " (" + fmtRpo(M(price)) + " RPO) \u2014 the operator mints it to " + l1.slice(0, 10) + "\u2026" + l1.slice(-4) + " (ref " + req.ref + "). Check your NFTs in the Game Bank tab.", extra: { nftMintRequest: req } };
   },
   // ---- daily missions (2 only, FINAL user 1 Des): collect 3+1, buyMat 2+1 flat ----
   claimMission(acct, p, now) {
@@ -25363,6 +25396,14 @@ var rpo_game_bank_default = {
             await kv.delete(evtKey);
             return J({ error: e.message || "event rejected" }, 400);
           }
+          if (out.extra && out.extra.nftMintRequest) {
+            try {
+              await kv.put("nftmint:" + out.extra.nftMintRequest.id, JSON.stringify(out.extra.nftMintRequest));
+            } catch {
+              await kv.delete(evtKey);
+              return J({ error: "Mint queue unavailable \u2014 try again in a few seconds (nothing was charged)." }, 503);
+            }
+          }
           await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           if (out.extra && out.extra.freeAccrualMilli > 0 && acct.referredBy) {
@@ -25486,6 +25527,32 @@ var rpo_game_bank_default = {
       } catch {
         return J({ error: "Wallet is busy \u2014 try again in a few seconds." }, 503);
       }
+    }
+    if (path === "/api/admin/nft-queue" && method === "GET") {
+      if (!isAdmin(request, env, body)) return J({ error: "unauthorized" }, 401);
+      const list = await kv.list({ prefix: "nftmint:" });
+      const items = [];
+      for (const k of list.keys) {
+        const v = await kv.get(k.name, "json").catch(() => null);
+        if (v) items.push(v);
+      }
+      items.sort((a, b2) => (a.createdAt || 0) - (b2.createdAt || 0));
+      return J({ ok: true, queued: items.filter((x) => x.status === "queued").length, items });
+    }
+    if (path === "/api/admin/nft-queue/done" && method === "POST") {
+      if (!isAdmin(request, env, body)) return J({ error: "unauthorized" }, 401);
+      const { id: id2, tokenId, txHash } = body;
+      if (!id2 || typeof id2 !== "string") return J({ error: "bad id" }, 400);
+      const key = "nftmint:" + id2;
+      const req = await kv.get(key, "json").catch(() => null);
+      if (!req) return J({ error: "request not found" }, 404);
+      if (req.status === "minted") return J({ ok: true, already: true, request: req });
+      req.status = "minted";
+      req.tokenId = tokenId || null;
+      req.txHash = txHash || null;
+      req.mintedAt = Date.now();
+      await kv.put(key, JSON.stringify(req));
+      return J({ ok: true, request: req });
     }
     if (path === "/api/referral/register" && method === "POST") {
       const { session, code, referredBy } = body;
