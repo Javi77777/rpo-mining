@@ -337,10 +337,6 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         <div class="card" id="social-guild"></div>
         <div class="card" id="social-friends"></div>
       </div>
-      <div class="card">
-        <h3>🏆 Leaderboard — Season 1: Harvest Season <span class="tag">ends 31 Dec 2026</span></h3>
-        <div id="leaderboard"></div>
-      </div>
     </div>
 
     <div class="panel" id="panel-land">
@@ -501,16 +497,6 @@ const PETS = {
   cat:{name:'Cat', emoji:'🐱', price:300, desc:'Pet Care pays 10 RPO/day (food 5 RPO). Max 1 cat.'},
   dog:{name:'Dog', emoji:'🐶', price:300, desc:'Pet Care pays 10 RPO/day (food 5 RPO). Max 1 dog.'},
 };
-const BOTS = [
-  {name:'Sophia', rep:1200, rpo:45000, emoji:'👩‍🌾'},
-  {name:'Oliver', rep:980, rpo:38000, emoji:'🧑‍🍳'},
-  {name:'Harper', rep:870, rpo:32000, emoji:'🎣'},
-  {name:'Henry', rep:640, rpo:21000, emoji:'🧑‍🔧'},
-  {name:'Isla', rep:520, rpo:18000, emoji:'🏪'},
-  {name:'Liam', rep:310, rpo:12000, emoji:'🐾'},
-  {name:'Amelia', rep:180, rpo:8000, emoji:'👩‍💼'},
-  {name:'Mason', rep:90, rpo:4000, emoji:'🚚'},
-];
 const FRIENDS = [
   {id:'fr1', name:'Sophia', emoji:'👩‍🌾', city:'3 lands · 2 shops · Lv 12'},
   {id:'fr2', name:'Oliver', emoji:'🧑‍🍳', city:'2 lands · 1 shop · 1 house · Lv 10'},
@@ -1466,15 +1452,15 @@ function tick(){
     S.lastSeen = now;
   }
   // daily login streak + missions reset — local only. When the Game Bank is
-  // connected the server does this (streak REP + mission reset, WIB day).
+  // connected the server does this (streak count + mission reset, WIB day).
+  // Streak REP is claimed manually (claimStreak) — no auto +2 REP (user 2 Des).
   const t = todayStr();
   if (!BANK.enabled){
     if (S.lastLogin !== t){
       const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
       S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
-      S.rep += 2;
       S.lastLogin = t;
-      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! +2 REP'), 600);
+      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! Claim +2 REP in the Social tab.'), 600);
     }
     // missions reset
     if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
@@ -1804,15 +1790,11 @@ function renderSocial(){
   $('#social-missions').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
     mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
   $('#social-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
-    '<p class="small">Come back every day. Each login day adds +2 REP to your streak.</p>';
+    '<p class="small">Come back every day. Claim your streak once a day for +2 REP.</p>' +
+    (streakClaimedToday() ? '<div class="kv"><span>Today</span><b>✅ Claimed (+2 REP)</b></div>'
+      : '<button class="btn btn-sm mt" onclick="claimStreak()">🔥 Claim +2 REP</button>');
   $('#social-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3><p class="small">🚧 Coming soon — build the city together with your guild.</p>';
   $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">🚧 Coming soon — visit other players’ cities and earn REP.</p>';
-  const rows = BOTS.map(b=>({name:b.name, emoji:b.emoji, rep:b.rep, rpo:b.rpo, me:false}));
-  rows.push({name:S.player.name, emoji:S.player.charEmoji, rep:S.rep, rpo:S.rpo, me:true});
-  rows.sort((a,b)=>b.rep-a.rep);
-  $('#leaderboard').innerHTML = '<table><tr><th>#</th><th>Player</th><th>REP</th><th>Level</th><th>RPO</th></tr>' +
-    rows.map((r,i)=>'<tr'+(r.me?' style="background:#2a2113"':'')+'><td>'+(i+1)+'</td><td>'+r.emoji+' '+esc(r.name)+(r.me?' (you)':'')+'</td><td>'+fmt(r.rep)+'</td><td>'+levelFromREP(r.rep)+'</td><td>'+fmt(r.rpo)+'</td></tr>').join('') + '</table>' +
-    '<p class="small mt">Demo leaderboard — other players are simulated. Your rank is live: you are #'+(rows.findIndex(r=>r.me)+1)+' of '+rows.length+'.</p>';
 }
 
 /* ---------- render: farm ---------- */
@@ -2700,6 +2682,19 @@ function buyPet(k){
   S.rpo -= p.price; S.pets.push(k);
   save(); render();
   toast(p.emoji+' You adopted a '+p.name+'! Pet Care pays 10 RPO a day (food costs 5 RPO).');
+}
+function streakClaimedToday(){
+  const d = S.actDaily;
+  return !!(d && d.date === todayStr() && d.streakClaimed);
+}
+function claimStreak(){
+  if (BANK.enabled) return bankEvent('claimStreak', {});
+  // local demo: claim once per day (server is the truth when connected)
+  if (!S.actDaily || S.actDaily.date !== todayStr()) S.actDaily = { date: todayStr() };
+  if (S.actDaily.streakClaimed) return;
+  S.rep += 2; S.actDaily.streakClaimed = true;
+  save(); render();
+  toast('🔥 Login streak claimed! +2 REP.');
 }
 function claimMission(id){
   if (BANK.enabled) return bankEvent('claimMission', {id});

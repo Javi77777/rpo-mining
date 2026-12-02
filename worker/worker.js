@@ -23773,6 +23773,8 @@ function freshDay(date) {
     trading: 0,
     delivery: 0,
     fishCasts: 0,
+    // Login streak claim (manual, user 2 Des): false until claimed once that day.
+    streakClaimed: false,
     // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
     earnCheckin: false,
     quizAnswered: [],
@@ -24230,7 +24232,6 @@ function tickState(acct, now) {
   if (acct.day.date !== today) {
     const yday = gameDate(now - DAY);
     acct.streak = acct.lastLogin === yday ? acct.streak + 1 : 1;
-    acct.rep += 2;
     acct.lastLogin = today;
     acct.day = freshDay(today);
     acct.missions = { date: today, collect: false, buyMat: false, claimed: {} };
@@ -24836,6 +24837,13 @@ Object.assign(EVENTS, {
       return { message: "\u{1F43E} Pet Care done! +" + 10 * n2 + " RPO, +" + n2 + " REP (cost " + 5 * n2 + " RPO)." };
     }
     throw new Error("Unknown activity.");
+  },
+  // ---- login streak: +2 REP claimed manually once a day (user 2 Des) ----
+  claimStreak(acct, p, now) {
+    need(!acct.day.streakClaimed, "\u{1F525} Streak already claimed today. Come back tomorrow!");
+    acct.rep += 2;
+    acct.day.streakClaimed = true;
+    return { message: "\u{1F525} Login streak claimed! +2 REP." };
   },
   // ---- daily missions (2 only, FINAL user 1 Des): collect 3+1, buyMat 2+1 flat ----
   claimMission(acct, p, now) {
