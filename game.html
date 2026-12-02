@@ -96,6 +96,16 @@ th{color:var(--muted);font-weight:600}
 .toast.err{border-color:var(--red)}
 .notice{background:#1c1607;border:1px solid #3a2f10;border-radius:12px;padding:12px 14px;font-size:.88rem;margin-bottom:14px}
 .notice b{color:var(--amber2)}
+/* Farm header (user 2 Des): slim SLANTED banner so the top does not eat space —
+   the plot card + garden beds show immediately when the tab opens. The long
+   "how the farm pays" guide lives in a collapsed <details> below it. */
+.farm-hero{background:linear-gradient(120deg,#3a2a08,#241a04 60%,#1c1607);border:1px solid #3a2f10;border-bottom:none;padding:12px 16px 20px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),0 100%);margin-bottom:2px}
+.farm-hero h2{margin:0 0 2px;font-size:1.25rem}
+.farm-hero p{margin:0;font-size:.88rem;color:var(--muted)}
+.farm-hero b{color:var(--amber2)}
+.farm-guide{margin:0 0 12px;font-size:.88rem}
+.farm-guide summary{cursor:pointer;color:var(--amber);font-weight:700;padding:6px 2px}
+.farm-guide .notice{margin-bottom:0}
 footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 .locked{opacity:.55}
 .progress{height:10px;background:#0a0d12;border:1px solid var(--line);border-radius:99px;overflow:hidden}
@@ -231,6 +241,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="panel" id="panel-market">
       <h2>🛒 Market</h2>
       <p class="small">Everything is paid in RPO. Buy land, materials, livestock and seeds from the team, and sell your land back to the team anytime — you get 95% of the price back (5% cut). There is no trading between players.</p>
+      <div class="row-flex" style="margin:0 0 12px"><span class="small">💰 No RPO yet? Top up with <b>BNB, USDT or RPO</b> — it is credited to your Game Bank, then you can spend it here.</span><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button></div>
       <div class="tabs" id="market-tabs">
         <button class="tab active" data-mtab="land" onclick="setMarketTab('land')">🏝️ Land Market</button>
         <button class="tab" data-mtab="mats" onclick="setMarketTab('mats')">🧱 Material Market</button>
@@ -264,10 +275,9 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     </div>
 
     <div class="panel" id="panel-farm">
-      <h2>🌾 My Farm</h2>
-      <p class="small">One farm plot — buy it for 1,000 RPO first (nothing in the game is free except your name and character). It starts empty: build the cottage, barn and garden beds with materials (wood, stone) bought in the Market, then plant and raise animals. Your house, livestock and garden all live on this one plot.</p>
-      <div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die.</div>
-      <h3 class="mt">🏗️ Build Your Farm — materials from the Market</h3>
+      <div class="farm-hero"><h2>🌾 My Farm</h2><p>Buy a plot for <b>1,000 RPO</b>, build with materials from the Market, then plant, raise animals and sell the harvest back to us.</p></div>
+      <details class="farm-guide"><summary>📖 How the farm pays you + care rules</summary><div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die.</div></details>
+      <h3>🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage is your farmhouse, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
       <h3 class="mt">🌱 Garden Beds — buy seeds from us</h3>
