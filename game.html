@@ -436,6 +436,17 @@ const ACTIVITIES = {
   mining: {name:'Mine Ore', emoji:'⛏️', desc:'Dig for ore at the quarry. Pickaxe is rented: 10 RPO per dig. Ore gacha pays 5 / 10 / 15 / 25 RPO (max 25). Max 3 digs a day.', cost:0, costText:'10 RPO / dig', rpo:9, rep:1, cd:5*MIN},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed and play with your pets (1x a day). Food costs 5 RPO per pet, each pet pays 10 RPO + 1 REP.', cost:5, costText:'5 RPO / pet', rpo:10, rep:1, cd:2*MIN, needsPet:true},
 };
+/* ---------- fitur yang dihapus 1 Des — tampil lagi sebagai kartu TERKUNCI (Coming Soon) ----------
+   Cuma pajangan: tidak ada tombol aktif, tidak ada event Worker, tidak ada RPO.
+   User 2 Des: "tampilkan lagi tapi dikunci / gembok coming soon". */
+const LOCKED_ACTIVITIES = [
+  {name:'Farming', emoji:'🌾', desc:'Grow crops on your farm — plant seeds, water them and harvest the produce.'},
+  {name:'Cooking', emoji:'🍳', desc:'Cook dishes from your farm produce in the kitchen.'},
+  {name:'Trading', emoji:'🤝', desc:'Trade goods with other players in the city market.'},
+  {name:'Delivery', emoji:'🚚', desc:'Deliver goods around the city and earn RPO per order.'},
+  {name:'Crafting', emoji:'🔨', desc:'Craft tools and items from wood, stone and other materials.'},
+  {name:'Daily Job', emoji:'💼', desc:'Work a daily job in the city for a steady wage.'},
+];
 const PETS = {
   cat:{name:'Cat', emoji:'🐱', price:300, desc:'Pet Care pays 10 RPO/day (food 5 RPO). Max 1 cat.'},
   dog:{name:'Dog', emoji:'🐶', price:300, desc:'Pet Care pays 10 RPO/day (food 5 RPO). Max 1 dog.'},
@@ -1409,7 +1420,7 @@ function goPlantSeed(k){
 
 /* ---------- render: activities ---------- */
 function renderActivities(){
-  $('#activities-grid').innerHTML = Object.keys(ACTIVITIES).map(k=>{
+  const live = Object.keys(ACTIVITIES).map(k=>{
     const a = ACTIVITIES[k];
     const last = S.act[k]||0, left = a.cd - (Date.now()-last);
     const ready = left <= 0;
@@ -1444,6 +1455,12 @@ function renderActivities(){
       '<div class="kv"><span>Reward</span><b>'+reward+'</b></div>' + extra +
       '<button class="btn btn-block mt" onclick="doActivity(\''+k+'\')" '+((ready&&!needPet&&S.rpo>=a.cost)?'':'disabled')+'>'+(needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it'))+'</button></div>';
   }).join('');
+  const locked = LOCKED_ACTIVITIES.map(a=>{
+    return '<div class="card" style="opacity:.65"><h3>'+a.emoji+' '+a.name+' <span class="tag">🔒 Coming Soon</span></h3>' +
+      '<p class="small">'+a.desc+'</p>' +
+      '<button class="btn btn-block mt" disabled>🔒 Coming Soon</button></div>';
+  }).join('');
+  $('#activities-grid').innerHTML = live + locked;
 }
 
 /* ---------- render: facilities ---------- */
@@ -2662,6 +2679,15 @@ function drawFarm(ctx){
     const gx=p[0]*TILE, gy=p[1]*TILE;
     ctx.beginPath(); ctx.moveTo(gx, gy+8); ctx.lineTo(gx-3, gy); ctx.moveTo(gx+3, gy+8); ctx.lineTo(gx+3, gy+1); ctx.moveTo(gx+6, gy+8); ctx.lineTo(gx+9, gy+2); ctx.stroke();
   });
+  // --- ayam peliharaan jalan-jalan di dekat barn (visual saja, ikut jumlah ayam pemain, maks 3) ---
+  const nChick = Math.min(3, ((S.farm.animals||{}).chicken||{count:0}).count||0);
+  ctx.font='18px sans-serif';
+  for (let i=0;i<nChick;i++){
+    const cx = (5.5 + Math.sin(mapTime*0.35+i*2.1)*1.3)*TILE;
+    const cy = (5.8 + Math.cos(mapTime*0.27+i*1.7)*0.9)*TILE;
+    const peck = Math.sin(mapTime*5+i*3)>0.55 ? 3 : 0;
+    ctx.fillText('🐔', cx, cy+peck);
+  }
 }
 
 /* ---------- mine / quarry: rocky mound with ore, next to the farm ---------- */
@@ -2841,6 +2867,50 @@ function mapDraw(){
       ctx.arc(sm[0]+Math.sin(ph*6+k)*6, sm[1]-ph*55, 3+ph*6, 0, Math.PI*2);
       ctx.fill();
     }
+  }
+  ctx.globalAlpha = 1;
+  // kupu-kupu siang hari di taman
+  if (!isNight){
+    ctx.font='14px sans-serif';
+    for (let b=0;b<3;b++){
+      const bx = (30 + Math.sin(mapTime*0.4+b*2.2)*4)*TILE;
+      const by = (13 + Math.cos(mapTime*0.33+b*1.8)*2)*TILE;
+      ctx.fillText('🦋', bx, by + Math.sin(mapTime*8+b)*2);
+    }
+  }
+  // kunang-kunang + bintang malam hari
+  if (isNight){
+    for (let f=0;f<8;f++){
+      const fx2 = (10 + Math.sin(mapTime*0.5+f*1.3)*15)*TILE;
+      const fy2 = (8 + Math.cos(mapTime*0.4+f*2.1)*8)*TILE;
+      ctx.globalAlpha = 0.3+0.6*Math.abs(Math.sin(mapTime*2+f));
+      ctx.fillStyle='#d4ff7a';
+      ctx.beginPath(); ctx.arc(fx2, fy2, 2.5, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    for (let s=0;s<40;s++){
+      const sx = ((s*137)%40)*TILE + 20;
+      const sy = ((s*89)%30)*TILE + 20;
+      ctx.globalAlpha = 0.25+0.65*Math.abs(Math.sin(mapTime*1.5+s*1.7));
+      ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  // ikan lompat di danau (1x tiap ~6 detik)
+  const jumpCycle = 6, jumpDur = 0.8;
+  const jt = mapTime % jumpCycle;
+  if (jt < jumpDur){
+    const cyc = Math.floor(mapTime/jumpCycle);
+    const fx3 = (29.5 + ((cyc*37)%90)/10)*TILE;
+    const fy3 = (2 + ((cyc*53)%60)/10)*TILE;
+    const p = jt/jumpDur;
+    ctx.font='16px sans-serif';
+    ctx.fillText('🐟', fx3, fy3 - Math.sin(p*Math.PI)*30);
+    ctx.globalAlpha = 0.7*(1-p);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.ellipse(fx3, fy3+6, 6+p*14, 3+p*5, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1;
   }
   ctx.restore();
   ctx.restore();
