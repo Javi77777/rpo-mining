@@ -283,7 +283,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 
     <div class="panel" id="panel-farm">
       <div class="farm-hero"><h2>🌾 My Farm</h2><p>Buy a plot for <b>1,000 RPO</b>, build with materials from the Market, then plant, raise animals, mine ore — and sell it all back to us.</p></div>
-      <details class="farm-guide"><summary>📖 How the farm pays you + care rules</summary><div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⛏️ <b>Mining works the same way:</b> buy a mining plot and a pickaxe — it mines ore every day and we buy the ore back from you. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 24h after they are ready. Animals get sick if their produce is left uncollected for 7 days — treat them for 50 RPO or they die in 7 days. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days they get sick, unfed 7 days they die. Tools go dull the same way — repair them for 50 RPO or they break in 7 days. Maintain tools every day (Wood 0.25, Stone 2.3, Iron 2.5, Diamond 25 RPO each) — unmaintained 3 days they go dull, unmaintained 7 days they break.</div></details>
+      <details class="farm-guide"><summary>📖 How the farm pays you + care rules</summary><div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. ⛏️ <b>Mining works the same way:</b> buy a mining plot and a pickaxe — it mines ore every day and we buy the ore back from you. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 7 days after they are ready. Animals get sick if their produce is left uncollected for 10 days — treat them for 50 RPO. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 7 days they get sick. Tools go dull the same way — repair them for 50 RPO. Maintain tools every day (Wood 0.25, Stone 2.3, Iron 2.5, Diamond 25 RPO each) — unmaintained 7 days they go dull. Pets get sick if you skip Pet Care for 7 days — treat them for 50 RPO. Nothing ever dies or breaks: sick just means it stops producing until treated.</div></details>
       <h3>🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage is your farmhouse, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
@@ -355,7 +355,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
-          <p class="small">Buy an animal once in the <b>🌾 Farm</b> tab and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk (25 RPO/day), Sheep → wool (23 RPO/day), Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 7 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 3 days = sick, unfed 7 days = dead. You can sell any animal back to us for 95% of its price (Chicken 213.75, Goat 2,137.5, Sheep 1,966.5, Cow 21,375 RPO) — a sick animal sells for 50 RPO less (treatment cost deducted): Chicken 163.75, Goat 2,087.5, Sheep 1,916.5, Cow 21,325 RPO. Animals need a Barn first.</p>
+          <p class="small">Buy an animal once in the <b>🌾 Farm</b> tab and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk (25 RPO/day), Sheep → wool (23 RPO/day), Cow → milk (250 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 10 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each) — unfed 7 days = sick. A sick animal never dies — it just stops producing until you treat it for 50 RPO. You can sell any animal back to us for 95% of its price (Chicken 213.75, Goat 2,137.5, Sheep 1,966.5, Cow 21,375 RPO) — a sick animal sells for 50 RPO less (treatment cost deducted): Chicken 163.75, Goat 2,087.5, Sheep 1,916.5, Cow 21,325 RPO. Animals need a Barn first.</p>
         </div>
         <div class="card">
           <h3>5️⃣ Your free worker + robots — they earn for you</h3>
@@ -363,7 +363,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>⚠️ 6️⃣ Take care of your farm — or lose it</h3>
-          <p class="small">Crops <b>wither</b> if not harvested within <b>24 hours</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>7 days</b> — treat them for 50 RPO or they <b>die in 7 days</b>. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each): unfed <b>3 days</b> = sick, unfed <b>7 days</b> = dead. Check your farm every day.</p>
+          <p class="small">Crops <b>wither</b> if not harvested within <b>7 days</b> after they are ready — the seed is lost. Animals get <b>sick</b> if their produce is left uncollected for <b>10 days</b> — treat them for 50 RPO. Feed animals every day (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each): unfed <b>7 days</b> = sick. Nothing ever dies — a sick animal just stops producing until treated. Check your farm every day.</p>
         </div>
         <div class="card">
           <h3>⛏️ 7️⃣ Mine with rigs — passive income</h3>
@@ -536,9 +536,10 @@ const ANIMALS = {
 };
 // Mining tools (user 2 Des): mining mirrors livestock EXACTLY — the tool is
 // the animal, maintenance is the feed, ore is the produce. Same prices,
-// same yields, same 100-day net payback, same care rules (dull = sick,
-// broken = dead). No free anything: plot bought, tool bought, digging only
-// on your own plot. The public Quarry gacha dig is deleted.
+// same yields, same 100-day net payback, same care rules (dull = sick).
+// No death (user 2 Des 13:10): a dull tool never breaks, it just stops
+// mining until repaired. No free anything: plot bought, tool bought,
+// digging only on your own plot. The public Quarry gacha dig is deleted.
 const TOOLS = {
   wood:   {name:'Beliung Kayu',    emoji:'⛏️', price:225,   produce:'Ore', perDay:2.5, feed:0.25},
   stone:  {name:'Beliung Batu',    emoji:'⛏️', price:2070,  produce:'Ore', perDay:23,  feed:2.3},
@@ -566,24 +567,32 @@ function buyFishPass(){
   save(); render();
   toast('🎣 Rented bait + rod ('+t.price+' RPO) — +'+t.casts+' fishing casts! ('+S.actDaily.fishPasses+'/3 passes today)');
 }
-/* Neglect: crops wither 24h after they are ready (warn when <6h left);
-   animals get sick if produce is left uncollected >7 days (treat 50 RPO),
-   and die if left sick for 7 days.
+/* Neglect: crops wither 7 days after they are ready (warn when <24h left);
+   animals get sick if produce is left uncollected >10 days (treat 50 RPO).
+   No death (user 2 Des 13:10) — a sick animal never dies, it just stops
+   producing until treated.
    Care rule (user 1 Des): animals must be fed every day — feed = 10% of daily
    yield (Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO each). Net payback is
    exactly 100 days for every animal (gross 90 days).
-   Unfed 3 days = sick, unfed 7 days = dead. Feeding only resets the hunger
+   Unfed 7 days = sick. Feeding only resets the hunger
    clock — yield is purely time-based, so feeding twice a day costs twice
    and adds NOTHING extra. Treating does NOT feed: a treated-but-unfed
    animal falls sick again (otherwise treat-at-50-flat would let a 1,000
    animal farm dodge the per-animal feed cost). */
-const CROP_WITHER_AFTER = 24*HOUR, CROP_WITHER_WARN = 6*HOUR;
-const ANIMAL_SICK_AFTER = 7*DAY, ANIMAL_TREAT = 50, ANIMAL_DIE_AFTER = 7*DAY;
-const ANIMAL_FEED_SICK_AFTER = 3*DAY, ANIMAL_FEED_DIE_AFTER = 7*DAY;
-// Tools mirror the animal timers exactly (user 2 Des) — dull = sick,
-// broken = dead. Change both sets together if the durations change.
-const TOOL_SICK_AFTER = 7*DAY, TOOL_TREAT = 50, TOOL_DIE_AFTER = 7*DAY;
-const TOOL_FEED_SICK_AFTER = 3*DAY, TOOL_FEED_DIE_AFTER = 7*DAY;
+const CROP_WITHER_AFTER = 7*DAY, CROP_WITHER_WARN = 24*HOUR;
+const ANIMAL_SICK_AFTER = 10*DAY, ANIMAL_TREAT = 50;
+const ANIMAL_FEED_SICK_AFTER = 7*DAY;
+// Tools mirror the animal timers exactly (user 2 Des) — dull = sick.
+// Durations FINAL (user 2 Des 13:10): minimum 7 days everywhere, and NO
+// DEATH — an animal, tool or pet can get sick/dull but never dies or breaks.
+// Sick = stops producing until treated (50 RPO); the count, born dates and
+// pending are never deleted. Death annoyed players and cost them their whole
+// investment (e.g. a 22,500 RPO cow) — sick + recovery instead.
+const TOOL_SICK_AFTER = 10*DAY, TOOL_TREAT = 50;
+const TOOL_FEED_SICK_AFTER = 7*DAY;
+// Pets (user 2 Des 13:10): same rule as livestock — a pet gets sick if it
+// goes 7 days without Pet Care, and never dies. Treat = 50 RPO, same as animals.
+const PET_SICK_AFTER = 7*DAY, PET_TREAT = 50;
 // Feed = 10% of daily yield (user rule 1 Des). Each type lists its feed
 // explicitly; the fallback computes it (rounded to cents) for future types.
 function feedEach(k){ const a = ANIMALS[k]; return a.feed !== undefined ? a.feed : Math.round(a.perDay*0.1*100)/100; }
@@ -945,7 +954,7 @@ function farmTick(){
   workerTick(now); // then the worker tends the whole farm — before neglect checks
   let changed = false;
   if (workingWorkers().length === 0) S.farm.workerLast = now; // no pay accrues while nobody works
-  // --- neglect: crops wither 24h after they are ready ---
+  // --- neglect: crops wither 7 days after they are ready ---
   for (const g of S.farm.crops){
     if (!g.withered && CROPS[g.crop]){
       if (!g.readyAt) g.readyAt = g.plantedAt + CROPS[g.crop].hours*HOUR;
@@ -955,70 +964,62 @@ function farmTick(){
       }
     }
   }
-  // --- neglect: animals get sick if produce is left >7 days OR unfed 3 days,
-  // die if sick 7 days OR unfed 7 days. The two sick triggers coexist (whichever
-  // hits first); the two death triggers coexist too. Feeding never cures sickness
+  // --- neglect: animals get sick if produce is left >10 days OR unfed 7 days.
+  // No death (user 2 Dec 13:10): a sick animal never dies, it just stops
+  // producing until treated. The two sick triggers coexist (whichever
+  // hits first). Feeding never cures sickness
   // (only treat does) and treating never feeds (only feed does) — otherwise the
   // flat 50 RPO treat would let a big farm dodge the per-animal feed cost (10% of yield). ---
   for (const k of Object.keys(ANIMALS)){
     const st = S.farm.animals[k];
     if (!st || !st.count) continue;
     const lastFed = st.lastFed || st.lastCollect || now;
-    if (now - lastFed >= ANIMAL_FEED_DIE_AFTER){
-      const n = st.count;
-      st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-      changed = true;
-      toast('💀 Your '+ANIMALS[k].name+'(s) died — left unfed for 7 days. You will need to buy new ones.', true);
-      continue;
-    }
+    // No death (user 2 Des 13:10) — a sick animal just stays sick and stops
+    // producing until treated. Count, born dates and pending are never deleted.
     if (st.sick){
-      if (now - (st.sickSince||now) >= ANIMAL_DIE_AFTER){
-        const n = st.count;
-        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-        changed = true;
-        toast('💀 Your '+ANIMALS[k].name+'(s) died — left sick and untreated for 7 days. You will need to buy new ones.', true);
-      }
+      // stays sick — nothing to do here, treatAnimal() is the only cure
     } else if (now - lastFed >= ANIMAL_FEED_SICK_AFTER && now - (st.treatedAt||0) >= TREAT_FEED_GRACE){
       st.sick = true;
       st.sickSince = lastFed + ANIMAL_FEED_SICK_AFTER;
       changed = true;
-      toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — unfed for 3 days. Treat them for '+fmt(ANIMAL_TREAT)+' RPO or they will die in 7 days.', true);
+      toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — unfed for 7 days. Treat them for '+fmt(ANIMAL_TREAT)+' RPO — they stop producing until treated, but they never die.', true);
     } else if (now - (st.lastCollect||now) > ANIMAL_SICK_AFTER){
       st.sick = true;
       st.sickSince = (st.lastCollect||now) + ANIMAL_SICK_AFTER;
       changed = true;
-      toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — produce was left uncollected for 7 days. Treat them for '+fmt(ANIMAL_TREAT)+' RPO or they will die in 7 days.', true);
+      toast('🤒 Your '+ANIMALS[k].name+'(s) got sick — produce was left uncollected for 10 days. Treat them for '+fmt(ANIMAL_TREAT)+' RPO.', true);
     }
   }
   // --- neglect: tools mirror animals exactly — dull (sick) if ore is left
-  // >7 days OR unmaintained 3 days, broken (dead) if dull 7 days OR
-  // unmaintained 7 days. Dull = tumpul, broken = rusak (tool is lost).
+  // >10 days OR unmaintained 7 days. Dull = tumpul. No breaking: a dull tool
+  // just stops mining until repaired (user 2 Des 13:10).
   for (const k of Object.keys(TOOLS)){
     const st = S.farm.tools[k];
     if (!st || !st.count) continue;
     const lastFed = st.lastFed || st.lastCollect || now;
-    if (now - lastFed >= TOOL_FEED_DIE_AFTER){
-      st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-      changed = true;
-      toast('💥 Your '+TOOLS[k].name+'(s) broke — left unmaintained for 7 days. You will need to buy new ones.', true);
-      continue;
-    }
+    // No breaking (user 2 Des 13:10) — a dull tool just stays dull and stops
+    // mining until repaired. Count, born dates and pending are never deleted.
     if (st.sick){
-      if (now - (st.sickSince||now) >= TOOL_DIE_AFTER){
-        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-        changed = true;
-        toast('💥 Your '+TOOLS[k].name+'(s) broke — left dull and unrepaired for 7 days. You will need to buy new ones.', true);
-      }
+      // stays dull — nothing to do here, repairTool() is the only cure
     } else if (now - lastFed >= TOOL_FEED_SICK_AFTER && now - (st.treatedAt||0) >= TREAT_FEED_GRACE){
       st.sick = true;
       st.sickSince = lastFed + TOOL_FEED_SICK_AFTER;
       changed = true;
-      toast('🔧 Your '+TOOLS[k].name+'(s) went dull — unmaintained for 3 days. Repair them for '+fmt(TOOL_TREAT)+' RPO or they will break in 7 days.', true);
+      toast('🔧 Your '+TOOLS[k].name+'(s) went dull — unmaintained for 7 days. Repair them for '+fmt(TOOL_TREAT)+' RPO — they stop mining until repaired, but they never break.', true);
     } else if (now - (st.lastCollect||now) > TOOL_SICK_AFTER){
       st.sick = true;
       st.sickSince = (st.lastCollect||now) + TOOL_SICK_AFTER;
       changed = true;
-      toast('🔧 Your '+TOOLS[k].name+'(s) went dull — ore was left uncollected for 7 days. Repair them for '+fmt(TOOL_TREAT)+' RPO or they will break in 7 days.', true);
+      toast('🔧 Your '+TOOLS[k].name+'(s) went dull — ore was left uncollected for 10 days. Repair them for '+fmt(TOOL_TREAT)+' RPO.', true);
+    }
+  }
+  // --- pets: sick if no Pet Care for 7 days (user 2 Des 13:10 — dogs/cats
+  // included in the same rule). A sick pet never dies; treat for 50 RPO.
+  if (S.pets && S.pets.length){
+    if (!S.petLastCare) S.petLastCare = now; // old save — start the clock now
+    else if (!S.petSick && now - S.petLastCare >= PET_SICK_AFTER){
+      S.petSick = true; S.petSickSince = S.petLastCare + PET_SICK_AFTER; changed = true;
+      toast('🐾 Your pets got sick — no Pet Care for 7 days. Treat them for '+fmt(PET_TREAT)+' RPO — they never die.', true);
     }
   }
   if (changed) save();
@@ -1056,6 +1057,7 @@ function freshState(){
     hunger:100, health:100, happiness:50, sick:false,
     lastSeen:Date.now(), lastLogin:null, streak:0,
     land:[], inventory:{}, meals:0, feasts:0, pets:[],
+    petLastCare:0, petSick:false, petSickSince:0, // pets: sick if no Pet Care for 7 days (user 2 Des 13:10), never die
     skills:[], guild:null, guildRepClaimed:false,
     act:{}, missions:{date:todayStr(), collect:false, activities:0, buyMat:false, claimed:{}},
     tradeOrder:null, deliveryJob:null,
@@ -1175,6 +1177,7 @@ function bankApplySnapshot(s){
   S.land = s.land || []; S.inventory = s.inventory || {};
   S.meals = s.meals || 0; S.feasts = s.feasts || 0;
   S.pets = s.pets || []; S.skills = s.skills || [];
+  S.petLastCare = s.petLastCare || 0; S.petSick = !!s.petSick; S.petSickSince = s.petSickSince || 0;
   S.guild = s.guild || null; S.guildRepClaimed = !!s.guildRepClaimed;
   S.visited = s.visited || {}; S.parkAt = s.parkAt || 0;
   S.actDaily = Object.assign({}, s.day, { date: (s.day && s.day.date) || todayStr() });
@@ -1641,7 +1644,7 @@ function renderMarket(){
       '<div class="kv"><span>Feed</span><b>'+fmt(feedEach(k))+' RPO/day each</b></div>' +
       '<div class="kv"><span>Team stock</span><b>'+fmt(stockLeft)+' left</b></div>' +
       '<div class="kv"><span>Owned</span><b>×'+st.count+'</b></div>' +
-      '<div class="small">Buy once, it produces every day. Feed it daily or it gets sick (3 days unfed) and dies (7 days). Sell back to the team anytime for '+fmt(sellbackPrice(k, false))+' RPO (95%).</div>' +
+      '<div class="small">Buy once, it produces every day. Feed it daily or it gets sick (7 days unfed) — it never dies, just stops producing until treated for 50 RPO. Sell back to the team anytime for '+fmt(sellbackPrice(k, false))+' RPO (95%).</div>' +
       '<div class="row-flex mt"><button class="btn btn-block" onclick="buyAnimal(\''+k+'\')" '+((canBuy)?'':'disabled')+'>'+(soldOut?'Sold out':(!hasBarn?'Build a Barn first':(!afford?'Not enough RPO':'Buy — '+fmt(a.price)+' RPO')))+'</button></div></div>';
   }).join('');
   // --- Seed Market: seeds are bought when you plant (Farm tab) — show prices + stock here ---
@@ -1685,6 +1688,7 @@ function renderActivities(){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       const n = S.pets.length || 1;
       reward = '+'+(10*n)+' RPO +'+n+' REP · food '+(5*n)+' RPO · net +'+(5*n)+'/day ('+n+' pet'+(n===1?'':'s')+') · '+caredToday+'/1 today';
+      if (S.petSick) reward += ' · 🤒 SICK — no care for 7 days, treat first (50 RPO)';
     }
     let extra = '';
     if (k==='fishing'){
@@ -1698,11 +1702,15 @@ function renderActivities(){
         '<p class="small">Rent bait + rod: 15 RPO = 3 casts (gacha weight rewards). Max 3 passes a day.</p>' +
         '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()">🎣 Rent bait + rod — 15 RPO (3 casts)</button></div>';
     }
+    // petcare + sick pets: the button treats instead of caring
+    const btnAction = (k==='petcare' && S.petSick) ? 'treatPet()' : "doActivity('"+k+"')";
+    const btnLabel = (k==='petcare' && S.petSick) ? '💊 Treat pets — '+fmt(PET_TREAT)+' RPO' : (needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it'));
+    const btnDisabled = (k==='petcare' && S.petSick) ? (S.rpo>=PET_TREAT?'':'disabled') : ((ready&&!needPet&&S.rpo>=a.cost)?'':'disabled');
     return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+cdTxt+'</span></h3>' +
       '<p class="small">'+a.desc+'</p>' +
       '<div class="kv"><span>Cost</span><b>'+(a.costText||(a.cost?a.cost+' RPO':'Free'))+'</b></div>' +
       '<div class="kv"><span>Reward</span><b>'+reward+'</b></div>' + extra +
-      '<button class="btn btn-block mt" onclick="doActivity(\''+k+'\')" '+((ready&&!needPet&&S.rpo>=a.cost)?'':'disabled')+'>'+(needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it'))+'</button></div>';
+      '<button class="btn btn-block mt" onclick="'+btnAction+'" '+btnDisabled+'>'+btnLabel+'</button></div>';
   }).join('');
   const locked = LOCKED_ACTIVITIES.map(a=>{
     return '<div class="card" style="opacity:.65"><h3>'+a.emoji+' '+a.name+' <span class="tag">🔒 Coming Soon</span></h3>' +
@@ -1948,7 +1956,6 @@ function renderFarm(){
       const refTime = sick ? (st.sickSince||now) : now;
       const pend = animalPending(k, refTime);
       const uncollectedDays = st.count>0 && !sick ? (now-(st.lastCollect||now))/DAY : 0;
-      const dieIn = sick ? (st.sickSince + ANIMAL_DIE_AFTER - now) : 0;
       // feeding: per-animal cost (10% of yield) — whole pen or nothing, no selective feeding
       const feedPer = feedEach(k), feedCost = feedPer*st.count;
       const unfedDays = st.count>0 ? (now-(st.lastFed||st.lastCollect||now))/DAY : 0;
@@ -1958,13 +1965,13 @@ function renderFarm(){
         '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
         (st.count>0 ? '<div class="kv"><span>Feed</span><b>'+fmt(feedPer)+' RPO each · last fed '+(st.lastFed? Math.floor(unfedDays)+'d ago':'never')+'</b></div>' : '') +
         (sick
-          ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat soon or it will die in '+fmtDur(dieIn)+'. You can still sell it — the 50 RPO treatment cost is deducted from the price.</p>' +
+          ? '<p class="small mt" style="color:var(--red)">⚠️ Sick — not producing! Treat it for 50 RPO — it never dies, it just waits for treatment. You can still sell it — the 50 RPO treatment cost is deducted from the price.</p>' +
             '<div class="row-flex mt"><button class="btn btn-sm" onclick="treatAnimal(\''+k+'\')" '+(S.rpo>=ANIMAL_TREAT?'':'disabled')+'>💊 Treat — '+fmt(ANIMAL_TREAT)+' RPO</button>' +
             '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
             '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, true))+' RPO</button>' +
             '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'
-          : ((uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 7 days.</p>' : '') +
-            (unfedDays>=2 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not fed for '+Math.floor(unfedDays)+' days — feed them or they get sick at 3 days unfed (die at 7).</p>' : '') +
+          : ((uncollectedDays>=9 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — animals get sick if produce is left uncollected for 10 days.</p>' : '') +
+            (unfedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not fed for '+Math.floor(unfedDays)+' days — feed them or they get sick at 7 days unfed (they never die).</p>' : '') +
             '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyAnimal(\''+k+'\')" '+((b.barn&&S.rpo>=a.price&&(getStock().animals[k]||0)>0)?'':'disabled')+'>Buy — '+fmt(a.price)+' RPO</button>' +
             '<button class="btn btn-sm" onclick="feedAnimals(\''+k+'\')" '+((st.count>0&&S.rpo>=feedCost)?'':'disabled')+'>🍽️ Feed — '+fmt(feedCost)+' RPO</button>' +
             '<button class="btn btn-sm" onclick="sellAnimal(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(sellbackPrice(k, false))+' RPO</button>' +
@@ -1993,7 +2000,6 @@ function renderMining(){
     const refTime = dull ? (st.sickSince||now) : now;
     const pend = toolPending(k, refTime);
     const uncollectedDays = st.count>0 && !dull ? (now-(st.lastCollect||now))/DAY : 0;
-    const dieIn = dull ? (st.sickSince + TOOL_DIE_AFTER - now) : 0;
     // maintenance: per-tool cost (10% of yield) — whole shed or nothing, no selective maintenance
     const maintPer = maintainEach(k), maintCost = maintPer*st.count;
     const unmaintainedDays = st.count>0 ? (now-(st.lastFed||st.lastCollect||now))/DAY : 0;
@@ -2002,13 +2008,13 @@ function renderMining(){
       '<div class="kv"><span>Ready to sell</span><b>'+fmt(pend)+' RPO</b></div>' +
       (st.count>0 ? '<div class="kv"><span>Maintenance</span><b>'+fmt(maintPer)+' RPO each · last maintained '+(st.lastFed? Math.floor(unmaintainedDays)+'d ago':'never')+'</b></div>' : '') +
       (dull
-        ? '<p class="small mt" style="color:var(--red)">⚠️ Dull — not producing! Repair soon or it will break in '+fmtDur(dieIn)+'. You can still sell it — the 50 RPO repair cost is deducted from the price.</p>' +
+        ? '<p class="small mt" style="color:var(--red)">⚠️ Dull — not producing! Repair it for 50 RPO — it never breaks, it just waits for repair. You can still sell it — the 50 RPO repair cost is deducted from the price.</p>' +
           '<div class="row-flex mt"><button class="btn btn-sm" onclick="repairTool(\''+k+'\')" '+(S.rpo>=TOOL_TREAT?'':'disabled')+'>🔧 Repair — '+fmt(TOOL_TREAT)+' RPO</button>' +
           '<button class="btn btn-sm" onclick="maintainTools(\''+k+'\')" '+((st.count>0&&S.rpo>=maintCost)?'':'disabled')+'>🛠️ Maintain — '+fmt(maintCost)+' RPO</button>' +
           '<button class="btn btn-sm" onclick="sellTool(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(toolSellbackPrice(k, true))+' RPO</button>' +
           '<button class="btn btn-green btn-sm" onclick="collectTool(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>⛏️ Collect & Sell</button></div></div>'
-        : ((uncollectedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — tools go dull if ore is left uncollected for 7 days.</p>' : '') +
-          (unmaintainedDays>=2 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not maintained for '+Math.floor(unmaintainedDays)+' days — maintain them or they go dull at 3 days (break at 7).</p>' : '') +
+        : ((uncollectedDays>=9 ? '<p class="small mt" style="color:var(--amber)">⚠️ Collect soon — tools go dull if ore is left uncollected for 10 days.</p>' : '') +
+          (unmaintainedDays>=6 ? '<p class="small mt" style="color:var(--amber)">⚠️ Not maintained for '+Math.floor(unmaintainedDays)+' days — maintain them or they go dull at 7 days (they never break).</p>' : '') +
           '<div class="row-flex mt"><button class="btn btn-sm" onclick="buyTool(\''+k+'\')" '+((S.rpo>=t.price)?'':'disabled')+'>Buy — '+fmt(t.price)+' RPO</button>' +
           '<button class="btn btn-sm" onclick="maintainTools(\''+k+'\')" '+((st.count>0&&S.rpo>=maintCost)?'':'disabled')+'>🛠️ Maintain — '+fmt(maintCost)+' RPO</button>' +
           '<button class="btn btn-sm" onclick="sellTool(\''+k+'\')" '+((st.count>0)?'':'disabled')+'>💰 Sell — '+fmt(toolSellbackPrice(k, false))+' RPO</button>' +
@@ -2213,6 +2219,15 @@ function treatAnimal(k){
   // the 1-hour grace or it will fall sick again (grace only delays the re-sick).
   save(); render();
   toast('💊 Treated your '+ANIMALS[k].name+'(s) — healthy and producing again!'+(pend>0 ? ' Also sold the produce from before they got sick: +'+fmt(pend)+' RPO.' : '')+' ⚠️ They are still hungry — feed them now ('+fmt(feedEach(k))+' RPO each) or they will fall sick again within an hour.');
+}
+function treatPet(){
+  if (BANK.enabled) return bankEvent('treatPet', {});
+  if (!S.pets.length || !S.petSick) return;
+  if (S.rpo < PET_TREAT){ toast('Need '+fmt(PET_TREAT)+' RPO to treat your pets.', true); return; }
+  S.rpo -= PET_TREAT;
+  S.petSick = false; S.petSickSince = 0; S.petLastCare = Date.now();
+  save(); render();
+  toast('💊 Treated your pets — healthy and happy again!');
 }
 // --- livestock feeding: per-animal feed cost (10% of daily yield: Chicken 0.25, Goat 2.5, Sheep 2.3, Cow 25 RPO), once a
 // day. Feeding is binary: it only resets the hunger clock (lastFed). Yield is
@@ -2586,6 +2601,7 @@ function doActivity(k){
     if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0, farming:0, petcare:0}; S.fishCasts = 0; }
     // pet care is a daily system: 1x a day only — one click cares for ALL pets
     // (food 5 RPO + pay 10 RPO + 1 REP per pet, net +5/day each)
+    if (S.petSick){ toast('🐾 Your pets are sick — treat them first (50 RPO).', true); return; }
     if ((S.actDaily.petcare||0) >= 1){ toast('🐾 Pets already cared for today. Come back tomorrow!', true); return; }
     payCost = a.cost * S.pets.length;
   }
@@ -2613,7 +2629,7 @@ function doActivity(k){
     if (payCost === 0 && (S.actDaily.fishing||0) > 1 && (S.fishCasts||0) > 0) S.fishCasts--; // used a rented cast
   }
   if (k==='cooking'){ S.actDaily.cooking = (S.actDaily.cooking||0) + 1; (S.actDaily.cookingSlots = S.actDaily.cookingSlots||[]).push(S._cookingSlot); }
-  if (k==='petcare') S.actDaily.petcare = (S.actDaily.petcare||0) + 1;
+  if (k==='petcare'){ S.actDaily.petcare = (S.actDaily.petcare||0) + 1; S.petLastCare = Date.now(); }
   if (S.hunger > 0) S.hunger = Math.max(0, S.hunger - 2); // activities burn a little hunger
   save(); render();
   if (extra) toast(a.emoji+' '+extra+(payCost?' (cost '+fmt(payCost)+' RPO)':''));

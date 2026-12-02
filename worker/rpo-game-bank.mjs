@@ -108,9 +108,10 @@ const ANIMALS = {
 };
 // Mining tools (user 2 Des): mining mirrors livestock EXACTLY — the tool is
 // the animal, maintenance is the feed, ore is the produce. Same prices,
-// same yields, same 100-day net payback, same care rules (dull = sick,
-// broken = dead). No free anything: plot bought, tool bought, digging only
-// on your own plot. The public Quarry gacha dig is deleted.
+// same yields, same 100-day net payback, same care rules (dull = sick).
+// No death (user 2 Des 13:10): a dull tool never breaks, it just stops
+// mining until repaired. No free anything: plot bought, tool bought,
+// digging only on your own plot. The public Quarry gacha dig is deleted.
 const TOOLS = {
   wood:    { price: 225,   perDay: 2.5, feed: 0.25 },
   stone:   { price: 2070,  perDay: 23,  feed: 2.3 },
@@ -170,13 +171,20 @@ async function saveStock(kv, stock) { await kv.put('stock', JSON.stringify(stock
 const FARM_BEDS_PER_PLOT = 5;
 const FARM_PLOT_PRICE = 1000, FARM_PLOT_SELLBACK = 950; // sell-back 95% (user 1 Des 23:01)
 const LIVESTOCK_VALUE_CAP_PER_PLOT = 33000, CROP_VALUE_CAP_PER_PLOT = 33000, TOOL_VALUE_CAP_PER_PLOT = 33000;
-const ANIMAL_TREAT = 50, ANIMAL_SICK_AFTER = 7 * DAY, ANIMAL_DIE_AFTER = 7 * DAY;
-const ANIMAL_FEED_SICK_AFTER = 3 * DAY, ANIMAL_FEED_DIE_AFTER = 7 * DAY;
-// Tools mirror the animal timers exactly (user 2 Des) — dull = sick,
-// broken = dead. Change both sets together if the durations change.
-const TOOL_TREAT = 50, TOOL_SICK_AFTER = 7 * DAY, TOOL_DIE_AFTER = 7 * DAY;
-const TOOL_FEED_SICK_AFTER = 3 * DAY, TOOL_FEED_DIE_AFTER = 7 * DAY;
-const TREAT_FEED_GRACE = 1 * HOUR, CROP_WITHER_AFTER = 24 * HOUR;
+const ANIMAL_TREAT = 50, ANIMAL_SICK_AFTER = 10 * DAY;
+const ANIMAL_FEED_SICK_AFTER = 7 * DAY;
+// Tools mirror the animal timers exactly (user 2 Des) — dull = sick.
+// Durations FINAL (user 2 Des 13:10): minimum 7 days everywhere, and NO
+// DEATH — an animal, tool or pet can get sick/dull but never dies or breaks.
+// Sick = stops producing until treated (50 RPO); the count, born dates and
+// pending are never deleted. Death annoyed players and cost them their whole
+// investment (e.g. a 22,500 RPO cow) — sick + recovery instead.
+const TOOL_TREAT = 50, TOOL_SICK_AFTER = 10 * DAY;
+const TOOL_FEED_SICK_AFTER = 7 * DAY;
+// Pets (user 2 Des 13:10): same rule as livestock — a pet gets sick if it
+// goes 7 days without Pet Care, and never dies. Treat = 50 RPO, same as animals.
+const PET_SICK_AFTER = 7 * DAY, PET_TREAT = 50;
+const TREAT_FEED_GRACE = 1 * HOUR, CROP_WITHER_AFTER = 7 * DAY;
 const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 // Point 8 (user 1 Des): ONE worker per player, FREE to hire (the 300 RPO
 // hire cost is gone), full skills — the one worker does every task.
@@ -409,6 +417,7 @@ function freshAccount(wallet) {
     balance: 0, rep: 0, happiness: 50, lastWithdrawAt: 0,
     hunger: 100, health: 100, sick: false, lastSeen: Date.now(),
     land: [], inventory: {}, meals: 0, feasts: 0, pets: [], skills: [],
+    petLastCare: 0, petSick: false, petSickSince: 0, // pets: sick if no Pet Care for 7 days (user 2 Des 13:10), never die
     guild: null, guildRepClaimed: false, visited: {}, parkAt: 0,
     day: freshDay(today),
     missions: { date: today, collect: false, buyMat: false, claimed: {} },
@@ -717,19 +726,14 @@ function farmTick(acct, now) {
       if (now >= g.readyAt + CROP_WITHER_AFTER) g.withered = true;
     }
   }
-  // animals: sick if produce uncollected >7d OR unfed 3d; die if sick 7d OR unfed 7d
+  // animals: sick if produce uncollected >10d OR unfed 7d; NEVER die
+  // (user 2 Des 13:10) — a sick animal just stops producing until treated.
   for (const k of Object.keys(ANIMALS)) {
     const st = acct.farm.animals[k];
     if (!st || !st.count) continue;
     const lastFed = st.lastFed || st.lastCollect || now;
-    if (now - lastFed >= ANIMAL_FEED_DIE_AFTER) {
-      st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-      continue;
-    }
     if (st.sick) {
-      if (now - (st.sickSince || now) >= ANIMAL_DIE_AFTER) {
-        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-      }
+      // stays sick — treatAnimal() is the only cure
     } else if (now - lastFed >= ANIMAL_FEED_SICK_AFTER && now - (st.treatedAt || 0) >= TREAT_FEED_GRACE) {
       st.sick = true;
       st.sickSince = lastFed + ANIMAL_FEED_SICK_AFTER;
@@ -738,25 +742,29 @@ function farmTick(acct, now) {
       st.sickSince = (st.lastCollect || now) + ANIMAL_SICK_AFTER;
     }
   }
-  // tools: dull if ore uncollected >7d OR unmaintained 3d; break if dull 7d OR unmaintained 7d
+  // tools: dull if ore uncollected >10d OR unmaintained 7d; NEVER break
+  // (user 2 Des 13:10) — a dull tool just stops mining until repaired.
   for (const k of Object.keys(TOOLS)) {
     const st = acct.farm.tools[k];
     if (!st || !st.count) continue;
     const lastFed = st.lastFed || st.lastCollect || now;
-    if (now - lastFed >= TOOL_FEED_DIE_AFTER) {
-      st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-      continue;
-    }
     if (st.sick) {
-      if (now - (st.sickSince || now) >= TOOL_DIE_AFTER) {
-        st.count = 0; st.sick = false; st.sickSince = 0; st.lastCollect = 0; st.born = []; st.lastFed = 0; st.treatedAt = 0; st.fedLog = [];
-      }
+      // stays dull — repairTool() is the only cure
     } else if (now - lastFed >= TOOL_FEED_SICK_AFTER && now - (st.treatedAt || 0) >= TREAT_FEED_GRACE) {
       st.sick = true;
       st.sickSince = lastFed + TOOL_FEED_SICK_AFTER;
     } else if (now - (st.lastCollect || now) > TOOL_SICK_AFTER) {
       st.sick = true;
       st.sickSince = (st.lastCollect || now) + TOOL_SICK_AFTER;
+    }
+  }
+  // pets: sick if no Pet Care for 7 days (user 2 Des 13:10 — dogs/cats
+  // included in the same rule). A sick pet never dies; treat for 50 RPO.
+  if (acct.pets && acct.pets.length) {
+    if (!acct.petLastCare) acct.petLastCare = now; // old account — start the clock now
+    else if (!acct.petSick && now - acct.petLastCare >= PET_SICK_AFTER) {
+      acct.petSick = true;
+      acct.petSickSince = acct.petLastCare + PET_SICK_AFTER;
     }
   }
 }
@@ -800,6 +808,7 @@ function snapshot(acct) {
 
     land: acct.land, inventory: acct.inventory, meals: acct.meals, feasts: acct.feasts,
     pets: acct.pets, skills: acct.skills, guild: acct.guild, guildRepClaimed: acct.guildRepClaimed,
+    petLastCare: acct.petLastCare || 0, petSick: !!acct.petSick, petSickSince: acct.petSickSince || 0,
     visited: acct.visited || {}, parkAt: acct.parkAt || 0,
     day: acct.day, missions: acct.missions, act: acct.act,
     tradeOrder: acct.tradeOrder, deliveryJob: acct.deliveryJob,
@@ -1100,6 +1109,12 @@ const EVENTS = {
     st.sick = false; st.sickSince = 0; st.lastCollect = now; st.treatedAt = now;
     return { message: '💊 Treated your animals — healthy and producing again!' + (pend > 0 ? ' Also sold the produce from before they got sick: +' + fmtRpo(M(pend)) + ' RPO.' : '') + ' ⚠️ They are still hungry — feed them now or they will fall sick again within an hour.' };
   },
+  treatPet(acct, p, now) {
+    need(acct.pets.length > 0 && acct.petSick, 'No sick pet to treat.');
+    pay(acct, M(PET_TREAT), 'Need ' + PET_TREAT + ' RPO to treat your pets.');
+    acct.petSick = false; acct.petSickSince = 0; acct.petLastCare = now;
+    return { message: '💊 Treated your pets — healthy and happy again!' };
+  },
   sellAnimal(acct, p, now, ctx) {
     const a = ANIMALS[p.k];
     need(a, 'Unknown animal.');
@@ -1255,6 +1270,7 @@ Object.assign(EVENTS, {
     if (k === 'petcare') {
       need((acct.day.petcare || 0) < 1, '🐾 Pets already cared for today. Come back tomorrow!');
       need(acct.pets.length > 0, '🐾 Buy a pet at the Pet Shop first.');
+      need(!acct.petSick, '🐾 Your pets are sick — treat them first (50 RPO).');
       // One click cares for ALL pets: 5 RPO food + 10 RPO + 1 REP per pet.
       const n = acct.pets.length;
       pay(acct, M(5 * n), 'Not enough RPO.');
@@ -1262,6 +1278,7 @@ Object.assign(EVENTS, {
       acct.rep += n;
       acct.act[k] = now;
       acct.day.petcare = (acct.day.petcare || 0) + 1;
+      acct.petLastCare = now;
       return { message: '🐾 Pet Care done! +' + (10 * n) + ' RPO, +' + n + ' REP (cost ' + (5 * n) + ' RPO).' };
     }
     throw new Error('Unknown activity.');

@@ -23559,17 +23559,15 @@ var LIVESTOCK_VALUE_CAP_PER_PLOT = 33e3;
 var CROP_VALUE_CAP_PER_PLOT = 33e3;
 var TOOL_VALUE_CAP_PER_PLOT = 33e3;
 var ANIMAL_TREAT = 50;
-var ANIMAL_SICK_AFTER = 7 * DAY;
-var ANIMAL_DIE_AFTER = 7 * DAY;
-var ANIMAL_FEED_SICK_AFTER = 3 * DAY;
-var ANIMAL_FEED_DIE_AFTER = 7 * DAY;
+var ANIMAL_SICK_AFTER = 10 * DAY;
+var ANIMAL_FEED_SICK_AFTER = 7 * DAY;
 var TOOL_TREAT = 50;
-var TOOL_SICK_AFTER = 7 * DAY;
-var TOOL_DIE_AFTER = 7 * DAY;
-var TOOL_FEED_SICK_AFTER = 3 * DAY;
-var TOOL_FEED_DIE_AFTER = 7 * DAY;
+var TOOL_SICK_AFTER = 10 * DAY;
+var TOOL_FEED_SICK_AFTER = 7 * DAY;
+var PET_SICK_AFTER = 7 * DAY;
+var PET_TREAT = 50;
 var TREAT_FEED_GRACE = 1 * HOUR;
-var CROP_WITHER_AFTER = 24 * HOUR;
+var CROP_WITHER_AFTER = 7 * DAY;
 var ROBOT_RENT = 300;
 var ROBOT_DAYS = 10;
 var WORKER_PAY = 3;
@@ -23776,6 +23774,10 @@ function freshAccount(wallet) {
     feasts: 0,
     pets: [],
     skills: [],
+    petLastCare: 0,
+    petSick: false,
+    petSickSince: 0,
+    // pets: sick if no Pet Care for 7 days (user 2 Des 13:10), never die
     guild: null,
     guildRepClaimed: false,
     visited: {},
@@ -24131,28 +24133,7 @@ function farmTick(acct, now) {
     const st = acct.farm.animals[k];
     if (!st || !st.count) continue;
     const lastFed = st.lastFed || st.lastCollect || now;
-    if (now - lastFed >= ANIMAL_FEED_DIE_AFTER) {
-      st.count = 0;
-      st.sick = false;
-      st.sickSince = 0;
-      st.lastCollect = 0;
-      st.born = [];
-      st.lastFed = 0;
-      st.treatedAt = 0;
-      st.fedLog = [];
-      continue;
-    }
     if (st.sick) {
-      if (now - (st.sickSince || now) >= ANIMAL_DIE_AFTER) {
-        st.count = 0;
-        st.sick = false;
-        st.sickSince = 0;
-        st.lastCollect = 0;
-        st.born = [];
-        st.lastFed = 0;
-        st.treatedAt = 0;
-        st.fedLog = [];
-      }
     } else if (now - lastFed >= ANIMAL_FEED_SICK_AFTER && now - (st.treatedAt || 0) >= TREAT_FEED_GRACE) {
       st.sick = true;
       st.sickSince = lastFed + ANIMAL_FEED_SICK_AFTER;
@@ -24165,34 +24146,20 @@ function farmTick(acct, now) {
     const st = acct.farm.tools[k];
     if (!st || !st.count) continue;
     const lastFed = st.lastFed || st.lastCollect || now;
-    if (now - lastFed >= TOOL_FEED_DIE_AFTER) {
-      st.count = 0;
-      st.sick = false;
-      st.sickSince = 0;
-      st.lastCollect = 0;
-      st.born = [];
-      st.lastFed = 0;
-      st.treatedAt = 0;
-      st.fedLog = [];
-      continue;
-    }
     if (st.sick) {
-      if (now - (st.sickSince || now) >= TOOL_DIE_AFTER) {
-        st.count = 0;
-        st.sick = false;
-        st.sickSince = 0;
-        st.lastCollect = 0;
-        st.born = [];
-        st.lastFed = 0;
-        st.treatedAt = 0;
-        st.fedLog = [];
-      }
     } else if (now - lastFed >= TOOL_FEED_SICK_AFTER && now - (st.treatedAt || 0) >= TREAT_FEED_GRACE) {
       st.sick = true;
       st.sickSince = lastFed + TOOL_FEED_SICK_AFTER;
     } else if (now - (st.lastCollect || now) > TOOL_SICK_AFTER) {
       st.sick = true;
       st.sickSince = (st.lastCollect || now) + TOOL_SICK_AFTER;
+    }
+  }
+  if (acct.pets && acct.pets.length) {
+    if (!acct.petLastCare) acct.petLastCare = now;
+    else if (!acct.petSick && now - acct.petLastCare >= PET_SICK_AFTER) {
+      acct.petSick = true;
+      acct.petSickSince = acct.petLastCare + PET_SICK_AFTER;
     }
   }
 }
@@ -24242,6 +24209,9 @@ function snapshot(acct) {
     skills: acct.skills,
     guild: acct.guild,
     guildRepClaimed: acct.guildRepClaimed,
+    petLastCare: acct.petLastCare || 0,
+    petSick: !!acct.petSick,
+    petSickSince: acct.petSickSince || 0,
     visited: acct.visited || {},
     parkAt: acct.parkAt || 0,
     day: acct.day,
@@ -24537,6 +24507,14 @@ var EVENTS = {
     st.treatedAt = now;
     return { message: "\u{1F48A} Treated your animals \u2014 healthy and producing again!" + (pend > 0 ? " Also sold the produce from before they got sick: +" + fmtRpo(M(pend)) + " RPO." : "") + " \u26A0\uFE0F They are still hungry \u2014 feed them now or they will fall sick again within an hour." };
   },
+  treatPet(acct, p, now) {
+    need(acct.pets.length > 0 && acct.petSick, "No sick pet to treat.");
+    pay(acct, M(PET_TREAT), "Need " + PET_TREAT + " RPO to treat your pets.");
+    acct.petSick = false;
+    acct.petSickSince = 0;
+    acct.petLastCare = now;
+    return { message: "\u{1F48A} Treated your pets \u2014 healthy and happy again!" };
+  },
   sellAnimal(acct, p, now, ctx) {
     const a = ANIMALS[p.k];
     need(a, "Unknown animal.");
@@ -24700,12 +24678,14 @@ Object.assign(EVENTS, {
     if (k === "petcare") {
       need((acct.day.petcare || 0) < 1, "\u{1F43E} Pets already cared for today. Come back tomorrow!");
       need(acct.pets.length > 0, "\u{1F43E} Buy a pet at the Pet Shop first.");
+      need(!acct.petSick, "\u{1F43E} Your pets are sick \u2014 treat them first (50 RPO).");
       const n2 = acct.pets.length;
       pay(acct, M(5 * n2), "Not enough RPO.");
       acct.balance += M(10 * n2);
       acct.rep += n2;
       acct.act[k] = now;
       acct.day.petcare = (acct.day.petcare || 0) + 1;
+      acct.petLastCare = now;
       return { message: "\u{1F43E} Pet Care done! +" + 10 * n2 + " RPO, +" + n2 + " REP (cost " + 5 * n2 + " RPO)." };
     }
     throw new Error("Unknown activity.");
