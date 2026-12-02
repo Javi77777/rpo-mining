@@ -24308,14 +24308,14 @@ var EVENTS = {
     else acct.farm.cropPlots = cropPlots(acct) + 1;
     acct.farm.owned = true;
     ensureFarmShape(acct);
-    return { message: kind === "livestock" ? "\u{1F404} Livestock plot #" + acct.farm.livestockPlots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." : kind === "mine" ? "\u26CF\uFE0F Mining plot #" + acct.farm.minePlots + " bought! Tool capacity is now " + fmtRpo(M(mineCap(acct))) + " RPO." : "\u{1F331} Crop plot #" + acct.farm.cropPlots + " bought! You can build up to " + cropPlots(acct) * FARM_BEDS_PER_PLOT + " garden beds." };
+    return { message: kind === "livestock" ? "\u{1F404} Livestock plot #" + acct.farm.livestockPlots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." : kind === "mine" ? "\u{1F529} Metal plot #" + acct.farm.minePlots + " bought! Tool capacity is now " + fmtRpo(M(mineCap(acct))) + " RPO." : "\u{1F331} Crop plot #" + acct.farm.cropPlots + " bought! You can build up to " + cropPlots(acct) * FARM_BEDS_PER_PLOT + " garden beds." };
   },
   sellFarmPlot(acct, p, now) {
     const kind = p.kind === "livestock" ? "livestock" : p.kind === "mine" ? "mine" : "crop";
     const n2 = kind === "livestock" ? livestockPlots(acct) : kind === "mine" ? minePlots(acct) : cropPlots(acct);
     need(n2 > 0, "You own no " + kind + " plot to sell.");
     const idx = n2 - 1;
-    need(!robotOnPlot(acct, idx, now, kind), (kind === "livestock" ? "Livestock" : kind === "mine" ? "Mining" : "Crop") + " Plot " + (idx + 1) + " has an active robot. Wait for the rental to end first.");
+    need(!robotOnPlot(acct, idx, now, kind), (kind === "livestock" ? "Livestock" : kind === "mine" ? "Metal" : "Crop") + " Plot " + (idx + 1) + " has an active robot. Wait for the rental to end first.");
     if (kind === "crop") {
       for (let b2 = idx * FARM_BEDS_PER_PLOT; b2 < (idx + 1) * FARM_BEDS_PER_PLOT; b2++) {
         need(!acct.farm.built.beds[b2], "Crop Plot " + (idx + 1) + " still has built beds. Sell the beds first.");
@@ -24337,7 +24337,7 @@ var EVENTS = {
     acct.farm.robots = (acct.farm.robots || []).filter((r) => !(r.plot === idx && (r.kind || "crop") === kind));
     acct.balance += M(FARM_PLOT_SELLBACK);
     ensureFarmShape(acct);
-    return { message: "\u{1F33E} " + (kind === "livestock" ? "Livestock" : kind === "mine" ? "Mining" : "Crop") + " Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (95%)." };
+    return { message: "\u{1F33E} " + (kind === "livestock" ? "Livestock" : kind === "mine" ? "Metal" : "Crop") + " Plot sold back to the house for " + fmtRpo(M(FARM_PLOT_SELLBACK)) + " RPO (95%)." };
   },
   buildFarm(acct, p, now) {
     const b2 = FARM_BUILD[p.kind];
@@ -24382,7 +24382,7 @@ var EVENTS = {
     need(Number.isInteger(plot) && plot >= 0 && plot < n2, "That plot does not exist yet.");
     pay(acct, M(ROBOT_RENT), "Renting a robot costs " + fmtRpo(M(ROBOT_RENT)) + " RPO for 10 days.");
     const ex = (acct.farm.robots || []).find((r) => r.plot === plot && (r.kind || "crop") === kind);
-    const label = kind === "livestock" ? "Livestock" : kind === "mine" ? "Mining" : "Crop";
+    const label = kind === "livestock" ? "Livestock" : kind === "mine" ? "Metal" : "Crop";
     if (ex) {
       ex.until = Math.max(ex.until, now) + ROBOT_DAYS * DAY;
       const left = Math.max(0, Math.ceil((ex.until - now) / DAY));
@@ -24542,7 +24542,7 @@ var EVENTS = {
   buyTool(acct, p, now) {
     const t = TOOLS[p.k];
     need(t, "Unknown tool.");
-    need(minePlots(acct) > 0, "Buy a mining plot first (1,000 RPO) \u2014 tools need a plot to work on.");
+    need(minePlots(acct) > 0, "Buy a metal plot first (1,000 RPO) \u2014 tools need a plot to work on.");
     const st = acct.farm.tools[p.k];
     need(!st.sick, "Your tools are dull \u2014 repair them first (50 RPO).");
     need(mineValue(acct) + t.price <= mineCap(acct), "\u26CF\uFE0F Tool shed full! Tools are capped at " + fmtRpo(M(mineCap(acct))) + " RPO total value.");
