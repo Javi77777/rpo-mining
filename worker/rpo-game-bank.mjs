@@ -103,9 +103,9 @@ const CROPS = {
 };
 const ANIMALS = {
   chicken: { price: 225,   perDay: 2.5, feed: 0.25 },
-  goat:    { price: 2250,  perDay: 25,  feed: 2.5 },
+  goat:    { price: 2250,  perDay: 27,  feed: 2.7 },
   sheep:   { price: 2070,  perDay: 23,  feed: 2.3 },
-  cow:     { price: 22500, perDay: 250, feed: 25 },
+  cow:     { price: 22500, perDay: 290, feed: 29 },
 };
 // Mining tools (user 2 Des): mining mirrors livestock EXACTLY — the tool is
 // the animal, maintenance is the feed, ore is the produce. Same prices,
@@ -116,8 +116,8 @@ const ANIMALS = {
 const TOOLS = {
   wood:    { price: 225,   perDay: 2.5, feed: 0.25 },
   stone:   { price: 2070,  perDay: 23,  feed: 2.3 },
-  iron:    { price: 2250,  perDay: 25,  feed: 2.5 },
-  diamond: { price: 22500, perDay: 250, feed: 25 },
+  iron:    { price: 2250,  perDay: 27,  feed: 2.7 },
+  diamond: { price: 22500, perDay: 290, feed: 29 },
 };
 const FARM_BUILD = {
   cottage: { mats: { wood: 10 } },
@@ -192,24 +192,33 @@ const ANIMAL_FEED_SICK_AFTER = 7 * DAY;
 // investment (e.g. a 22,500 RPO cow) — sick + recovery instead.
 const TOOL_TREAT = 50, TOOL_SICK_AFTER = 10 * DAY;
 const TOOL_FEED_SICK_AFTER = 7 * DAY;
-// Pets (user 2 Des 13:10): same rule as livestock — a pet gets sick if it
-// goes 7 days without Pet Care, and never dies. Treat = 50 RPO, same as animals.
-const PET_SICK_AFTER = 7 * DAY, PET_TREAT = 50;
+// Pets (user 4 Des 02:47 + 03:35): dogs + cats are FREE to adopt, NEVER get
+// sick, and Pet Care is purely optional — skip a day and you just miss the
+// +2 RPO/day reward. No treatment, no penalty.
+const PETS = { cat: 0, dog: 0 };
 const TREAT_FEED_GRACE = 1 * HOUR, CROP_WITHER_AFTER = 7 * DAY;
 const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 // Point 8 (user 1 Des): ONE worker per player, FREE to hire (the 300 RPO
 // hire cost is gone), full skills — the one worker does every task.
 // Worker (user 1 Des, simple concept): ONE free worker per player, no hunger,
-// no sickness, no hospital, no restaurant. They tend the whole farm and earn
-// +3 RPO/day. The player just collects the pay.
-const WORKER_PAY = 3;
+// no sickness, no hospital, no restaurant. They tend the whole farm.
+// WORKER_PAY = 0 (user 3 Des 20:43 REMOVED the +3 RPO/day worker pay —
+// Budi works for free now; collectWorkerPay fails closed with "no pay").
+const WORKER_PAY = 0;
 const FISH_PASS = { price: 15, casts: 3, odds: [{ w: '500g', p: 0.50, rpo: 2 }, { w: '1kg', p: 0.40, rpo: 5 }, { w: '3kg', p: 0.07, rpo: 15 }, { w: '7kg', p: 0.03, rpo: 25 }] };
 // Quarry gacha dig deleted 2 Des (user) — mining now lives on Mining Plots
 // with bought pickaxes. MINE_PAY is gone; ACT_CD has no mining entry, so an
 // old client calling activity mining fails closed with 'Unknown activity.'
-const PETS = { cat: 300, dog: 300 };
-// User 2 Des: eat 1x a day — Meal +40 lasts 24h, Feast +80 lasts 48h (drain -40/day).
-const MEALS = { meal: { price: 5, hunger: 40, name: 'Meal' }, feast: { price: 10, hunger: 80, name: 'Feast' } };
+// Meals (user 4 Des 03:27–03:32): eating = FED DURATION, not a hunger bar.
+// Meal (5 RPO) = fed 3 days, Feast (10 RPO) = fed 7 days. Buying while fed
+// EXTENDS the fed time (stockpilers buy 5 Meals = 15 days, 3 Feasts = 21 days).
+// When the fed time runs out: hunger 0, health drains to 0 over 24h, then sick.
+// Sick = Hospital heal (100 RPO) is the only cure. Eating while sick does NOT
+// cure — it only extends the fed time (so the player is fed again once healed).
+const MEALS = { meal: { price: 5, fedMs: 3 * DAY, name: 'Meal' }, feast: { price: 10, fedMs: 7 * DAY, name: 'Feast' } };
+// Fed-time cap (audit 4 Des): fedUntil never extends more than 90 days out,
+// so stockpiling meals cannot bank months of fed time in one go.
+const FED_CAP_MS = 90 * DAY;
 const FRIENDS = ['fr1', 'fr2', 'fr3'];
 const GUILDS = ['g1', 'g2', 'g3'];
 const ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
@@ -229,7 +238,7 @@ const RIG_RENT_USDT = { junior: 0.25, mini: 0.42, lite: 0.78, pro: 1.25, max: 1.
 const RENT_RECEIVER_TESTNET = '0x46D874325F2009F4C10199f466e257324b6a2a09'; // testnet deployer; mainnet MUST set env RPO_RENT_RECEIVER
 const RENT_TRANSFER_SIG = 'Transfer(address,address,uint256)';
 // Earn (web): check-in +1/day (streak day 7 -> +2), quiz max 5/day, quests 4x5/day.
-const EARN_QUESTS = ['bnbchain', 'binance', 'arbitrum', 'telegram'];
+const EARN_QUESTS = ['x', 'telegram']; // X quest = team template, 1/day (FINAL 3 Des); Telegram share stays
 // Quiz bank — mirrors index.html QUIZ_BANK exactly (same order, same answers).
 // The Worker grades server-side; the client only submits (question, choice).
 const QUIZ_BANK = [
@@ -249,6 +258,7 @@ const QUIZ_BANK = [
 // origin may call the API from a browser. '*' let ANY website call it.
 const ALLOWED_ORIGINS = new Set([
   'https://javi77777.github.io',
+  'https://repomining.pages.dev',
   'https://rpo-game-bank.aura-spirits-game.workers.dev',
 ]);
 function allowedOrigin(request) {
@@ -447,7 +457,9 @@ function freshDay(date) {
     // Login streak claim (manual, user 2 Des): false until claimed once that day.
     streakClaimed: false,
     // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
-    earnCheckin: false, quizAnswered: [], quizCorrect: 0, quests: {} };
+    // quizPaid tracks the RPO already paid for the quiz today (cap 3/day,
+    // enforced across calls — audit 4 Des leak fix).
+    earnCheckin: false, quizAnswered: [], quizCorrect: 0, quizPaid: 0, quests: {} };
 }
 function freshFarm() {
   const animals = {};
@@ -461,9 +473,13 @@ function freshAccount(wallet) {
   return {
     wallet, createdAt: Date.now(), migrated: null, rev: 0,
     balance: 0, rep: 0, happiness: 50, lastWithdrawAt: 0,
-    hunger: 100, health: 100, sick: false, hungrySince: 0, lastSeen: Date.now(),
+    hunger: 100, health: 1000, sick: false, hungrySince: 0, sickSince: 0, lastSeen: Date.now(),
+    // Fed clock (user 4 Des): fedUntil = the moment the fed time runs out.
+    // New players start fed for 3 days (one free Meal's worth of grace — the
+    // same ~3 days the old hunger bar gave before sickness could start).
+    fedUntil: Date.now() + 3 * DAY,
     land: [], inventory: {}, meals: 0, feasts: 0, pets: [], skills: [],
-    petLastCare: 0, petSick: false, petSickSince: 0, // pets: sick if no Pet Care for 7 days (user 2 Des 13:10), never die
+    petLastCare: 0, petSick: false, petSickSince: 0, // pets NEVER get sick (user 4 Des) — fields kept for old saves/snapshot only
     guild: null, guildRepClaimed: false, visited: {}, parkAt: 0,
     day: freshDay(today),
     missions: { date: today, collect: false, buyMat: false, claimed: {} },
@@ -473,6 +489,7 @@ function freshAccount(wallet) {
     // Jalur B (mining + earn, user 2 Des): rig rentals + referral link + earn streak.
     // rigs: { [tier]: { start, end, lastClaim, until?, isFree, totalClaimedMilli } }
     rigs: {}, referredBy: null, referredByCode: null, earnStreak: 0, earnLastCheckin: null,
+    refCredited: [], // referral queue keys already credited (idempotency, audit 4 Des)
   };
 }
 // Defensive shape repair for adopted/migrated states (mirrors ensureFarm()).
@@ -639,6 +656,14 @@ function pendingWorkerRPO(acct, now) {
   return Math.floor(total);
 }
 function need(cond, msg) { if (!cond) throw new Error(msg); }
+// Sick penalty (user 4 Des, Merlin's call — the middle of the 3 options:
+// block-all / halve-yields / block-WD). A sick player (health 0) still plays,
+// but ALL activity yields are HALVED. Applies to fishing, pet care, animal /
+// tool produce and crop harvest (manual + Budi's auto-collect). NOT to mining
+// contracts, web earn (check-in / quiz / quest), missions, worker pay, bank
+// interest or sellbacks (capital returns, not yields).
+function sickYield(acct, milli) { return acct.sick ? Math.floor(milli / 2) : milli; }
+function sickNote(acct) { return acct.sick ? ' (🤒 sick — yields halved, heal at the Hospital)' : ''; }
 function pay(acct, milli, what) {
   need(Number.isInteger(milli) && milli >= 0, 'bad amount');
   need(acct.balance >= milli, 'Not enough RPO. ' + (what || '') + ' Need ' + fmtRpo(milli) + ' RPO.');
@@ -686,7 +711,7 @@ function robotTick(acct, now) {
     if (!robotOnPlot(acct, Math.floor(g.bed / FARM_BEDS_PER_PLOT), now, 'crop')) continue;
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
-    acct.balance += M(c.sell * qty);
+    acct.balance += sickYield(acct, M(c.sell * qty));
     acct.rep += 1;
   }
 }
@@ -733,7 +758,7 @@ function workerTick(acct, now) {
     if (now < g.readyAt) continue;
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
-    acct.balance += M(c.sell * qty);
+    acct.balance += sickYield(acct, M(c.sell * qty));
     acct.rep += 1;
   }
   // 3) collect animal produce when ready (every 7 days — same rule as the
@@ -746,7 +771,7 @@ function workerTick(acct, now) {
       const amt = animalPending(acct, k, refTime);
       if (amt > 0) {
         st.lastCollect = now;
-        acct.balance += M(amt);
+        acct.balance += sickYield(acct, M(amt));
       }
     }
   }
@@ -759,7 +784,7 @@ function workerTick(acct, now) {
       const amt = toolPending(acct, k, refTime);
       if (amt > 0) {
         st.lastCollect = now;
-        acct.balance += M(amt);
+        acct.balance += sickYield(acct, M(amt));
       }
     }
   }
@@ -807,47 +832,36 @@ function farmTick(acct, now) {
       st.sickSince = (st.lastCollect || now) + TOOL_SICK_AFTER;
     }
   }
-  // pets: sick if no Pet Care for 7 days (user 2 Des 13:10 — dogs/cats
-  // included in the same rule). A sick pet never dies; treat for 50 RPO.
-  if (acct.pets && acct.pets.length) {
-    if (!acct.petLastCare) acct.petLastCare = now; // old account — start the clock now
-    else if (!acct.petSick && now - acct.petLastCare >= PET_SICK_AFTER) {
-      acct.petSick = true;
-      acct.petSickSince = acct.petLastCare + PET_SICK_AFTER;
-    }
-  }
+  // Pets NEVER get sick (user 4 Des 03:35): no Pet Care timer, no treatment.
+  // Skipping Pet Care only means missing the +2 RPO/day reward.
 }
 function tickState(acct, now) {
   ensureFarmShape(acct);
-  // Player vitals (audit #5 fix, user 1 Des): old accounts have no vitals —
-  // backfill full health and start the clock now (no instant sickness).
-  if (acct.hunger === undefined) { acct.hunger = 100; acct.health = 100; acct.sick = false; acct.lastSeen = now; }
-  // Hunger/health decay over real time — exact mirror of game.html tick():
-  // hunger -1 per 36 min = -40/day (user 2 Des: Meal +40 lasts 24h, Feast +80 lasts 48h);
-  // health -5/hour ONLY while starving (time after hunger hit 0); sick at health <= 50.
-  const mins = (now - (acct.lastSeen || now)) / MIN;
-  if (mins > 0) {
-    const hungerBefore = acct.hunger ?? 100;
-    acct.hunger = Math.max(0, hungerBefore - mins / 36);
-    // Hunger warning (user 2 Des): when hunger hits 0, a 12h warning starts
-    // (hungrySince). Health does NOT drop during the warning. After 12h at
-    // hunger 0 the player gets sick at health 50; past that, starving drains
-    // health -5/hour again (heal is the only cure — eating only fills hunger).
-    const starveMins = Math.max(0, mins - hungerBefore * 36);
-    if (acct.hunger <= 0 && starveMins > 0) {
-      if (!acct.hungrySince) acct.hungrySince = now - starveMins * MIN;
-      const warnEnd = acct.hungrySince + 12 * HOUR;
-      if (now >= warnEnd) {
-        if (!acct.sick) { acct.sick = true; acct.health = Math.min(acct.health ?? 100, 50); }
-        const drainStart = Math.max(now - starveMins * MIN, warnEnd);
-        const drainMins = Math.max(0, (now - drainStart) / MIN);
-        acct.health = Math.max(0, (acct.health ?? 100) - (drainMins / 60) * 5);
-      }
-    } else if (acct.hunger > 0) {
-      acct.hungrySince = 0;
-    }
-    if (acct.health <= 50 && acct.health > 0) acct.sick = true;
-    if (acct.health <= 0) acct.health = 0;
+  // ---- Player vitals: FED DURATION model (user 4 Des 03:27–03:32) ----
+  // Meal = fed 3 days, Feast = fed 7 days (fedUntil). While fed: hunger 100,
+  // health 1000. When fedUntil passes: hunger 0, health drains linearly to 0
+  // over 24h, then the player is sick until Hospital heal (100 RPO).
+  // One-time migration: old Meal/Feast inventory converts to fed time
+  // (1 Meal = 3 days, 1 Feast = 7 days); accounts with no fed clock yet get
+  // 3 days fed (no instant sickness from the migration). Pets are never sick
+  // (user 4 Des) — any old petSick flag is cleared here.
+  if (acct.petSick) { acct.petSick = false; acct.petSickSince = 0; }
+  if ((acct.meals || 0) > 0 || (acct.feasts || 0) > 0) {
+    const add = (acct.meals || 0) * MEALS.meal.fedMs + (acct.feasts || 0) * MEALS.feast.fedMs;
+    acct.fedUntil = Math.min(Math.max(now, acct.fedUntil || 0) + add, now + FED_CAP_MS);
+    acct.meals = 0; acct.feasts = 0;
+  }
+  if (!acct.fedUntil) acct.fedUntil = now + 3 * DAY;
+  if (acct.sick) {
+    acct.hunger = 0; acct.health = 0; // stays sick until heal
+  } else if (now < acct.fedUntil) {
+    acct.hunger = 100; acct.health = 1000; acct.hungrySince = 0;
+  } else {
+    acct.hunger = 0;
+    if (!acct.hungrySince) acct.hungrySince = acct.fedUntil;
+    const elapsed = now - acct.hungrySince;
+    acct.health = Math.max(0, Math.round(1000 - (1000 * elapsed) / (24 * HOUR)));
+    if (acct.health <= 0) { acct.sick = true; acct.health = 0; acct.sickSince = acct.hungrySince + 24 * HOUR; }
   }
   acct.lastSeen = now;
   // day rollover (WIB): new day -> streak count, fresh counters + missions.
@@ -897,14 +911,36 @@ function accrueRig(acct, tier, now) {
 async function readRefQueue(kv, wallet) {
   const prefix = 'refq:' + String(wallet).toLowerCase() + ':';
   let list = null;
-  try { list = await kv.list({ prefix }); } catch { return { total: 0, keys: [] }; }
+  try { list = await kv.list({ prefix }); } catch { return { total: 0, keys: [], entries: [] }; }
   const keys = ((list && list.keys) || []).map((k) => k.name).filter((n) => n.startsWith(prefix));
   let total = 0;
+  const entries = [];
   for (const k of keys) {
     const e = await kv.get(k, 'json').catch(() => null);
-    if (e && Number.isFinite(e.milli) && e.milli > 0) total += Math.floor(e.milli);
+    if (e && Number.isFinite(e.milli) && e.milli > 0) { const m = Math.floor(e.milli); total += m; entries.push({ key: k, milli: m }); }
   }
-  return { total, keys };
+  return { total, keys, entries };
+}
+// Idempotent referral credit (audit 4 Des): refq keys are deleted AFTER a
+// successful save, so a failed/lagging delete would credit the same bonus
+// twice on the next call. The account records every key it already credited
+// (refCredited) and skips those — the record is saved together with the
+// balance, so the skip survives a crash. Keys KV no longer lists are pruned
+// from the record, so it stays bounded. Callers still clearRefKeys after
+// their save (best-effort cleanup); a failed clear is now harmless.
+async function creditRefQueue(kv, acct) {
+  const refQ = await readRefQueue(kv, acct.wallet);
+  if (!Array.isArray(acct.refCredited)) acct.refCredited = [];
+  const already = new Set(acct.refCredited);
+  let added = 0;
+  for (const en of refQ.entries) {
+    if (already.has(en.key)) continue;
+    added += en.milli;
+    acct.refCredited.push(en.key);
+  }
+  acct.refCredited = acct.refCredited.filter((id) => refQ.keys.includes(id));
+  if (added > 0) acct.balance += added;
+  return refQ;
 }
 async function clearRefKeys(kv, keys) {
   for (const k of keys) { try { await kv.delete(k); } catch { /* retry next call */ } }
@@ -952,8 +988,9 @@ function snapshot(acct) {
   return {
     wallet: acct.wallet,
     balance: R(acct.balance), rep: acct.rep, happiness: acct.happiness,
-    hunger: Math.round(acct.hunger ?? 100), health: Math.round(acct.health ?? 100), sick: !!acct.sick,
-    hungrySince: acct.hungrySince || 0,
+    hunger: Math.round(acct.hunger ?? 100), health: Math.round(acct.health ?? 1000), sick: !!acct.sick,
+    hungrySince: acct.hungrySince || 0, sickSince: acct.sickSince || 0,
+    fedUntil: acct.fedUntil || 0, // fed clock (user 4 Des): fed while now < fedUntil
 
     land: acct.land, inventory: acct.inventory, meals: acct.meals, feasts: acct.feasts,
     pets: acct.pets, skills: acct.skills, guild: acct.guild, guildRepClaimed: acct.guildRepClaimed,
@@ -974,6 +1011,7 @@ function snapshot(acct) {
       return R(total);
     })(),
     earnStreak: acct.earnStreak || 0,
+    earnLastCheckin: acct.earnLastCheckin || null,
   };
 }
 
@@ -1003,10 +1041,16 @@ const EVENTS = {
     const pend = pendingEarnings(acct, now);
     need(pend.rpo > 0 || pend.rep > 0, 'Nothing to collect yet. Earnings accrue in real time.');
     for (const pl of acct.land) pl.lastCollect = now;
-    acct.balance += M(pend.rpo);
+    // Sick (health 0): land yields are HALVED too (audit 4 Des leak fix —
+    // fishing / pet care / animals / tools / harvest already halved; land was
+    // the only one missed). Floored to whole RPO so the payout is exact.
+    // REP is NEVER halved anywhere (decision: REP is the community-airdrop
+    // score, not an activity yield).
+    const rpo = acct.sick ? Math.floor(pend.rpo / 2) : pend.rpo;
+    acct.balance += M(rpo);
     acct.rep += pend.rep;
     acct.missions.collect = true;
-    return { message: '💰 Collected ' + fmtRpo(M(pend.rpo)) + ' RPO' + (pend.rep ? ' + ' + pend.rep + ' REP' : '') + '!' };
+    return { message: '💰 Collected ' + fmtRpo(M(rpo)) + ' RPO' + (pend.rep ? ' + ' + pend.rep + ' REP' : '') + '!' + (acct.sick ? ' (🤒 sick — yields halved)' : '') };
   },
   buyLand(acct, p, now, ctx) {
     const L = LAND[p.tier];
@@ -1204,9 +1248,10 @@ const EVENTS = {
     need(now - g.plantedAt >= c.hours * HOUR, 'Not ready yet.');
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     const qty = g.qty || 1;
-    acct.balance += M(c.sell * qty);
+    const credit = sickYield(acct, M(c.sell * qty));
+    acct.balance += credit;
     acct.rep += 1;
-    return { message: '🌾 Harvested ' + qty + '× ' + g.crop + ' and sold it for +' + fmtRpo(M(c.sell * qty)) + ' RPO +1 REP.' };
+    return { message: '🌾 Harvested ' + qty + '× ' + g.crop + ' and sold it for +' + fmtRpo(credit) + ' RPO +1 REP.' + sickNote(acct) };
   },
   sellCrop(acct, p, now) {
     const bed = Number(p.bed);
@@ -1260,8 +1305,9 @@ const EVENTS = {
     const amt = animalPending(acct, p.k, refTime);
     need(amt > 0, 'Nothing to collect yet — produce accrues daily.');
     st.lastCollect = now;
-    acct.balance += M(amt);
-    return { message: 'Sold produce for +' + fmtRpo(M(amt)) + ' RPO.' + (st.sick ? ' Your animals are still sick — treat them for 50 RPO to make them produce again.' : '') };
+    const credit = sickYield(acct, M(amt));
+    acct.balance += credit;
+    return { message: 'Sold produce for +' + fmtRpo(credit) + ' RPO.' + (st.sick ? ' Your animals are still sick — treat them for 50 RPO to make them produce again.' : '') + sickNote(acct) };
   },
   feedAnimal(acct, p, now) {
     const a = ANIMALS[p.k];
@@ -1284,12 +1330,6 @@ const EVENTS = {
     if (pend > 0) acct.balance += M(pend);
     st.sick = false; st.sickSince = 0; st.lastCollect = now; st.treatedAt = now;
     return { message: '💊 Treated your animals — healthy and producing again!' + (pend > 0 ? ' Also sold the produce from before they got sick: +' + fmtRpo(M(pend)) + ' RPO.' : '') + ' ⚠️ They are still hungry — feed them now or they will fall sick again within an hour.' };
-  },
-  treatPet(acct, p, now) {
-    need(acct.pets.length > 0 && acct.petSick, 'No sick pet to treat.');
-    pay(acct, M(PET_TREAT), 'Need ' + PET_TREAT + ' RPO to treat your pets.');
-    acct.petSick = false; acct.petSickSince = 0; acct.petLastCare = now;
-    return { message: '💊 Treated your pets — healthy and happy again!' };
   },
   sellAnimal(acct, p, now, ctx) {
     const a = ANIMALS[p.k];
@@ -1338,8 +1378,9 @@ const EVENTS = {
     const amt = toolPending(acct, p.k, refTime);
     need(amt > 0, 'Nothing to collect yet — ore accrues daily.');
     st.lastCollect = now;
-    acct.balance += M(amt);
-    return { message: 'Sold ore for +' + fmtRpo(M(amt)) + ' RPO.' + (st.sick ? ' Your tools are still dull — repair them for 50 RPO to make them produce again.' : '') };
+    const credit = sickYield(acct, M(amt));
+    acct.balance += credit;
+    return { message: 'Sold ore for +' + fmtRpo(credit) + ' RPO.' + (st.sick ? ' Your tools are still dull — repair them for 50 RPO to make them produce again.' : '') + sickNote(acct) };
   },
   maintainTool(acct, p, now) {
     const t = TOOLS[p.k];
@@ -1446,16 +1487,16 @@ Object.assign(EVENTS, {
     if (k === 'petcare') {
       need((acct.day.petcare || 0) < 1, '🐾 Pets already cared for today. Come back tomorrow!');
       need(acct.pets.length > 0, '🐾 Buy a pet at the Pet Shop first.');
-      need(!acct.petSick, '🐾 Your pets are sick — treat them first (50 RPO).');
-      // One click cares for ALL pets: 5 RPO food + 10 RPO + 1 REP per pet.
-      const n = acct.pets.length;
-      pay(acct, M(5 * n), 'Not enough RPO.');
-      acct.balance += M(10 * n);
-      acct.rep += n;
+      // Pets NEVER get sick (user 4 Des): care is purely optional. One click
+      // feeds BOTH pets at once: 1 RPO food, +3 RPO (net +2/day). Skip a day
+      // and you just miss the reward — no penalty, no treatment. No REP.
+      pay(acct, M(1), 'Not enough RPO.');
+      const credit = sickYield(acct, M(3));
+      acct.balance += credit;
       acct.act[k] = now;
       acct.day.petcare = (acct.day.petcare || 0) + 1;
       acct.petLastCare = now;
-      return { message: '🐾 Pet Care done! +' + (10 * n) + ' RPO, +' + n + ' REP (cost ' + (5 * n) + ' RPO).' };
+      return { message: '🐾 Pet Care done! +' + fmtRpo(credit) + ' RPO (cost 1 RPO).' + sickNote(acct) };
     }
     throw new Error('Unknown activity.');
   },
@@ -1513,19 +1554,25 @@ Object.assign(EVENTS, {
   // ---- Jalur B: web earn (check-in / quiz / quests) — caps enforced server-side ----
   earnCheckin(acct, p, now) {
     need(!acct.day.earnCheckin, '✅ Already checked in today. Come back tomorrow!');
-    // Streak: consecutive WIB days. Miss a day and it restarts at 1.
+    // Streak FINAL (user 3 Des): streak day N pays N RPO (day 1 = 1, day 2 = 2,
+    // ... day 30 = 30, day 31 = 31 in a 31-day month). Miss a day and it
+    // restarts at 1; the streak also resets every month.
+    const today = gameDate(now);
     const yday = gameDate(now - DAY);
-    acct.earnStreak = (acct.earnLastCheckin === yday) ? (acct.earnStreak || 0) + 1 : 1;
-    acct.earnLastCheckin = gameDate(now);
-    const reward = (acct.earnStreak % 7 === 0) ? 2 : 1; // day-7 streak bonus
+    const sameMonth = !!(acct.earnLastCheckin && acct.earnLastCheckin.slice(0, 7) === today.slice(0, 7));
+    acct.earnStreak = (sameMonth && acct.earnLastCheckin === yday) ? (acct.earnStreak || 0) + 1 : 1;
+    acct.earnLastCheckin = today;
+    const reward = acct.earnStreak; // day N = N RPO
     acct.balance += M(reward);
-    acct.rep += reward;
+    // REP stays +1/day (decision, audit 4 Des): +N REP would pay 465 REP/month
+    // from check-in alone and swamp the REP economy; the site text says +1 REP.
+    acct.rep += 1;
     acct.day.earnCheckin = true;
-    return { message: reward === 2 ? '🎉 Day 7 streak bonus! +2 RPO +2 REP claimed.' : '✅ Checked in! +' + reward + ' RPO +' + reward + ' REP. Streak: ' + acct.earnStreak + ' day' + (acct.earnStreak > 1 ? 's' : '') + '.' };
+    return { message: '✅ Checked in! +' + reward + ' RPO +1 REP. Streak: ' + acct.earnStreak + ' day' + (acct.earnStreak > 1 ? 's' : '') + '.' };
   },
   earnQuiz(acct, p, now) {
     // Client submits its answers; the Worker grades against its own QUIZ_BANK.
-    // Each question once per day, max 5 questions/day — the cap bounds the faucet.
+    // Each question once per day, max 5 questions/day, max 3 RPO/day (user 3 Des).
     const answers = p.answers;
     need(Array.isArray(answers) && answers.length >= 1 && answers.length <= 5, 'Submit 1–5 answers.');
     const day = acct.day;
@@ -1540,8 +1587,13 @@ Object.assign(EVENTS, {
       if (a.a === QUIZ_BANK[a.q].a) correct++;
     }
     day.quizCorrect = (day.quizCorrect || 0) + correct;
-    if (correct > 0) { acct.balance += M(correct); acct.rep += correct; }
-    return { message: correct > 0 ? '🧠 Quiz done! ' + correct + '/' + answers.length + ' correct — +' + correct + ' RPO +' + correct + ' REP.' : '🧠 Quiz done! 0/' + answers.length + ' — no RPO this time. Try again tomorrow.', extra: { correct, total: answers.length } };
+    // Daily cap 3 RPO/day ENFORCED ACROSS CALLS (audit 4 Des leak fix):
+    // quizPaid tracks what today already paid, so a 2nd call only pays what
+    // is left of the cap (3 - quizPaid). quizPaid resets in freshDay().
+    const credit = Math.min(correct, Math.max(0, 3 - (day.quizPaid || 0)));
+    day.quizPaid = (day.quizPaid || 0) + credit;
+    if (credit > 0) { acct.balance += M(credit); acct.rep += credit; }
+    return { message: correct > 0 ? '🧠 Quiz done! ' + correct + '/' + answers.length + ' correct — +' + credit + ' RPO +' + credit + ' REP' + (credit < correct ? ' (max 3/day reached).' : '.') : '🧠 Quiz done! 0/' + answers.length + ' — no RPO this time. Try again tomorrow.', extra: { correct, total: answers.length } };
   },
   earnQuest(acct, p, now) {
     const questId = p.questId;
@@ -1600,48 +1652,36 @@ Object.assign(EVENTS, {
     need(acct.pets.length < 2, '🐾 You already have both pets! Max 1 cat + 1 dog.');
     pay(acct, M(price), 'Not enough RPO.');
     acct.pets.push(p.k);
-    return { message: 'You adopted a pet! Pet Care pays 10 RPO a day (food costs 5 RPO).' };
+    return { message: 'You adopted a pet — free! Pet Care pays 3 RPO a day (food costs 1 RPO).' };
   },
   buyFood(acct, p, now) {
     const m0 = MEALS[p.kind];
     need(m0 !== undefined, 'Unknown meal.');
     const price = m0.price;
     pay(acct, M(price), 'Not enough RPO.');
-    if (p.kind === 'meal') acct.meals++;
-    else acct.feasts++;
-    return { message: '🍽️ Bought a meal for ' + price + ' RPO.' };
-  },
-  eatMeal(acct, p, now) {
-    const m = MEALS[p.kind];
-    need(m, 'Unknown meal.');
-    if (p.kind === 'meal') {
-      need(acct.meals > 0, 'No meals in inventory.');
-      acct.meals--;
-    } else {
-      need(acct.feasts > 0, 'No feasts in inventory.');
-      acct.feasts--;
-    }
-    // Mirror game.html eatMeal: hunger +40 (meal) / +100 (feast). Eating clears
-    // the hunger warning — but while sick it ONLY fills hunger: no health
-    // restore, no cure (heal is the only cure, user 2 Des).
-    acct.hunger = Math.min(100, (acct.hunger ?? 100) + m.hunger);
-    if ((acct.hunger ?? 0) > 0) acct.hungrySince = 0;
-    if (!acct.sick && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
-    return { message: '😋 You ate a ' + m.name + '. Hunger: ' + Math.round(acct.hunger) + '/100' + (acct.sick ? ' (still sick — heal at the Hospital)' : '') + '.' };
+    // Buying = eating right away (user 4 Des): no inventory, no separate
+    // "Eat" step. Fed time stacks — buying while fed extends it. Eating
+    // while sick does NOT cure — it only extends the fed time, so the
+    // player is fed again once healed at the Hospital. Capped at 90 days
+    // out (audit 4 Des) so meals cannot bank months of fed time.
+    acct.fedUntil = Math.min(Math.max(now, acct.fedUntil || 0) + m0.fedMs, now + FED_CAP_MS);
+    if (!acct.sick && now < acct.fedUntil) { acct.hunger = 100; acct.health = 1000; acct.hungrySince = 0; }
+    return { message: '🍽️ Ate a ' + m0.name + ' for ' + price + ' RPO — fed for ' + (m0.fedMs / DAY) + ' days.' + (acct.sick ? ' (Still sick — heal at the Hospital to recover.)' : '') };
   },
   heal(acct, p, now) {
     pay(acct, M(100), 'Need 100 RPO to heal.');
-    // Mirror game.html heal: full health, sickness cleared, hunger at least 20.
-    acct.health = 100; acct.sick = false; acct.hungrySince = 0; acct.hunger = Math.max(acct.hunger ?? 100, 20);
-    return { message: '🏥 Healed! Health back to 100. Remember to eat regularly.' };
+    // Hospital (100 RPO) is the only cure. Health back to 1000; the 24h
+    // hunger clock restarts now if the player is not fed.
+    acct.health = 1000; acct.sick = false; acct.sickSince = 0;
+    if (now < (acct.fedUntil || 0)) { acct.hunger = 100; acct.hungrySince = 0; }
+    else { acct.hunger = 0; acct.hungrySince = now; }
+    return { message: '🏥 Healed! Health back to 1000. Remember to eat regularly.' };
   },
   visitPark(acct, p, now) {
-    // User 2 Des: the park pays +1 RPO per visit (was cosmetic-only since 1 Des).
-    // Cooldown 6h, max 4/day (user 2 Des).
-    need(now - (acct.parkAt || 0) >= 6*HOUR, '⏳ The park needs a rest. Come back in 6 hours.');
-    acct.parkAt = now;
-    acct.balance += M(1);
-    return { message: '🌳 Lovely walk in the park! +1 RPO.' };
+    // Park DELETED by user order 3 Des — the visit pays NOTHING anymore
+    // (was +1 RPO, 6h cooldown, max 4/day). Neutralized like visitFriend /
+    // joinGuild: kept as a no-op so old clients fail soft, no RPO, no REP.
+    return { message: '🌳 The park is closed.' };
   },
   visitFriend(acct, p, now) {
     // Point 1 deleted by user order 1 Des: visiting a friend no longer pays
@@ -1680,11 +1720,12 @@ function activityFishing(acct, now) {
   const roll = Math.random();
   let w, rpo, acc = 0;
   for (const o of FISH_PASS.odds) { acc += o.p; if (roll < acc) { w = o.w; rpo = o.rpo; break; } }
-  acct.balance += M(rpo);
+  const credit = sickYield(acct, M(rpo));
+  acct.balance += credit;
   acct.rep += 1;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
-  return { message: '🎣 Caught a fish (' + w + ')! +' + fmtRpo(M(rpo)) + ' RPO, +1 REP.', extra: { weight: w, rpo } };
+  return { message: '🎣 Caught a fish (' + w + ')! +' + fmtRpo(credit) + ' RPO, +1 REP.' + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
 }
 /* ---------- per-wallet lock (Durable Object) ---------- */
 export class WalletLock {
@@ -1942,8 +1983,7 @@ export default {
       try {
         return await withWalletLock(env, wallet, async () => {
           const acct = await loadAccount(kv, wallet);
-          const refQ = await readRefQueue(kv, wallet);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
           await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
@@ -2045,10 +2085,9 @@ export default {
           if (await kv.get(evtKey)) return J({ error: 'event already processed (replay rejected)' }, 409);
           await kv.put(evtKey, '1', { expirationTtl: 604800 });
           const acct = await loadAccount(kv, wallet);
-          // Jalur B referral: credit any queued referrer bonus first (keys are
-          // only deleted after a successful save, so a failed event loses nothing).
-          const refQ = await readRefQueue(kv, wallet);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          // Jalur B referral: credit any queued referrer bonus first
+          // (idempotent — see creditRefQueue; a failed event still loses nothing).
+          const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
           // Team stock (global KV) is passed as ctx to the handlers that
           // buy/sell land, animals and seeds. It is saved only when one of
@@ -2179,8 +2218,7 @@ export default {
           if (!ok) return J({ error: 'Rent payment not found on-chain (wrong tx, failed tx, wrong amount, or RPC unreachable) — check the tx hash and try again.' }, 400);
           const acct = await loadAccount(kv, w);
           tickState(acct, Date.now());
-          const refQ = await readRefQueue(kv, w);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          const refQ = await creditRefQueue(kv, acct);
           const rig = (acct.rigs || {})[tier];
           if (rig && rig.end > Date.now()) return J({ error: 'You already have an active ' + tier + ' rental.' }, 400);
           if (!acct.rigs) acct.rigs = {};
@@ -2302,10 +2340,19 @@ export default {
             if (refWallet && String(refWallet).toLowerCase() !== wallet) {
               referrer = String(refWallet).toLowerCase();
               if (!acct.referredBy) {
-                const count = (await kv.get('refcount:' + referrer, 'json').catch(() => null)) || 0;
+                // Race fix (audit 4 Des): two referees of the same referrer
+                // registering at once would both read the same count and one
+                // increment would be lost — increment under the REFERRER's
+                // lock so the count is exact. (Nested lock is safe here: the
+                // referrer lock is a leaf — nothing else is acquired while
+                // holding it, so no lock-order cycle is possible.)
+                const count = await withWalletLock(env, referrer, async () => {
+                  const c = (await kv.get('refcount:' + referrer, 'json').catch(() => null)) || 0;
+                  await kv.put('refcount:' + referrer, JSON.stringify(c + 1));
+                  return c;
+                });
                 pct = count < 25 ? 5 : 1;
                 await kv.put('reflink:' + wallet, JSON.stringify({ referrer, pct }));
-                await kv.put('refcount:' + referrer, JSON.stringify(count + 1));
                 acct.referredBy = referrer;
               } else {
                 const link = await kv.get('reflink:' + wallet, 'json').catch(() => null);
@@ -2342,8 +2389,7 @@ export default {
       try {
         return await withWalletLock(env, w, async () => {
           const acct = await loadAccount(kv, w);
-          const refQ = await readRefQueue(kv, w);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
           if (acct.balance < M(amt)) return J({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
           const evtKey = 'evt:' + w + ':' + eventId;

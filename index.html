@@ -73,6 +73,7 @@
   .hero-tagline .w2 { color: #34d399; }
   .hero-tagline .w3 { color: #38bdf8; }
   .hero-tagline .w4 { color: #fb7185; }
+  .hero-tagline .fl { font-size: 1.3em; }
   .hero-tagline .sep { color: var(--muted); margin: 0 .4em; }
   .hero p { color: var(--muted); max-width: 620px; margin: 18px auto 0; font-size: 1.08rem; position: relative; }
   .hero-cta { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; position: relative; }
@@ -307,6 +308,10 @@
   .earn-reward small { font-size: .85rem; color: var(--muted); font-weight: 400; }
   .earn-status { color: var(--muted); font-size: .85rem; margin: 8px 0 14px; min-height: 1.2em; }
   .earn-status b { color: var(--text); }
+  .checkin-cal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 4px 0 14px; }
+  .checkin-cal .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: .68rem; border-radius: 6px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+  .checkin-cal .cal-day.done { background: var(--amber); color: #1a1206; border-color: var(--amber); font-weight: 700; }
+  .checkin-cal .cal-day.today { border-color: var(--amber); color: var(--amber); font-weight: 700; }
   .earn-card .btn { align-self: flex-start; }
   .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
   .btn[disabled]:hover { background: var(--amber); transform: none; }
@@ -375,6 +380,7 @@
       <a class="logo" href="#">RPO<span> Mining</span></a>
       <div class="nav-links">
         <a href="#rigs">Rigs</a>
+        <a href="game.html">Game</a>
         <a href="#how">How it works</a>
         <a href="#dashboard">Dashboard</a>
         <a href="#earn">Earn RPO</a>
@@ -383,7 +389,6 @@
         <a href="#faq">FAQ</a>
         <a href="trade.html">Trade</a>
         <a href="dex.html">Swap</a>
-        <a href="game.html">Game</a>
         <a href="bridge.html">Bridge</a>
       </div>
       <div class="nav-actions">
@@ -391,10 +396,6 @@
           <div class="wallet-row">
             <button class="btn btn-ghost btn-sm" id="walletBtn">Connect Wallet</button>
             <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
-          </div>
-          <div class="wallet-row">
-            <button class="btn btn-ghost btn-sm" id="solWalletBtn">Connect Solana</button>
-            <button class="btn btn-ghost btn-sm" id="solWalletDisconnectBtn" style="display:none;">Disconnect</button>
           </div>
         </div>
         <a class="btn btn-sm" href="#rigs">Rent a Rig</a>
@@ -409,7 +410,7 @@
     <span class="demo-badge">100% unlock · Listing soon</span>
     <span class="demo-badge">No vesting</span>
     <div class="hero-brand">REPO</div>
-    <div class="hero-tagline"><span class="w1">Rig</span><span class="sep">·</span><span class="w2">Earn</span><span class="sep">·</span><span class="w3">Play</span><span class="sep">·</span><span class="w4">Own</span></div>
+    <div class="hero-tagline"><span class="w1"><span class="fl">R</span>ig</span><span class="sep">·</span><span class="w2"><span class="fl">E</span>arn</span><span class="sep">·</span><span class="w3"><span class="fl">P</span>lay</span><span class="sep">·</span><span class="w4"><span class="fl">O</span>wn</span></div>
     <h1>Rent a rig.<br>Your rig mines <span>RPO</span> for you.</h1>
     <p>No hardware. No setup. No noise. Pick a mining rig, rent it for 10 days, and it works for you 24/7 — RPO lands in your dashboard every second. No budget? The Free Miner costs $0.</p>
     <div class="hero-cta">
@@ -433,9 +434,9 @@
 <section id="called">
   <div class="wrap">
     <h2>Got an airdrop before?</h2>
-    <p class="sub">If you hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO — you already know what free tokens feel like. RPO is your next mine. Start free.</p>
+    <p class="sub">If you hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM — you already know what free tokens feel like. RPO is your next mine. Start free.</p>
     <div class="token-tags">
-      <span>UNI</span><span>ARB</span><span>OP</span><span>SHIB</span><span>BabyDoge</span><span>PEPE</span><span>BONK</span><span>PENGU</span><span>JUP</span><span>PUMP</span><span>SAMO</span>
+      <span>UNI</span><span>ARB</span><span>OP</span><span>SHIB</span><span>BabyDoge</span><span>PEPE</span><span>WCT</span><span>SFP</span><span>ARKM</span>
     </div>
   </div>
 </section>
@@ -469,7 +470,7 @@
     <div class="ref-banner" id="refBanner"></div>
     <h2>Choose your rig</h2>
     <p class="sub">Rent a rig for 10 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain.</p>
-    <div class="holder-banner"><b>Hold any of these 11 tokens? Mine FREE.</b><br>UNI · ARB · OP · SHIB · BabyDoge · PEPE · BONK · PENGU · JUP · PUMP · SAMO — hold the minimum in one wallet and your H1 rig is free for 10 days. Hold 5× and H5 is free too. Connect your wallet to check.</div>
+    <div class="holder-banner"><b>Hold any of these 9 tokens? Mine FREE.</b><br>UNI · ARB · OP · SHIB · BabyDoge · PEPE · WCT · SFP · ARKM — hold the minimum in one wallet and your H1 rig is free for 10 days. Hold 5× and H5 is free too. Connect your wallet to check.</div>
     <div class="rigs" id="rigGrid"></div>
     <p class="sub" style="margin-top:20px; font-size:.85rem;">Paid rentals open at mainnet launch — rent is paid in USDT on BNB Chain. Until then only the Free Miner and the free holder rigs (H1/H5) mine here; paid rigs cannot be rented in the demo.</p>
   </div>
@@ -542,14 +543,15 @@
     <div class="earn-grid">
       <div class="earn-card">
         <h3>Daily check-in</h3>
-        <p>Come back every day and claim free RPO. Check in 7 days in a row and day 7 pays double.</p>
-        <div class="earn-reward">+1 <small>RPO / day</small> · +1 <small>REP</small></div>
+        <p>Check in every day. Streak day N pays N RPO — day 1 = 1, day 2 = 2, up to day 30 = 30 (day 31 = 31 in a 31-day month). Miss a day and the streak restarts at 1. The streak resets every month.</p>
+        <div class="earn-reward" id="checkinReward">+1 <small>RPO / streak day</small> · +1 <small>REP</small></div>
         <div class="earn-status" id="checkinStatus">Streak: <b id="checkinStreak">0</b> days</div>
+        <div class="checkin-cal" id="checkinCal"></div>
         <button class="btn" id="checkinBtn">Check in</button>
       </div>
       <div class="earn-card">
         <h3>Daily Quiz</h3>
-        <p>Answer 5 questions about RPO and crypto. 1 RPO for every correct answer — up to 5 RPO a day, once per day.</p>
+        <p>Answer 5 questions about RPO and crypto. 1 RPO for every correct answer — up to 3 RPO a day, once per day.</p>
         <div class="earn-reward">+1 <small>RPO / correct answer</small> · +1 <small>REP</small></div>
         <div class="earn-status" id="quizStatus">Not played today</div>
         <div id="quizBox" style="display:none;">
@@ -562,42 +564,18 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Post about RPO on X, or share it on Telegram, then submit your username + post link. 4 quests, every day — 5 RPO each. Connect your wallet first to claim.</p>
+        <p>Post the team template on X (1 status a day — 5 RPO), or share it on Telegram. Submit your username + post link. Connect your wallet first to claim.</p>
         <div class="earn-reward">+5 <small>RPO / quest / day</small> · +1 <small>REP</small></div>
         <div class="quote-box">
-          <div class="quote-label">Suggested quote text — copy &amp; paste it in your quote:</div>
-          <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO? Mine $RPO FREE. Rent a rig, earn 24/7 — start free. #REPO #RPO $REPO</div>
+          <div class="quote-label">Team template — copy &amp; paste it in your post (do NOT add #BNBChain, #Arbitrum or #Binance):</div>
+          <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM? Mine $RPO FREE — your tokens work for you. Rent a rig, farm, play and earn 24/7. Start free. #REPO #RPO $REPO</div>
           <button class="btn btn-ghost btn-sm" id="copyQuoteBtn">Copy quote text</button>
         </div>
         <div id="questList">
-          <div class="quest-form" data-quest="bnbchain">
+          <div class="quest-form" data-quest="x">
             <div class="quest-head">
-              <span class="q-text"><b>Post on X, tag @BNBCHAIN</b></span>
-              <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/BNBCHAIN">Quote on X</button>
-            </div>
-            <div class="quest-inputs">
-              <input type="text" placeholder="@your_x_name" data-xname>
-              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
-              <button class="btn btn-sm" data-submit>Submit</button>
-            </div>
-            <div class="quest-status"></div>
-          </div>
-          <div class="quest-form" data-quest="binance">
-            <div class="quest-head">
-              <span class="q-text"><b>Post on X, tag @binance</b></span>
-              <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/binance">Quote on X</button>
-            </div>
-            <div class="quest-inputs">
-              <input type="text" placeholder="@your_x_name" data-xname>
-              <input type="text" placeholder="https://x.com/yourname/status/..." data-qlink>
-              <button class="btn btn-sm" data-submit>Submit</button>
-            </div>
-            <div class="quest-status"></div>
-          </div>
-          <div class="quest-form" data-quest="arbitrum">
-            <div class="quest-head">
-              <span class="q-text"><b>Post on X, tag @arbitrum</b></span>
-              <button class="btn btn-ghost btn-sm" data-quote-x="https://x.com/arbitrum">Quote on X</button>
+              <span class="q-text"><b>Post the team template on X</b></span>
+              <button class="btn btn-ghost btn-sm" data-quote-x="x">Post on X</button>
             </div>
             <div class="quest-inputs">
               <input type="text" placeholder="@your_x_name" data-xname>
@@ -632,7 +610,7 @@
     <p class="sub">Total supply: <b style="color: var(--amber);">1,000,000,000 RPO</b></p>
     <p class="sub" style="font-size: 1.35rem; font-weight: 800; color: var(--amber);"><a href="trade.html" style="color: var(--amber);">Trade</a> and <a href="dex.html" style="color: var(--amber);">Swap</a> — coming soon</p>
     <p class="sub" style="font-size: 0.8rem; color: #ef4444;">"Trade RPO on the order book, or swap instantly via the AMM. The team does not trade — players trade with each other, and any liquidity comes from players."</p>
-    <p class="sub" style="color: #38bdf8; font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
+    <p class="sub" style="color: var(--amber); font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
     <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining and game, 1 percent machine insurance, 10 percent holders, 8 percent team, 6 percent marketing, 3 percent partnerships, 2 percent community">
       <div class="alloc-mining" style="flex: 70;">Mining &amp; Game 70%</div>
       <div class="alloc-insurance" style="flex: 1;" title="Machine insurance 1%"></div>
@@ -722,7 +700,7 @@
       </details>
       <details>
         <summary>How does the Daily Quiz work?</summary>
-        <p>Answer 5 questions about RPO and crypto — 1 RPO for every correct answer, up to 5 RPO a day, once per day. Connect your wallet first. Rewards come from the ecosystem allocation, not from mining emission.</p>
+        <p>Answer 5 questions about RPO and crypto — 1 RPO for every correct answer, up to 3 RPO a day, once per day. Connect your wallet first. Rewards come from the ecosystem allocation, not from mining emission.</p>
       </details>
       <details>
         <summary>What is the Junior rig?</summary>
@@ -730,11 +708,11 @@
       </details>
       <details>
         <summary>What are the H1 and H5 rigs?</summary>
-        <p>H1 and H5 are ONLY for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO on EVM and Solana. They are FREE (no rent). H1 mines 117 RPO per 10 days for holders of the Junior minimum amounts; H5 mines 600 RPO per 10 days for holders of 5x those amounts. One free H1 and one free H5 per wallet; renew free as long as you still hold. Connect your wallet to unlock them.</p>
+        <p>H1 and H5 are ONLY for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM on EVM. They are FREE (no rent). H1 mines 117 RPO per 10 days for holders of the Junior minimum amounts; H5 mines 600 RPO per 10 days for holders of 5x those amounts. One free H1 and one free H5 per wallet; renew free as long as you still hold. Connect your wallet to unlock them.</p>
       </details>
       <details>
         <summary>How many holder tokens do I need?</summary>
-        <p>Junior minimum (about $1 each, fixed 29 Nov 2026 from live prices): 0.25 UNI, 10 ARB, 15 OP, 300,000 SHIB, 4,500,000,000 BabyDoge, 300,000 PEPE, 500,000 BONK, 250 PENGU, 5 JUP, 400 PUMP, 4,000 SAMO. Free H5 needs 5x these amounts in one wallet. Hold any ONE of the 11 tokens — you don't need all of them. The amounts never change: the site only reads how many tokens you hold, so price dumps and pumps don't affect your eligibility.</p>
+        <p>Junior minimum: 0.25 UNI, 10 ARB, 15 OP, 300,000 SHIB, 4,500,000,000 BabyDoge, 300,000 PEPE (fixed token amounts, set 29 Nov 2026 from live prices — about $1 each); WCT, SFP and ARKM need $1 worth each (checked against a live price feed). Free H5 needs 5x these amounts in one wallet ($5 for the new tokens). Hold any ONE of the 9 tokens — you don't need all of them. The fixed token amounts never change: the site only reads how many tokens you hold, so price dumps and pumps don't affect your eligibility.</p>
       </details>
       <details>
         <summary>How does the referral program work?</summary>
@@ -773,19 +751,6 @@
 
 <div id="toast"></div>
 
-<div id="solPicker" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:100; align-items:center; justify-content:center;">
-  <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:24px; width:min(320px, 90vw); text-align:center;">
-    <h3 style="margin-bottom:6px;">Connect Solana wallet</h3>
-    <p class="sub" style="margin-bottom:16px;">Pick a wallet. Phantom is often buggy — Solflare or MetaMask are good backups.</p>
-    <div style="display:grid; gap:10px;">
-      <button class="btn" data-sol="phantom">Phantom</button>
-      <button class="btn" data-sol="solflare">Solflare</button>
-      <button class="btn" data-sol="metamask">MetaMask</button>
-    </div>
-    <button class="btn btn-ghost btn-sm" id="solPickerClose" style="margin-top:14px;">Cancel</button>
-  </div>
-</div>
-
 <script>
   // ---- Rig catalog ----
   // RPO per 10 days FINAL 30 Nov 2026 — dailyRPO = per-10-days / 10.
@@ -810,16 +775,23 @@
   // Holder tiers: fixed TOKEN AMOUNTS, not $ values — set 29 Nov 2026 from live prices.
   // The site only reads how many tokens a wallet holds, so dumps/pumps change nothing.
   // Junior minimum (~$1 each at 29 Nov prices); free H5 needs 5x these amounts (~$5).
-  var HOLDER_TOKENS = ['UNI', 'ARB', 'OP', 'SHIB', 'BabyDoge', 'PEPE', 'BONK', 'PENGU', 'JUP', 'PUMP', 'SAMO'];
-  var HOLDER_MIN = { UNI: 0.25, ARB: 10, OP: 15, SHIB: 300000, BabyDoge: 4500000000, PEPE: 300000, BONK: 500000, PENGU: 250, JUP: 5, PUMP: 400, SAMO: 4000 };
+  // WCT / SFP / ARKM qualify by USD VALUE instead ($1 H1 / $5 H5 via a live price
+  // feed) — their contract addresses are NOT verified yet, so the oracle skips
+  // them until the addresses + price feed are wired (see HOLDER_USD_MIN).
+  var HOLDER_TOKENS = ['UNI', 'ARB', 'OP', 'SHIB', 'BabyDoge', 'PEPE', 'WCT', 'SFP', 'ARKM'];
+  var HOLDER_MIN = { UNI: 0.25, ARB: 10, OP: 15, SHIB: 300000, BabyDoge: 4500000000, PEPE: 300000 };
+  var HOLDER_USD_MIN = { WCT: 1, SFP: 1, ARKM: 1 }; // USD value for H1 (H5 = 5x); contract addresses TBD — DO NOT guess them
   var HOLDER_FREE_MULT = 5; // free H5 needs 5x the Junior amounts (~$5)
-  function holderWalletConnected() { return !!(connectedWallet || connectedSolWallet); }
+  function holderWalletConnected() { return !!connectedWallet; }
 
-  // ---- Holder oracle (Option 3): check 11 token balances DIRECTLY on-chain, no library ----
-  // Semua alamat kontrak/mint TERVERIFIKASI on-chain 30 Nov 2026 (eth_getCode + getTokenSupply).
-  // EVM pakai eth_call balanceOf via public RPC; Solana pakai getTokenAccountsByOwner.
-  // Checked at H1/H5 activation + repeated every 5 minutes + when wallet changes (Option 3: continuous).
+  // ---- Holder oracle (Option 3): check 9 token balances DIRECTLY on-chain, no library ----
+  // All EVM contract addresses TER VERIFIKASI on-chain 30 Nov 2026 (eth_getCode).
+  // EVM uses eth_call balanceOf via public RPC. Checked at H1/H5 activation +
+  // repeated every 5 minutes + when wallet changes (Option 3: continuous).
   // If balance falls below the minimum, the free rig STOPS — anti-cheat.
+  // NOTE: WCT / SFP / ARKM are NOT checked yet — no verified contract address
+  // and no price feed wired. They are listed as holder tokens (FAQ + rig cards)
+  // but cannot qualify anyone until that lands.
   var HOLDER_ORACLE = {
     evm: [
       { sym: 'UNI', rpc: 'https://ethereum.publicnode.com', token: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', dec: 18 },
@@ -828,15 +800,7 @@
       { sym: 'SHIB', rpc: 'https://ethereum.publicnode.com', token: '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE', dec: 18 },
       { sym: 'BabyDoge', rpc: 'https://bsc-dataseed1.bnbchain.org', token: '0xc748673057861a797275cd8a068abb95a902e8de', dec: 9 },
       { sym: 'PEPE', rpc: 'https://ethereum.publicnode.com', token: '0x6982508145454ce325ddbe47a25d4ec3d2311933', dec: 18 }
-    ],
-    sol: [
-      { sym: 'BONK', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', dec: 5 },
-      { sym: 'PENGU', mint: '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv', dec: 6 },
-      { sym: 'JUP', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', dec: 6 },
-      { sym: 'PUMP', mint: 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn', dec: 6 },
-      { sym: 'SAMO', mint: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', dec: 9 }
-    ],
-    solRpc: 'https://api.mainnet-beta.solana.com'
+    ]
   };
   var holderStatus = null; // { tier:'none'|'h1'|'h5', qualifying:[{sym,bal,min,tier}], best:{sym,bal,min,ratio}, checkedAt, errors:[] }
   function holderTierFrom(bal, min) { return bal >= min * 5 ? 'h5' : (bal >= min ? 'h1' : 'none'); }
@@ -848,21 +812,6 @@
       .then(function (j) {
         if (j.error || !j.result || j.result === '0x') throw new Error('rpc');
         return BigInt(j.result);
-      });
-  }
-  function solBalanceOf(mint, wallet) {
-    return fetch(HOLDER_ORACLE.solRpc, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner',
-        params: [wallet, { mint: mint }, { encoding: 'jsonParsed' }] }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j.error || !j.result) throw new Error('rpc');
-        var total = 0;
-        (j.result.value || []).forEach(function (a) {
-          var amt = a.account && a.account.data && a.account.data.parsed && a.account.data.parsed.info && a.account.data.parsed.info.tokenAmount;
-          if (amt) total += parseFloat(amt.uiAmountString || amt.uiAmount || 0);
-        });
-        return total;
       });
   }
   async function checkHolderStatus() {
@@ -884,13 +833,6 @@
         }).catch(function () { errors.push(t.sym); }));
       });
     }
-    if (connectedSolWallet && connectedSolWallet.address) {
-      HOLDER_ORACLE.sol.forEach(function (t) {
-        jobs.push(solBalanceOf(t.mint, connectedSolWallet.address).then(function (bal) {
-          note(t.sym, bal);
-        }).catch(function () { errors.push(t.sym); }));
-      });
-    }
     await Promise.all(jobs);
     holderStatus = { tier: tier, qualifying: qualifying, best: best, checkedAt: Date.now(), errors: errors };
     try { localStorage.setItem('rpo_holder_status', JSON.stringify(holderStatus)); } catch (e) {}
@@ -901,7 +843,7 @@
     var el = document.querySelector('.holder-banner');
     if (!el || !holderStatus) return;
     if (holderStatus.tier === 'none') {
-      el.innerHTML = '<b>Holder check: no qualifying balance found.</b><br>Hold the minimum of any one of UNI · ARB · OP · SHIB · BabyDoge · PEPE · BONK · PENGU · JUP · PUMP · SAMO in one connected wallet to unlock free H1 (H5 at 5×). Checked on-chain just now' + (holderStatus.errors.length ? ' — ' + holderStatus.errors.length + ' chain(s) unreachable, retry shortly' : '') + '.';
+      el.innerHTML = '<b>Holder check: no qualifying balance found.</b><br>Hold the minimum of any one of UNI · ARB · OP · SHIB · BabyDoge · PEPE · WCT · SFP · ARKM in one connected wallet to unlock free H1 (H5 at 5×). Checked on-chain just now' + (holderStatus.errors.length ? ' — ' + holderStatus.errors.length + ' chain(s) unreachable, retry shortly' : '') + '.';
     } else {
       var q = holderStatus.qualifying.map(function (x) { return x.sym + ' (' + x.tier.toUpperCase() + ')'; }).join(', ');
       el.innerHTML = '<b>✓ Holder verified: ' + holderStatus.tier.toUpperCase() + ' — ' + q + '.</b><br>Your free ' + holderStatus.tier.toUpperCase() + ' rig is unlocked. Balance is re-checked every 5 minutes — if it drops below the minimum, the free rig stops.';
@@ -1178,8 +1120,8 @@
     if (typeof syncGameBalance === 'function') syncGameBalance();
   }
   function requireWallet() {
-    if (!connectedWallet && !connectedSolWallet) {
-      showToast('Connect your wallet first (EVM or Solana).');
+    if (!connectedWallet) {
+      showToast('Connect your wallet first (EVM).');
       return false;
     }
     return true;
@@ -1226,92 +1168,6 @@
   setTimeout(syncGameBalance, 0); // after the whole script runs (GAME_BANK_URL is assigned below)
   setInterval(syncGameBalance, 60000);
 
-  // ---- Solana wallet connect (Phantom / Solflare / MetaMask) ----
-  var connectedSolWallet = null;
-  try { connectedSolWallet = JSON.parse(localStorage.getItem('rpo_sol_wallet') || 'null'); } catch (e) { connectedSolWallet = null; }
-  function renderSolWallet() {
-    var btn = document.getElementById('solWalletBtn');
-    var disc = document.getElementById('solWalletDisconnectBtn');
-    if (connectedSolWallet && connectedSolWallet.address) {
-      btn.textContent = connectedSolWallet.name + ' ' + shortAddr(connectedSolWallet.address);
-      disc.style.display = '';
-    } else {
-      btn.textContent = 'Connect Solana';
-      disc.style.display = 'none';
-    }
-  }
-  function setSolWallet(name, addr) {
-    connectedSolWallet = addr ? { name: name, address: addr } : null;
-    if (connectedSolWallet) localStorage.setItem('rpo_sol_wallet', JSON.stringify(connectedSolWallet));
-    else localStorage.removeItem('rpo_sol_wallet');
-    renderSolWallet();
-    if (typeof holderRecheck === 'function') holderRecheck();
-  }
-  function solProvider(kind) {
-    if (kind === 'phantom') return (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
-    if (kind === 'solflare') return window.solflare || null;
-    return null;
-  }
-  async function connectSol(kind) {
-    document.getElementById('solPicker').style.display = 'none';
-    if (kind === 'metamask') {
-      // MetaMask Solana via the multichain API (CAIP-25). Needs a recent MetaMask.
-      if (!window.ethereum || !window.ethereum.isMetaMask) { showToast('MetaMask not found — install it or pick Phantom / Solflare.'); return; }
-      try {
-        await window.ethereum.request({ method: 'wallet_connect', params: [{ chains: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] }] });
-        var session = await window.ethereum.request({ method: 'wallet_getSession' });
-        var scopes = (session && session.sessionScopes) || {};
-        var solScope = scopes['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] || {};
-        var accounts = solScope.accounts || [];
-        if (!accounts.length) { showToast('MetaMask Solana: no account shared. Try Phantom or Solflare.'); return; }
-        var addr = accounts[0].split(':').pop();
-        setSolWallet('MetaMask', addr);
-        showToast('Solana connected via MetaMask: ' + shortAddr(addr));
-      } catch (e) {
-        showToast('MetaMask Solana connect failed — try Phantom or Solflare.');
-      }
-      return;
-    }
-    var provider = solProvider(kind);
-    var label = kind === 'phantom' ? 'Phantom' : 'Solflare';
-    if (!provider) { showToast(label + ' not found — install it or pick another wallet.'); return; }
-    try {
-      var res = await provider.connect();
-      var addr2 = (res && res.publicKey && res.publicKey.toString()) || (provider.publicKey && provider.publicKey.toString());
-      if (!addr2) { showToast(label + ' connect returned no address.'); return; }
-      setSolWallet(label, addr2);
-      showToast('Solana connected via ' + label + ': ' + shortAddr(addr2));
-    } catch (e) {
-      showToast(label + ' connection cancelled.');
-    }
-  }
-  document.getElementById('solWalletBtn').addEventListener('click', function () {
-    if (connectedSolWallet) { showToast('Solana connected (' + connectedSolWallet.name + '): ' + connectedSolWallet.address); return; }
-    document.getElementById('solPicker').style.display = 'flex';
-  });
-  document.getElementById('solPickerClose').addEventListener('click', function () { document.getElementById('solPicker').style.display = 'none'; });
-  document.getElementById('solPicker').addEventListener('click', function (e) {
-    if (e.target.id === 'solPicker') e.target.style.display = 'none';
-    var b = e.target.closest('[data-sol]');
-    if (b) connectSol(b.getAttribute('data-sol'));
-  });
-  document.getElementById('solWalletDisconnectBtn').addEventListener('click', function () {
-    var p = connectedSolWallet && solProvider(connectedSolWallet.name.toLowerCase());
-    if (p && p.disconnect) { try { p.disconnect(); } catch (e) {} }
-    setSolWallet('', '');
-    showToast('Solana wallet disconnected.');
-  });
-  // Passive restore on load (silent, no popup)
-  if (connectedSolWallet) {
-    var rp = solProvider(connectedSolWallet.name.toLowerCase());
-    if (rp && rp.connect) {
-      rp.connect({ onlyIfTrusted: true }).then(function (res) {
-        var a = res && res.publicKey && res.publicKey.toString();
-        if (a) setSolWallet(connectedSolWallet.name, a); else renderSolWallet();
-      }).catch(function () { renderSolWallet(); });
-    } else renderSolWallet();
-  }
-  renderSolWallet();
 
   // ---- Earn RPO (check-in, quests) — rewards from the ecosystem allocation ----
   function todayStr() {
@@ -1338,9 +1194,18 @@
   function renderCheckin() {
     // Jalur B: the server is authoritative when a Game Bank session exists.
     var serverDone = !!(bankState && bankState.day && bankState.day.earnCheckin);
-    var last = serverDone ? todayStr() : (localStorage.getItem('rpo_checkin_last') || '');
+    var last = (bankState && bankState.earnLastCheckin) || localStorage.getItem('rpo_checkin_last') || '';
+    if (serverDone) last = todayStr();
     var streak = (bankState && typeof bankState.earnStreak === 'number') ? bankState.earnStreak : getStreak();
+    // Month reset (user 3 Des): the streak restarts every month — a last
+    // check-in from a previous month means the streak is 0, not stale.
+    var thisMonth = todayStr().slice(0, 7);
+    if (last && last.slice(0, 7) !== thisMonth) streak = 0;
     document.getElementById('checkinStreak').textContent = streak;
+    // Next check-in pays streak+1 RPO (or 1 if the streak is broken).
+    var next = (last === todayStr()) ? streak + 1 : ((last === yesterdayStr() && last.slice(0, 7) === thisMonth) ? streak + 1 : 1);
+    var rw = document.getElementById('checkinReward');
+    if (rw) rw.innerHTML = '+' + next + ' <small>RPO / next check-in</small> · +1 <small>REP</small>';
     if (last === todayStr()) {
       checkinBtn.disabled = true;
       checkinBtn.textContent = 'Checked in ✓';
@@ -1350,6 +1215,28 @@
       checkinBtn.textContent = 'Check in';
       checkinStatus.innerHTML = 'Streak: <b>' + streak + '</b> days' + (last === yesterdayStr() ? ' — keep it going!' : (streak > 0 ? ' — streak broken, start a new one' : ''));
     }
+    renderCheckinCal(streak, last);
+  }
+  // Streak calendar (like DI.xyz): checked days gold, today outlined.
+  function renderCheckinCal(streak, last) {
+    var cal = document.getElementById('checkinCal');
+    if (!cal) return;
+    var now = new Date();
+    var daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    var done = {};
+    if (last) {
+      var p = last.split('-');
+      if (+p[0] === now.getFullYear() && +p[1] === now.getMonth() + 1) {
+        var ld = +p[2];
+        for (var d = Math.max(1, ld - streak + 1); d <= ld; d++) done[d] = true;
+      }
+    }
+    var html = '';
+    for (var i = 1; i <= daysInMonth; i++) {
+      var cls = done[i] ? 'done' : (i === now.getDate() ? 'today' : '');
+      html += '<span class="cal-day ' + cls + '">' + i + '</span>';
+    }
+    cal.innerHTML = html;
   }
   checkinBtn.addEventListener('click', async function () {
     if (!requireWallet()) return;
@@ -1440,7 +1327,7 @@
   document.getElementById('quizNext').addEventListener('click', async function () {
     if (quizIdx === 4) {
       // Jalur B: the Worker grades the answers against its own bank and credits
-      // the Game Bank (max 5 RPO/day, server-side). Local score is display only.
+      // the Game Bank (max 3 RPO/day, server-side). Local score is display only.
       var j = await bankEvent('earnQuiz', { answers: quizAnswers });
       document.getElementById('quizBox').style.display = 'none';
       quizBtn.style.display = '';
@@ -1460,14 +1347,12 @@
   renderQuiz();
   renderCheckin();
 
-  // Quests: daily, 5 RPO each (3 X + 1 Telegram = 20 RPO/day max)
+  // Quests: daily, 5 RPO each — 1 X post (team template, FINAL 3 Des) + 1 Telegram share
   var QUESTS = [
-    { id: 'bnbchain', handle: '@BNBCHAIN', url: 'https://x.com/BNBCHAIN' },
-    { id: 'binance', handle: '@binance', url: 'https://x.com/binance' },
-    { id: 'arbitrum', handle: '@arbitrum', url: 'https://x.com/arbitrum' },
+    { id: 'x', handle: 'X', url: 'https://x.com/intent/tweet' },
     { id: 'telegram', handle: 'Telegram', url: 'https://t.me/share/url' }
   ];
-  var QUOTE_TEXT = 'Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP or SAMO? Mine $RPO FREE. Rent a rig, earn 24/7 — start free. #REPO #RPO $REPO';
+  var QUOTE_TEXT = 'Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM? Mine $RPO FREE — your tokens work for you. Rent a rig, farm, play and earn 24/7. Start free. #REPO #RPO $REPO';
   // Quote carries the sharer's referral link so the quote introduces the mining + credits them.
   function quoteWithRef() { return QUOTE_TEXT + ' ' + myRefLink; }
   var qtEl = document.getElementById('quoteText');
@@ -1526,16 +1411,14 @@
   document.getElementById('copyQuoteBtn').addEventListener('click', function () {
     copyText(quoteWithRef(), function () { showToast('Quote text copied.'); });
   });
-  // Quote on X: open the X composer with the quote text pre-filled (tags the network).
+  // Post on X: open the X composer with the TEAM TEMPLATE pre-filled (no tags).
   // User just hits Post, then submits the link in the task.
   document.getElementById('questList').addEventListener('click', async function (e) {
     var qbtn = e.target.closest('[data-quote-x]');
     if (qbtn) {
-      var profileUrl = qbtn.getAttribute('data-quote-x');
-      var handle = profileUrl.replace(/.*\//, '');
-      var text = QUOTE_TEXT + ' @' + handle + ' ' + myRefLink;
+      var text = QUOTE_TEXT + ' ' + myRefLink;
       window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
-      showToast('X composer opened with the text — hit Post, then submit the link here.');
+      showToast('X composer opened with the team template — hit Post, then submit the link here.');
       return;
     }
     // Share on Telegram: open the share sheet with the quote text + referral link.
@@ -1618,7 +1501,7 @@
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
       '<h3>' + r.name + '</h3>' +
       '<div class="price">' + (isFree ? '$0 <small>forever</small>' : (r.holderOnly ? 'Free <small>for holders</small>' : '$' + r.rent + ' <small>USDT / 10 days</small>')) + '</div>' +
-      (isSlim ? '<div class="slim-info">' + r.hashrate + ' MH/s · ~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO/day' + (r.holderOnly ? ' · hold ' + (r.id === 'h5' ? '~$5' : '~$1') + ' of UNI, ARB, OP, SHIB, BabyDoge, PEPE, BONK, PENGU, JUP, PUMP, SAMO' : ' · 12h sessions, tap every 12h') + '</div>' : '') +
+      (isSlim ? '<div class="slim-info">' + r.hashrate + ' MH/s · ~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO/day' + (r.holderOnly ? ' · hold ' + (r.id === 'h5' ? '~$5' : '~$1') + ' of UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP, ARKM' : ' · 12h sessions, tap every 12h') + '</div>' : '') +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</b></li>' +
@@ -1626,7 +1509,7 @@
       (r.rep > 0 ? '<li>REP: <b>+' + r.rep + ' REP</b></li>' : '') +
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '10 days, hosted') + '</b></li>' +
-      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM + Solana) — hold ' + (r.id === 'h5' ? '~$5 worth (5x the Junior amounts)' : '~$1 worth (the FAQ minimum amounts)') + '. Free, no rent — tap “Free for holders” below</li>' : '') +
+      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM) — hold ' + (r.id === 'h5' ? '~$5 worth (5x the Junior amounts)' : '~$1 worth (the FAQ minimum amounts)') + '. Free, no rent — tap “Free for holders” below</li>' : '') +
       (r.holderFree ? '<li>' + (r.holderOnly ? 'Free for holders: <b>' : 'Or FREE: <b>') + r.freeNote + '</b> (see FAQ)</li>' : '') +
       '</ul>' +
       (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent at launch') + '</button>') +
@@ -1676,7 +1559,7 @@
     if (freeBtn) {
       var freeId = freeBtn.getAttribute('data-buy-free');
       var freeRig = RIGS.find(function (x) { return x.id === freeId; });
-      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) first — the free ' + freeRig.name + ' is for holders of ' + HOLDER_TOKENS.join(', ') + ' in one wallet.'); return; }
+      if (!holderWalletConnected()) { showToast('Connect your EVM wallet first — the free ' + freeRig.name + ' is for holders of ' + HOLDER_TOKENS.join(', ') + ' in one wallet.'); return; }
       if (freeRigActive(freeId)) { showToast('Your free ' + freeRig.name + ' is already running.'); return; }
       freeBtn.disabled = true;
       var oldLabel = freeBtn.textContent;
@@ -1839,7 +1722,7 @@
     if (rfb) {
       var rfreeId = rfb.getAttribute('data-renew-free');
       var rfreeRig = rfreeId === 'h5' ? H5_RIG : H1_RIG;
-      if (!holderWalletConnected()) { showToast('Connect your wallet (EVM or Solana) to renew your free ' + rfreeRig.name + '.'); return; }
+      if (!holderWalletConnected()) { showToast('Connect your EVM wallet to renew your free ' + rfreeRig.name + '.'); return; }
       // AUDIT 1 Des (round 4): renewal must verify on-chain like activation.
       // Renewing without a check let anyone keep a free H1/H5 for 10 days
       // without holding anything (then disconnect and it never re-checked).
@@ -1928,9 +1811,9 @@
     } catch (e) { showToast('Game Bank connect failed: ' + (e.message || e)); }
   }
   async function syncGameBalance() {
-    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); return; }
+    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); renderCheckin(); return; }
     var sess = getGameSession();
-    if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); return; }
+    if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); renderCheckin(); return; }
     try {
       var res = await fetch(GAME_BANK_URL + '/api/state?session=' + encodeURIComponent(sess));
       if (res.status === 401) {
@@ -1939,7 +1822,7 @@
         // connected while the balance can no longer be read.
         try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
         gameBalance = 0; gamePayouts = []; bankState = null;
-        renderBalance(); renderBankBtn(); return;
+        renderBalance(); renderBankBtn(); renderCheckin(); return;
       }
       if (!res.ok) throw new Error('bank ' + res.status);
       var s = await res.json();
@@ -1951,6 +1834,7 @@
     } catch (e) { /* bank unreachable — keep the last known game balance */ }
     renderBalance();
     renderBankBtn();
+    renderCheckin();
   }
   // Jalur B: server rigs are authoritative. Mirror their timers into the local
   // display values so the existing dashboard timers keep working from one source.

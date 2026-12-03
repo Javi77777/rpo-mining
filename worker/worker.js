@@ -23509,15 +23509,15 @@ var CROPS = {
 };
 var ANIMALS = {
   chicken: { price: 225, perDay: 2.5, feed: 0.25 },
-  goat: { price: 2250, perDay: 25, feed: 2.5 },
+  goat: { price: 2250, perDay: 27, feed: 2.7 },
   sheep: { price: 2070, perDay: 23, feed: 2.3 },
-  cow: { price: 22500, perDay: 250, feed: 25 }
+  cow: { price: 22500, perDay: 290, feed: 29 }
 };
 var TOOLS = {
   wood: { price: 225, perDay: 2.5, feed: 0.25 },
   stone: { price: 2070, perDay: 23, feed: 2.3 },
-  iron: { price: 2250, perDay: 25, feed: 2.5 },
-  diamond: { price: 22500, perDay: 250, feed: 25 }
+  iron: { price: 2250, perDay: 27, feed: 2.7 },
+  diamond: { price: 22500, perDay: 290, feed: 29 }
 };
 var FARM_BUILD = {
   cottage: { mats: { wood: 10 } },
@@ -23569,16 +23569,15 @@ var ANIMAL_FEED_SICK_AFTER = 7 * DAY;
 var TOOL_TREAT = 50;
 var TOOL_SICK_AFTER = 10 * DAY;
 var TOOL_FEED_SICK_AFTER = 7 * DAY;
-var PET_SICK_AFTER = 7 * DAY;
-var PET_TREAT = 50;
+var PETS = { cat: 0, dog: 0 };
 var TREAT_FEED_GRACE = 1 * HOUR;
 var CROP_WITHER_AFTER = 7 * DAY;
 var ROBOT_RENT = 300;
 var ROBOT_DAYS = 10;
-var WORKER_PAY = 3;
+var WORKER_PAY = 0;
 var FISH_PASS = { price: 15, casts: 3, odds: [{ w: "500g", p: 0.5, rpo: 2 }, { w: "1kg", p: 0.4, rpo: 5 }, { w: "3kg", p: 0.07, rpo: 15 }, { w: "7kg", p: 0.03, rpo: 25 }] };
-var PETS = { cat: 300, dog: 300 };
-var MEALS = { meal: { price: 5, hunger: 40, name: "Meal" }, feast: { price: 10, hunger: 80, name: "Feast" } };
+var MEALS = { meal: { price: 5, fedMs: 3 * DAY, name: "Meal" }, feast: { price: 10, fedMs: 7 * DAY, name: "Feast" } };
+var FED_CAP_MS = 90 * DAY;
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
@@ -23589,7 +23588,7 @@ var FREE_SESSION_MS = 12 * HOUR;
 var RIG_RENT_USDT = { junior: 0.25, mini: 0.42, lite: 0.78, pro: 1.25, max: 1.5 };
 var RENT_RECEIVER_TESTNET = "0x46D874325F2009F4C10199f466e257324b6a2a09";
 var RENT_TRANSFER_SIG = "Transfer(address,address,uint256)";
-var EARN_QUESTS = ["bnbchain", "binance", "arbitrum", "telegram"];
+var EARN_QUESTS = ["x", "telegram"];
 var QUIZ_BANK = [
   { q: "What is RPO?", opts: ["The token your rigs mine", "A stablecoin", "A wallet app", "A blockchain"], a: 0 },
   { q: "How long does a rig rental last?", opts: ["7 days", "15 days", "10 days", "1 day"], a: 2 },
@@ -23604,6 +23603,7 @@ var QUIZ_BANK = [
 ];
 var ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
   "https://javi77777.github.io",
+  "https://repomining.pages.dev",
   "https://rpo-game-bank.aura-spirits-game.workers.dev"
 ]);
 function allowedOrigin(request) {
@@ -23781,9 +23781,12 @@ function freshDay(date) {
     // Login streak claim (manual, user 2 Des): false until claimed once that day.
     streakClaimed: false,
     // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
+    // quizPaid tracks the RPO already paid for the quiz today (cap 3/day,
+    // enforced across calls — audit 4 Des leak fix).
     earnCheckin: false,
     quizAnswered: [],
     quizCorrect: 0,
+    quizPaid: 0,
     quests: {}
   };
 }
@@ -23810,10 +23813,15 @@ function freshAccount(wallet) {
     happiness: 50,
     lastWithdrawAt: 0,
     hunger: 100,
-    health: 100,
+    health: 1e3,
     sick: false,
     hungrySince: 0,
+    sickSince: 0,
     lastSeen: Date.now(),
+    // Fed clock (user 4 Des): fedUntil = the moment the fed time runs out.
+    // New players start fed for 3 days (one free Meal's worth of grace — the
+    // same ~3 days the old hunger bar gave before sickness could start).
+    fedUntil: Date.now() + 3 * DAY,
     land: [],
     inventory: {},
     meals: 0,
@@ -23823,7 +23831,7 @@ function freshAccount(wallet) {
     petLastCare: 0,
     petSick: false,
     petSickSince: 0,
-    // pets: sick if no Pet Care for 7 days (user 2 Des 13:10), never die
+    // pets NEVER get sick (user 4 Des) — fields kept for old saves/snapshot only
     guild: null,
     guildRepClaimed: false,
     visited: {},
@@ -23844,7 +23852,9 @@ function freshAccount(wallet) {
     referredBy: null,
     referredByCode: null,
     earnStreak: 0,
-    earnLastCheckin: null
+    earnLastCheckin: null,
+    refCredited: []
+    // referral queue keys already credited (idempotency, audit 4 Des)
   };
 }
 function ensureFarmShape(acct) {
@@ -24047,6 +24057,12 @@ function pendingWorkerRPO(acct, now) {
 function need(cond, msg) {
   if (!cond) throw new Error(msg);
 }
+function sickYield(acct, milli) {
+  return acct.sick ? Math.floor(milli / 2) : milli;
+}
+function sickNote(acct) {
+  return acct.sick ? " (\u{1F912} sick \u2014 yields halved, heal at the Hospital)" : "";
+}
 function pay(acct, milli, what) {
   need(Number.isInteger(milli) && milli >= 0, "bad amount");
   need(acct.balance >= milli, "Not enough RPO. " + (what || "") + " Need " + fmtRpo(milli) + " RPO.");
@@ -24097,7 +24113,7 @@ function robotTick(acct, now) {
     if (!robotOnPlot(acct, Math.floor(g.bed / FARM_BEDS_PER_PLOT), now, "crop")) continue;
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
-    acct.balance += M(c.sell * qty);
+    acct.balance += sickYield(acct, M(c.sell * qty));
     acct.rep += 1;
   }
 }
@@ -24144,7 +24160,7 @@ function workerTick(acct, now) {
     if (now < g.readyAt) continue;
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
-    acct.balance += M(c.sell * qty);
+    acct.balance += sickYield(acct, M(c.sell * qty));
     acct.rep += 1;
   }
   for (const k of Object.keys(ANIMALS)) {
@@ -24155,7 +24171,7 @@ function workerTick(acct, now) {
       const amt = animalPending(acct, k, refTime);
       if (amt > 0) {
         st.lastCollect = now;
-        acct.balance += M(amt);
+        acct.balance += sickYield(acct, M(amt));
       }
     }
   }
@@ -24167,7 +24183,7 @@ function workerTick(acct, now) {
       const amt = toolPending(acct, k, refTime);
       if (amt > 0) {
         st.lastCollect = now;
-        acct.balance += M(amt);
+        acct.balance += sickYield(acct, M(amt));
       }
     }
   }
@@ -24208,44 +24224,37 @@ function farmTick(acct, now) {
       st.sickSince = (st.lastCollect || now) + TOOL_SICK_AFTER;
     }
   }
-  if (acct.pets && acct.pets.length) {
-    if (!acct.petLastCare) acct.petLastCare = now;
-    else if (!acct.petSick && now - acct.petLastCare >= PET_SICK_AFTER) {
-      acct.petSick = true;
-      acct.petSickSince = acct.petLastCare + PET_SICK_AFTER;
-    }
-  }
 }
 function tickState(acct, now) {
   ensureFarmShape(acct);
-  if (acct.hunger === void 0) {
-    acct.hunger = 100;
-    acct.health = 100;
-    acct.sick = false;
-    acct.lastSeen = now;
+  if (acct.petSick) {
+    acct.petSick = false;
+    acct.petSickSince = 0;
   }
-  const mins = (now - (acct.lastSeen || now)) / MIN;
-  if (mins > 0) {
-    const hungerBefore = acct.hunger ?? 100;
-    acct.hunger = Math.max(0, hungerBefore - mins / 36);
-    const starveMins = Math.max(0, mins - hungerBefore * 36);
-    if (acct.hunger <= 0 && starveMins > 0) {
-      if (!acct.hungrySince) acct.hungrySince = now - starveMins * MIN;
-      const warnEnd = acct.hungrySince + 12 * HOUR;
-      if (now >= warnEnd) {
-        if (!acct.sick) {
-          acct.sick = true;
-          acct.health = Math.min(acct.health ?? 100, 50);
-        }
-        const drainStart = Math.max(now - starveMins * MIN, warnEnd);
-        const drainMins = Math.max(0, (now - drainStart) / MIN);
-        acct.health = Math.max(0, (acct.health ?? 100) - drainMins / 60 * 5);
-      }
-    } else if (acct.hunger > 0) {
-      acct.hungrySince = 0;
+  if ((acct.meals || 0) > 0 || (acct.feasts || 0) > 0) {
+    const add2 = (acct.meals || 0) * MEALS.meal.fedMs + (acct.feasts || 0) * MEALS.feast.fedMs;
+    acct.fedUntil = Math.min(Math.max(now, acct.fedUntil || 0) + add2, now + FED_CAP_MS);
+    acct.meals = 0;
+    acct.feasts = 0;
+  }
+  if (!acct.fedUntil) acct.fedUntil = now + 3 * DAY;
+  if (acct.sick) {
+    acct.hunger = 0;
+    acct.health = 0;
+  } else if (now < acct.fedUntil) {
+    acct.hunger = 100;
+    acct.health = 1e3;
+    acct.hungrySince = 0;
+  } else {
+    acct.hunger = 0;
+    if (!acct.hungrySince) acct.hungrySince = acct.fedUntil;
+    const elapsed = now - acct.hungrySince;
+    acct.health = Math.max(0, Math.round(1e3 - 1e3 * elapsed / (24 * HOUR)));
+    if (acct.health <= 0) {
+      acct.sick = true;
+      acct.health = 0;
+      acct.sickSince = acct.hungrySince + 24 * HOUR;
     }
-    if (acct.health <= 50 && acct.health > 0) acct.sick = true;
-    if (acct.health <= 0) acct.health = 0;
   }
   acct.lastSeen = now;
   const today = gameDate(now);
@@ -24284,15 +24293,34 @@ async function readRefQueue(kv, wallet) {
   try {
     list = await kv.list({ prefix });
   } catch {
-    return { total: 0, keys: [] };
+    return { total: 0, keys: [], entries: [] };
   }
   const keys = (list && list.keys || []).map((k) => k.name).filter((n2) => n2.startsWith(prefix));
   let total = 0;
+  const entries = [];
   for (const k of keys) {
     const e = await kv.get(k, "json").catch(() => null);
-    if (e && Number.isFinite(e.milli) && e.milli > 0) total += Math.floor(e.milli);
+    if (e && Number.isFinite(e.milli) && e.milli > 0) {
+      const m = Math.floor(e.milli);
+      total += m;
+      entries.push({ key: k, milli: m });
+    }
   }
-  return { total, keys };
+  return { total, keys, entries };
+}
+async function creditRefQueue(kv, acct) {
+  const refQ = await readRefQueue(kv, acct.wallet);
+  if (!Array.isArray(acct.refCredited)) acct.refCredited = [];
+  const already = new Set(acct.refCredited);
+  let added = 0;
+  for (const en of refQ.entries) {
+    if (already.has(en.key)) continue;
+    added += en.milli;
+    acct.refCredited.push(en.key);
+  }
+  acct.refCredited = acct.refCredited.filter((id2) => refQ.keys.includes(id2));
+  if (added > 0) acct.balance += added;
+  return refQ;
 }
 async function clearRefKeys(kv, keys) {
   for (const k of keys) {
@@ -24343,9 +24371,12 @@ function snapshot(acct) {
     rep: acct.rep,
     happiness: acct.happiness,
     hunger: Math.round(acct.hunger ?? 100),
-    health: Math.round(acct.health ?? 100),
+    health: Math.round(acct.health ?? 1e3),
     sick: !!acct.sick,
     hungrySince: acct.hungrySince || 0,
+    sickSince: acct.sickSince || 0,
+    fedUntil: acct.fedUntil || 0,
+    // fed clock (user 4 Des): fed while now < fedUntil
     land: acct.land,
     inventory: acct.inventory,
     meals: acct.meals,
@@ -24378,7 +24409,8 @@ function snapshot(acct) {
       for (const tier in acct.rigs || {}) total += rigPendingMilli(acct.rigs[tier], tier, Date.now()).milli;
       return R(total);
     })(),
-    earnStreak: acct.earnStreak || 0
+    earnStreak: acct.earnStreak || 0,
+    earnLastCheckin: acct.earnLastCheckin || null
   };
 }
 function questStatusKey(questId, xName, link) {
@@ -24402,10 +24434,11 @@ var EVENTS = {
     const pend = pendingEarnings(acct, now);
     need(pend.rpo > 0 || pend.rep > 0, "Nothing to collect yet. Earnings accrue in real time.");
     for (const pl of acct.land) pl.lastCollect = now;
-    acct.balance += M(pend.rpo);
+    const rpo = acct.sick ? Math.floor(pend.rpo / 2) : pend.rpo;
+    acct.balance += M(rpo);
     acct.rep += pend.rep;
     acct.missions.collect = true;
-    return { message: "\u{1F4B0} Collected " + fmtRpo(M(pend.rpo)) + " RPO" + (pend.rep ? " + " + pend.rep + " REP" : "") + "!" };
+    return { message: "\u{1F4B0} Collected " + fmtRpo(M(rpo)) + " RPO" + (pend.rep ? " + " + pend.rep + " REP" : "") + "!" + (acct.sick ? " (\u{1F912} sick \u2014 yields halved)" : "") };
   },
   buyLand(acct, p, now, ctx) {
     const L = LAND[p.tier];
@@ -24592,9 +24625,10 @@ var EVENTS = {
     need(now - g.plantedAt >= c.hours * HOUR, "Not ready yet.");
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     const qty = g.qty || 1;
-    acct.balance += M(c.sell * qty);
+    const credit = sickYield(acct, M(c.sell * qty));
+    acct.balance += credit;
     acct.rep += 1;
-    return { message: "\u{1F33E} Harvested " + qty + "\xD7 " + g.crop + " and sold it for +" + fmtRpo(M(c.sell * qty)) + " RPO +1 REP." };
+    return { message: "\u{1F33E} Harvested " + qty + "\xD7 " + g.crop + " and sold it for +" + fmtRpo(credit) + " RPO +1 REP." + sickNote(acct) };
   },
   sellCrop(acct, p, now) {
     const bed = Number(p.bed);
@@ -24649,8 +24683,9 @@ var EVENTS = {
     const amt = animalPending(acct, p.k, refTime);
     need(amt > 0, "Nothing to collect yet \u2014 produce accrues daily.");
     st.lastCollect = now;
-    acct.balance += M(amt);
-    return { message: "Sold produce for +" + fmtRpo(M(amt)) + " RPO." + (st.sick ? " Your animals are still sick \u2014 treat them for 50 RPO to make them produce again." : "") };
+    const credit = sickYield(acct, M(amt));
+    acct.balance += credit;
+    return { message: "Sold produce for +" + fmtRpo(credit) + " RPO." + (st.sick ? " Your animals are still sick \u2014 treat them for 50 RPO to make them produce again." : "") + sickNote(acct) };
   },
   feedAnimal(acct, p, now) {
     const a = ANIMALS[p.k];
@@ -24676,14 +24711,6 @@ var EVENTS = {
     st.lastCollect = now;
     st.treatedAt = now;
     return { message: "\u{1F48A} Treated your animals \u2014 healthy and producing again!" + (pend > 0 ? " Also sold the produce from before they got sick: +" + fmtRpo(M(pend)) + " RPO." : "") + " \u26A0\uFE0F They are still hungry \u2014 feed them now or they will fall sick again within an hour." };
-  },
-  treatPet(acct, p, now) {
-    need(acct.pets.length > 0 && acct.petSick, "No sick pet to treat.");
-    pay(acct, M(PET_TREAT), "Need " + PET_TREAT + " RPO to treat your pets.");
-    acct.petSick = false;
-    acct.petSickSince = 0;
-    acct.petLastCare = now;
-    return { message: "\u{1F48A} Treated your pets \u2014 healthy and happy again!" };
   },
   sellAnimal(acct, p, now, ctx) {
     const a = ANIMALS[p.k];
@@ -24740,8 +24767,9 @@ var EVENTS = {
     const amt = toolPending(acct, p.k, refTime);
     need(amt > 0, "Nothing to collect yet \u2014 ore accrues daily.");
     st.lastCollect = now;
-    acct.balance += M(amt);
-    return { message: "Sold ore for +" + fmtRpo(M(amt)) + " RPO." + (st.sick ? " Your tools are still dull \u2014 repair them for 50 RPO to make them produce again." : "") };
+    const credit = sickYield(acct, M(amt));
+    acct.balance += credit;
+    return { message: "Sold ore for +" + fmtRpo(credit) + " RPO." + (st.sick ? " Your tools are still dull \u2014 repair them for 50 RPO to make them produce again." : "") + sickNote(acct) };
   },
   maintainTool(acct, p, now) {
     const t = TOOLS[p.k];
@@ -24848,15 +24876,13 @@ Object.assign(EVENTS, {
     if (k === "petcare") {
       need((acct.day.petcare || 0) < 1, "\u{1F43E} Pets already cared for today. Come back tomorrow!");
       need(acct.pets.length > 0, "\u{1F43E} Buy a pet at the Pet Shop first.");
-      need(!acct.petSick, "\u{1F43E} Your pets are sick \u2014 treat them first (50 RPO).");
-      const n2 = acct.pets.length;
-      pay(acct, M(5 * n2), "Not enough RPO.");
-      acct.balance += M(10 * n2);
-      acct.rep += n2;
+      pay(acct, M(1), "Not enough RPO.");
+      const credit = sickYield(acct, M(3));
+      acct.balance += credit;
       acct.act[k] = now;
       acct.day.petcare = (acct.day.petcare || 0) + 1;
       acct.petLastCare = now;
-      return { message: "\u{1F43E} Pet Care done! +" + 10 * n2 + " RPO, +" + n2 + " REP (cost " + 5 * n2 + " RPO)." };
+      return { message: "\u{1F43E} Pet Care done! +" + fmtRpo(credit) + " RPO (cost 1 RPO)." + sickNote(acct) };
     }
     throw new Error("Unknown activity.");
   },
@@ -24910,14 +24936,16 @@ Object.assign(EVENTS, {
   // ---- Jalur B: web earn (check-in / quiz / quests) — caps enforced server-side ----
   earnCheckin(acct, p, now) {
     need(!acct.day.earnCheckin, "\u2705 Already checked in today. Come back tomorrow!");
+    const today = gameDate(now);
     const yday = gameDate(now - DAY);
-    acct.earnStreak = acct.earnLastCheckin === yday ? (acct.earnStreak || 0) + 1 : 1;
-    acct.earnLastCheckin = gameDate(now);
-    const reward = acct.earnStreak % 7 === 0 ? 2 : 1;
+    const sameMonth = !!(acct.earnLastCheckin && acct.earnLastCheckin.slice(0, 7) === today.slice(0, 7));
+    acct.earnStreak = sameMonth && acct.earnLastCheckin === yday ? (acct.earnStreak || 0) + 1 : 1;
+    acct.earnLastCheckin = today;
+    const reward = acct.earnStreak;
     acct.balance += M(reward);
-    acct.rep += reward;
+    acct.rep += 1;
     acct.day.earnCheckin = true;
-    return { message: reward === 2 ? "\u{1F389} Day 7 streak bonus! +2 RPO +2 REP claimed." : "\u2705 Checked in! +" + reward + " RPO +" + reward + " REP. Streak: " + acct.earnStreak + " day" + (acct.earnStreak > 1 ? "s" : "") + "." };
+    return { message: "\u2705 Checked in! +" + reward + " RPO +1 REP. Streak: " + acct.earnStreak + " day" + (acct.earnStreak > 1 ? "s" : "") + "." };
   },
   earnQuiz(acct, p, now) {
     const answers = p.answers;
@@ -24934,11 +24962,13 @@ Object.assign(EVENTS, {
       if (a.a === QUIZ_BANK[a.q].a) correct++;
     }
     day.quizCorrect = (day.quizCorrect || 0) + correct;
-    if (correct > 0) {
-      acct.balance += M(correct);
-      acct.rep += correct;
+    const credit = Math.min(correct, Math.max(0, 3 - (day.quizPaid || 0)));
+    day.quizPaid = (day.quizPaid || 0) + credit;
+    if (credit > 0) {
+      acct.balance += M(credit);
+      acct.rep += credit;
     }
-    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + correct + " RPO +" + correct + " REP." : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
+    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + credit + " RPO +" + credit + " REP" + (credit < correct ? " (max 3/day reached)." : ".") : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
   },
   earnQuest(acct, p, now) {
     const questId = p.questId;
@@ -24990,45 +25020,37 @@ Object.assign(EVENTS, {
     need(acct.pets.length < 2, "\u{1F43E} You already have both pets! Max 1 cat + 1 dog.");
     pay(acct, M(price), "Not enough RPO.");
     acct.pets.push(p.k);
-    return { message: "You adopted a pet! Pet Care pays 10 RPO a day (food costs 5 RPO)." };
+    return { message: "You adopted a pet \u2014 free! Pet Care pays 3 RPO a day (food costs 1 RPO)." };
   },
   buyFood(acct, p, now) {
     const m0 = MEALS[p.kind];
     need(m0 !== void 0, "Unknown meal.");
     const price = m0.price;
     pay(acct, M(price), "Not enough RPO.");
-    if (p.kind === "meal") acct.meals++;
-    else acct.feasts++;
-    return { message: "\u{1F37D}\uFE0F Bought a meal for " + price + " RPO." };
-  },
-  eatMeal(acct, p, now) {
-    const m = MEALS[p.kind];
-    need(m, "Unknown meal.");
-    if (p.kind === "meal") {
-      need(acct.meals > 0, "No meals in inventory.");
-      acct.meals--;
-    } else {
-      need(acct.feasts > 0, "No feasts in inventory.");
-      acct.feasts--;
+    acct.fedUntil = Math.min(Math.max(now, acct.fedUntil || 0) + m0.fedMs, now + FED_CAP_MS);
+    if (!acct.sick && now < acct.fedUntil) {
+      acct.hunger = 100;
+      acct.health = 1e3;
+      acct.hungrySince = 0;
     }
-    acct.hunger = Math.min(100, (acct.hunger ?? 100) + m.hunger);
-    if ((acct.hunger ?? 0) > 0) acct.hungrySince = 0;
-    if (!acct.sick && (acct.health ?? 100) < 100) acct.health = Math.min(100, (acct.health ?? 100) + 5);
-    return { message: "\u{1F60B} You ate a " + m.name + ". Hunger: " + Math.round(acct.hunger) + "/100" + (acct.sick ? " (still sick \u2014 heal at the Hospital)" : "") + "." };
+    return { message: "\u{1F37D}\uFE0F Ate a " + m0.name + " for " + price + " RPO \u2014 fed for " + m0.fedMs / DAY + " days." + (acct.sick ? " (Still sick \u2014 heal at the Hospital to recover.)" : "") };
   },
   heal(acct, p, now) {
     pay(acct, M(100), "Need 100 RPO to heal.");
-    acct.health = 100;
+    acct.health = 1e3;
     acct.sick = false;
-    acct.hungrySince = 0;
-    acct.hunger = Math.max(acct.hunger ?? 100, 20);
-    return { message: "\u{1F3E5} Healed! Health back to 100. Remember to eat regularly." };
+    acct.sickSince = 0;
+    if (now < (acct.fedUntil || 0)) {
+      acct.hunger = 100;
+      acct.hungrySince = 0;
+    } else {
+      acct.hunger = 0;
+      acct.hungrySince = now;
+    }
+    return { message: "\u{1F3E5} Healed! Health back to 1000. Remember to eat regularly." };
   },
   visitPark(acct, p, now) {
-    need(now - (acct.parkAt || 0) >= 6 * HOUR, "\u23F3 The park needs a rest. Come back in 6 hours.");
-    acct.parkAt = now;
-    acct.balance += M(1);
-    return { message: "\u{1F333} Lovely walk in the park! +1 RPO." };
+    return { message: "\u{1F333} The park is closed." };
   },
   visitFriend(acct, p, now) {
     need(FRIENDS.includes(p.id), "Unknown friend.");
@@ -25068,11 +25090,12 @@ function activityFishing(acct, now) {
       break;
     }
   }
-  acct.balance += M(rpo);
+  const credit = sickYield(acct, M(rpo));
+  acct.balance += credit;
   acct.rep += 1;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
-  return { message: "\u{1F3A3} Caught a fish (" + w + ")! +" + fmtRpo(M(rpo)) + " RPO, +1 REP.", extra: { weight: w, rpo } };
+  return { message: "\u{1F3A3} Caught a fish (" + w + ")! +" + fmtRpo(credit) + " RPO, +1 REP." + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
 }
 var WalletLock = class {
   constructor(state, env) {
@@ -25289,8 +25312,7 @@ var rpo_game_bank_default = {
       try {
         return await withWalletLock(env, wallet, async () => {
           const acct = await loadAccount(kv, wallet);
-          const refQ = await readRefQueue(kv, wallet);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
           await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
@@ -25382,8 +25404,7 @@ var rpo_game_bank_default = {
           if (await kv.get(evtKey)) return J({ error: "event already processed (replay rejected)" }, 409);
           await kv.put(evtKey, "1", { expirationTtl: 604800 });
           const acct = await loadAccount(kv, wallet);
-          const refQ = await readRefQueue(kv, wallet);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
           const stock = await loadStock(kv);
           const ctx = { stock };
@@ -25507,8 +25528,7 @@ var rpo_game_bank_default = {
           if (!ok) return J({ error: "Rent payment not found on-chain (wrong tx, failed tx, wrong amount, or RPC unreachable) \u2014 check the tx hash and try again." }, 400);
           const acct = await loadAccount(kv, w);
           tickState(acct, Date.now());
-          const refQ = await readRefQueue(kv, w);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          const refQ = await creditRefQueue(kv, acct);
           const rig = (acct.rigs || {})[tier];
           if (rig && rig.end > Date.now()) return J({ error: "You already have an active " + tier + " rental." }, 400);
           if (!acct.rigs) acct.rigs = {};
@@ -25611,10 +25631,13 @@ var rpo_game_bank_default = {
             if (refWallet && String(refWallet).toLowerCase() !== wallet) {
               referrer = String(refWallet).toLowerCase();
               if (!acct.referredBy) {
-                const count = await kv.get("refcount:" + referrer, "json").catch(() => null) || 0;
+                const count = await withWalletLock(env, referrer, async () => {
+                  const c2 = await kv.get("refcount:" + referrer, "json").catch(() => null) || 0;
+                  await kv.put("refcount:" + referrer, JSON.stringify(c2 + 1));
+                  return c2;
+                });
                 pct = count < 25 ? 5 : 1;
                 await kv.put("reflink:" + wallet, JSON.stringify({ referrer, pct }));
-                await kv.put("refcount:" + referrer, JSON.stringify(count + 1));
                 acct.referredBy = referrer;
               } else {
                 const link = await kv.get("reflink:" + wallet, "json").catch(() => null);
@@ -25646,8 +25669,7 @@ var rpo_game_bank_default = {
       try {
         return await withWalletLock(env, w, async () => {
           const acct = await loadAccount(kv, w);
-          const refQ = await readRefQueue(kv, w);
-          if (refQ.total > 0) acct.balance += refQ.total;
+          const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
           if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
