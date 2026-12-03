@@ -383,7 +383,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
-          <p class="small">Walk with <b>WASD / arrow keys</b> or click a spot to walk there. Press <b>E</b> near a building or a person to interact. Talk to the 5 NPCs (Sophia, Oliver, Harper, Max, Emma) — they give tips and prices. Zoom with the mouse wheel or the + / − buttons.</p>
+          <p class="small">Walk with <b>WASD / arrow keys</b> or click a spot to walk there. Press <b>E</b> near a building or a person to interact. Talk to the 11 NPCs — Sophia, Oliver, Harper, Max, Emma, Milo, Bella, Felix, Nora, Kai and Ruby — they give tips and prices. New faces are arriving for the Visit feature (coming soon). Zoom with the mouse wheel or the + / − buttons.</p>
         </div>
         <div class="card">
           <h3>🤖 1️⃣1️⃣ Rent a Robot — 300 RPO / 10 days per plot</h3>
@@ -3048,6 +3048,12 @@ const MAP_NPCS = [
   {name:'Harper', emoji:'🎣', role:'Fisher', zoneLabel:'Lake Shore', x:31*TILE, y:10*TILE, tx:31*TILE, ty:10*TILE, wait:0, zone:{x0:28,x1:36,y0:9.3,y1:10.8}},
   {name:'Max', emoji:'🧑‍🔧', role:'Builder', zoneLabel:'Main Street', x:22*TILE, y:16*TILE, tx:22*TILE, ty:16*TILE, wait:0, zone:{x0:20,x1:26,y0:15,y1:17}},
   {name:'Emma', emoji:'🏪', role:'Shopkeeper', zoneLabel:'Main Street', x:19*TILE, y:16.5*TILE, tx:19*TILE, ty:16.5*TILE, wait:0, zone:{x0:14,x1:26,y0:15,y1:17}},
+  {name:'Milo', emoji:'⛏️', role:'Miner', zoneLabel:'Mine', x:11*TILE, y:7*TILE, tx:11*TILE, ty:7*TILE, wait:0, zone:{x0:9,x1:13,y0:6,y1:8.5}},
+  {name:'Bella', emoji:'🐄', role:'Rancher', zoneLabel:'Pasture', x:5*TILE, y:9.5*TILE, tx:5*TILE, ty:9.5*TILE, wait:0, zone:{x0:2.5,x1:8.5,y0:8.3,y1:10.6}},
+  {name:'Felix', emoji:'🔨', role:'Blacksmith', zoneLabel:'Main Street', x:23*TILE, y:16*TILE, tx:23*TILE, ty:16*TILE, wait:0, zone:{x0:20,x1:26,y0:15,y1:17}},
+  {name:'Nora', emoji:'💼', role:'Office Worker', zoneLabel:'Civic Center', x:6*TILE, y:16*TILE, tx:6*TILE, ty:16*TILE, wait:0, zone:{x0:2.5,x1:11,y0:15,y1:17}},
+  {name:'Kai', emoji:'📦', role:'Courier', zoneLabel:'Main Street', x:15*TILE, y:16*TILE, tx:15*TILE, ty:16*TILE, wait:0, zone:{x0:13,x1:19,y0:15,y1:17}},
+  {name:'Ruby', emoji:'🐾', role:'Pet Lover', zoneLabel:'Park', x:32*TILE, y:14*TILE, tx:32*TILE, ty:14*TILE, wait:0, zone:{x0:28,x1:36,y0:12,y1:16}},
 ];
 const NPC_LINES = {
   Sophia: [
@@ -3079,6 +3085,42 @@ const NPC_LINES = {
     'Small Land is only 20,250 RPO — land + building in one package. That is the cheapest way into the city.',
     'You can sell your land back to us for 95% of the price — no waiting for a buyer.',
     'Land and shop are sold together — one package, one price.',
+  ],
+  Milo: [
+    'This mountain is full of ore! Buy a Metal Plot (1,000 RPO) and a pickaxe in the Metal section of My Farm — it mines ore every day, and we buy the ore back.',
+    'A dull pickaxe stops producing. Maintain it every day — Wood 0.25, Stone 2.3, Iron 2.7, Diamond 29 RPO — or repair it for 50 RPO.',
+    'Collect your ore every 7 days. The cart by the entrance is always full by then!',
+    'The Diamond Pickaxe is the big one — 22,500 RPO, but it mines 290 ore a day.',
+  ],
+  Bella: [
+    'The pasture is my home! Build a barn first, then buy animals — Chicken 225, Goat 2,250, Sheep 2,070, Cow 22,500 RPO.',
+    'Feed your animals every day (Chicken 0.25, Goat 2.7, Sheep 2.3, Cow 29 RPO) — unfed for 7 days, they get sick.',
+    'Collect eggs, milk and wool within 10 days or the animal gets sick. Treat it for 50 RPO and it is fine again.',
+    'Nothing ever dies here — a sick animal just stops producing until you treat it. Budi the worker feeds them for you when your balance covers it.',
+  ],
+  Felix: [
+    'I shape ore into pickaxes — Wood, Stone, Iron, Diamond. Stronger metal, richer ore.',
+    'A barn costs 5 wood + 2 stone. Buy the materials in the Market first, then build it on your farm.',
+    'Wood is 50 RPO, stone is 100. Cheap materials, big farm — same as Max always says.',
+    'Keep your tools maintained and they will never let you down. A dull edge is a lazy edge!',
+  ],
+  Nora: [
+    'The Civic Center hosts the city festivals and gatherings — keep an eye out for announcements.',
+    'Missions pay REP — check the Missions tab every day. REP is the community share.',
+    'I file the city records: every land, every shop, every farm in REPO City is on my list.',
+    'Work hard, save RPO, and one day that Prime Land will have your name on it.',
+  ],
+  Kai: [
+    'I walk every street in REPO City — Main Street, the Farm, the Lake Shore. I know them all by heart!',
+    'Soon you will be able to visit your friends’ cities the same way I walk mine. The Visit feature is coming soon!',
+    'A parcel for you? Not yet — but when Visit opens, I will be the first one on the road.',
+    'If you are lost, follow Main Street — everything in the city branches off it.',
+  ],
+  Ruby: [
+    'Pets are the best! A cat or a dog is FREE — Pet Care pays 3 RPO a day and food costs only 1 RPO.',
+    'You can have one cat and one dog. They never get sick, they just love the attention.',
+    'I walk my dog in this park every day. The butterflies here are almost as cute as he is!',
+    'Adopt a pet at the Pet Shop — look for the paw prints on the purple building.',
   ],
 };
 let npcChat = null;
@@ -3195,6 +3237,8 @@ function mapStep(dt){
 /* ---------- bangunan mirip aslinya (per jenis) ---------- */
 function drawBuilding(ctx, b, isNight){
   const x=b.x, y=b.y, w=b.w, h=b.h;
+  // soft drop shadow so buildings sit on the street, not float on it
+  ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fillRect(x+5, y+7, w, h);
   ctx.fillStyle=b.color; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2; ctx.strokeRect(x+1, y+1, w-2, h-2);
   const win=function(wx, wy, ww, wh){
@@ -3202,6 +3246,9 @@ function drawBuilding(ctx, b, isNight){
     ctx.fillStyle = isNight ? '#ffd97a' : '#2b3a4a';
     ctx.fillRect(wx, wy, ww, wh);
     ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect(wx, wy, ww, wh);
+    // window cross-bars (mullions) — reads as a real window, day or night
+    ctx.strokeStyle='rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.moveTo(wx+ww/2, wy); ctx.lineTo(wx+ww/2, wy+wh); ctx.moveTo(wx, wy+wh/2); ctx.lineTo(wx+ww, wy+wh/2); ctx.stroke();
   };
   const door=function(dx, dw, dh){
     ctx.fillStyle = isNight ? '#ffca6a' : '#4a3220';
@@ -3300,7 +3347,7 @@ function drawBuilding(ctx, b, isNight){
 }
 
 /* ---------- people: clear chibi figures (not just emoji) ---------- */
-const ROLE_ACCENT = {Farmer:'#4c8a3f', Chef:'#e07b39', Fisher:'#2b8a8a', Builder:'#f5c518', 'Office Worker':'#334155', Courier:'#b45309', Blacksmith:'#c0392b', Shopkeeper:'#2e7d32', Student:'#3b82f6', 'Pet Lover':'#ec4899'};
+const ROLE_ACCENT = {Farmer:'#4c8a3f', Chef:'#e07b39', Fisher:'#2b8a8a', Builder:'#f5c518', Miner:'#9a9a9a', Rancher:'#a0522d', Blacksmith:'#c0392b', 'Office Worker':'#334155', Courier:'#b45309', Shopkeeper:'#2e7d32', Student:'#3b82f6', 'Pet Lover':'#ec4899'};
 function robotLook(role, id, o){
   let h = 0; for (const ch of String(id||'')) h += ch.charCodeAt(0);
   const accents = ['#22d3ee','#e8c85a','#ff5a5a','#a78bfa'];
@@ -3368,9 +3415,18 @@ function drawFarm(ctx){
     ctx.beginPath(); ctx.arc(hx+hw-17+Math.sin(ph*5+k)*4, hy-16-ph*34, 2.5+ph*5, 0, Math.PI*2); ctx.fill();
   }
   ctx.globalAlpha=1;
-  ctx.fillStyle='#ffd97a'; ctx.fillRect(hx+12, hy+28, 16, 14);
-  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect(hx+12, hy+28, 16, 14);
+  // two windows with green shutters + a flower box
+  ctx.fillStyle='#2e7d32';
+  ctx.fillRect(hx+6, hy+28, 5, 14); ctx.fillRect(hx+29, hy+28, 5, 14);
+  ctx.fillRect(hx+hw-36, hy+28, 5, 14); ctx.fillRect(hx+hw-13, hy+28, 5, 14);
+  ctx.fillStyle='#ffd97a'; ctx.fillRect(hx+12, hy+28, 16, 14); ctx.fillRect(hx+hw-30, hy+28, 16, 14);
+  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1;
+  ctx.strokeRect(hx+12, hy+28, 16, 14); ctx.strokeRect(hx+hw-30, hy+28, 16, 14);
+  ctx.beginPath(); ctx.moveTo(hx+20, hy+28); ctx.lineTo(hx+20, hy+42); ctx.moveTo(hx+hw-22, hy+28); ctx.lineTo(hx+hw-22, hy+42); ctx.stroke();
+  ctx.fillStyle='#8a5a2b'; ctx.fillRect(hx+9, hy+44, 22, 6);
+  ctx.fillStyle='#ff8fb3'; ctx.fillRect(hx+12, hy+41, 3, 3); ctx.fillRect(hx+19, hy+41, 3, 3); ctx.fillRect(hx+26, hy+41, 3, 3);
   ctx.fillStyle='#4a3220'; ctx.fillRect(hx+hw/2-9, hy+hh-24, 18, 24);
+  ctx.fillStyle='#9a9a9a'; ctx.fillRect(hx+hw/2-13, hy+hh, 26, 4); // door step
   // --- barn (top-right of the farm) ---
   const bx=5.0*TILE, by=2.2*TILE, bw=2.2*TILE, bh=1.5*TILE;
   ctx.fillStyle='#a33327'; ctx.fillRect(bx, by+16, bw, bh-16);
@@ -3379,6 +3435,19 @@ function drawFarm(ctx){
   ctx.strokeStyle='#f5f0e6'; ctx.lineWidth=3;
   ctx.strokeRect(bx+bw/2-14, by+bh-26, 28, 26);
   ctx.beginPath(); ctx.moveTo(bx+bw/2-14, by+bh-26); ctx.lineTo(bx+bw/2+14, by+bh); ctx.moveTo(bx+bw/2+14, by+bh-26); ctx.lineTo(bx+bw/2-14, by+bh); ctx.stroke();
+  // loft window on the barn gable
+  ctx.fillStyle='#ffd97a'; ctx.fillRect(bx+bw/2-7, by+6, 14, 12);
+  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect(bx+bw/2-7, by+6, 14, 12);
+  ctx.beginPath(); ctx.moveTo(bx+bw/2, by+6); ctx.lineTo(bx+bw/2, by+18); ctx.stroke();
+  // grain silo beside the barn (tall cylinder + dome cap)
+  const sx=7.35*TILE, sy=1.9*TILE, sw=0.8*TILE, sh=1.9*TILE;
+  ctx.fillStyle='#b8c0cc'; ctx.fillRect(sx, sy, sw, sh);
+  ctx.fillStyle='#8a94a0';
+  ctx.beginPath(); ctx.arc(sx+sw/2, sy, sw/2, Math.PI, 0); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(sx+4, sy+4, 5, sh-8);
+  ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=1;
+  for (let bnd=1;bnd<4;bnd++){ ctx.beginPath(); ctx.moveTo(sx, sy+bnd*sh/4); ctx.lineTo(sx+sw, sy+bnd*sh/4); ctx.stroke(); }
+  ctx.strokeRect(sx, sy, sw, sh);
   // --- garden beds on the map (decorative: the first 5 beds only, the rest live in the bed cards) ---
   for (let i=0;i<Math.min(bedCapacity(),5);i++){
     const bx2=2.3*TILE+i*(1.15*TILE+8), by2=4.3*TILE, bw2=1.1*TILE, bh2=1.1*TILE;
@@ -3415,6 +3484,47 @@ function drawFarm(ctx){
     ctx.font='bold 10px sans-serif'; ctx.fillStyle='rgba(255,255,255,.75)';
     ctx.fillText(String(i+1), bx2+7, by2+bh2-7);
   }
+  // --- low wooden fence around the garden beds (gap = entrance, south side) ---
+  (function(){
+    const fx0=2.1*TILE, fy0=4.05*TILE, fx1=9.5*TILE, fy1=5.65*TILE, gap0=5.2*TILE, gap1=6.2*TILE;
+    ctx.strokeStyle='#8a6a42'; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(fx0, fy0+3); ctx.lineTo(fx1, fy0+3); ctx.moveTo(fx0, fy0+9); ctx.lineTo(fx1, fy0+9);
+    ctx.moveTo(fx0, fy1-3); ctx.lineTo(gap0, fy1-3); ctx.moveTo(gap1, fy1-3); ctx.lineTo(fx1, fy1-3);
+    ctx.moveTo(fx0, fy1-9); ctx.lineTo(gap0, fy1-9); ctx.moveTo(gap1, fy1-9); ctx.lineTo(fx1, fy1-9);
+    ctx.moveTo(fx0+3, fy0); ctx.lineTo(fx0+3, fy1); ctx.moveTo(fx0+9, fy0); ctx.lineTo(fx0+9, fy1);
+    ctx.moveTo(fx1-3, fy0); ctx.lineTo(fx1-3, fy1); ctx.moveTo(fx1-9, fy0); ctx.lineTo(fx1-9, fy1);
+    ctx.stroke();
+    ctx.fillStyle='#8a6a42';
+    for (let px=fx0; px<=fx1; px+=24){
+      ctx.fillRect(px-2, fy0-1, 4, 11);
+      if (px<gap0 || px>gap1) ctx.fillRect(px-2, fy1-10, 4, 11);
+    }
+    for (let py=fy0+12; py<fy1; py+=24){
+      ctx.fillRect(fx0-1, py-2, 11, 4);
+      ctx.fillRect(fx1-10, py-2, 11, 4);
+    }
+  })();
+  // --- scarecrow at the end of the beds ---
+  (function(){
+    const scx=9.35*TILE, scy=4.9*TILE;
+    ctx.strokeStyle='#6b4423'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(scx, scy-16); ctx.lineTo(scx, scy+20); ctx.moveTo(scx-13, scy-6); ctx.lineTo(scx+13, scy-6); ctx.stroke();
+    ctx.fillStyle='#f5d0a9'; ctx.beginPath(); ctx.arc(scx, scy-20, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#e8c85a';
+    ctx.beginPath(); ctx.moveTo(scx-9, scy-23); ctx.lineTo(scx+9, scy-23); ctx.lineTo(scx, scy-31); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#3b82f6'; ctx.fillRect(scx-11, scy-6, 22, 14);
+    ctx.fillStyle='#e8c85a'; ctx.fillRect(scx-11, scy+8, 4, 6); ctx.fillRect(scx+7, scy+8, 4, 6);
+  })();
+  // --- hay bales between the beds and the pond ---
+  [[5.3,6.05],[6.35,6.3]].forEach(function(p){
+    const hx2=p[0]*TILE, hy2=p[1]*TILE;
+    ctx.fillStyle='#e8c85a';
+    ctx.beginPath(); ctx.ellipse(hx2, hy2, 15, 10, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#c9a83e'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.ellipse(hx2, hy2, 9, 5, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(hx2, hy2, 4, 2, 0, 0, Math.PI*2); ctx.stroke();
+  });
   // --- farm pond (bottom-right corner, fish here) ---
   const px=7.7*TILE, py=6.4*TILE, pw=1.2*TILE, ph=1.3*TILE;
   ctx.fillStyle='#2b6cb0';
@@ -3440,6 +3550,25 @@ function drawFarm(ctx){
     const gx=p[0]*TILE, gy=p[1]*TILE;
     ctx.beginPath(); ctx.moveTo(gx, gy+8); ctx.lineTo(gx-3, gy); ctx.moveTo(gx+3, gy+8); ctx.lineTo(gx+3, gy+1); ctx.moveTo(gx+6, gy+8); ctx.lineTo(gx+9, gy+2); ctx.stroke();
   });
+  // --- windmill with turning blades (east edge of the farm) ---
+  (function(){
+    const wx=9.3*TILE, wy=7.7*TILE, hubX=wx+14, hubY=wy-46;
+    ctx.fillStyle='#a9805a';
+    ctx.beginPath(); ctx.moveTo(wx-1, wy); ctx.lineTo(wx+5, wy-46); ctx.lineTo(wx+23, wy-46); ctx.lineTo(wx+29, wy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#7e2a20';
+    ctx.beginPath(); ctx.moveTo(wx+3, wy-46); ctx.lineTo(wx+14, wy-56); ctx.lineTo(wx+25, wy-46); ctx.closePath(); ctx.fill();
+    for (let k=0;k<4;k++){
+      const a = mapTime*0.9 + k*Math.PI/2;
+      const ex = hubX + Math.cos(a)*26, ey = hubY + Math.sin(a)*26;
+      ctx.strokeStyle='#6b4423'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(hubX, hubY); ctx.lineTo(ex, ey); ctx.stroke();
+      const mx2 = hubX + Math.cos(a)*18, my2 = hubY + Math.sin(a)*18;
+      ctx.fillStyle='rgba(245,240,230,.92)';
+      ctx.fillRect(mx2-6, my2-3, 12, 6);
+    }
+    ctx.fillStyle='#4a3220'; ctx.beginPath(); ctx.arc(hubX, hubY, 3.5, 0, Math.PI*2); ctx.fill();
+  })();
   // --- ayam peliharaan jalan-jalan di dekat barn (visual saja, ikut jumlah ayam pemain, maks 3) ---
   const nChick = Math.min(3, ((S.farm.animals||{}).chicken||{count:0}).count||0);
   ctx.font='18px sans-serif';
@@ -3451,8 +3580,70 @@ function drawFarm(ctx){
   }
 }
 
+/* ---------- livestock pasture: fenced pen with the player's animals ----------
+   Goats, sheep and cows wander inside (max 2 of each shown, like the chickens
+   by the barn). Purely visual — counts come from S.farm.animals. */
+function drawPasture(ctx){
+  if (!S || !S.farm) return;
+  const px0=2.2*TILE, py0=8.2*TILE, px1=8.6*TILE, py1=10.7*TILE;
+  // trampled grass inside the pen
+  ctx.fillStyle='#5b9e4d'; ctx.fillRect(px0, py0, px1-px0, py1-py0);
+  ctx.strokeStyle='#4c8a3f'; ctx.lineWidth=2;
+  [[3.0,8.8],[6.5,10.2],[4.6,9.0]].forEach(function(p){
+    const gx=p[0]*TILE, gy=p[1]*TILE;
+    ctx.beginPath(); ctx.moveTo(gx, gy+7); ctx.lineTo(gx-3, gy); ctx.moveTo(gx+3, gy+7); ctx.lineTo(gx+3, gy+1); ctx.moveTo(gx+6, gy+7); ctx.lineTo(gx+9, gy+2); ctx.stroke();
+  });
+  // wooden fence (gap = entrance, top side) + Pasture sign
+  const gap0=4.6*TILE, gap1=5.8*TILE;
+  ctx.strokeStyle='#8a6a42'; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(px0, py0+3); ctx.lineTo(gap0, py0+3); ctx.moveTo(gap1, py0+3); ctx.lineTo(px1, py0+3);
+  ctx.moveTo(px0, py0+9); ctx.lineTo(gap0, py0+9); ctx.moveTo(gap1, py0+9); ctx.lineTo(px1, py0+9);
+  ctx.moveTo(px0, py1-3); ctx.lineTo(px1, py1-3); ctx.moveTo(px0, py1-9); ctx.lineTo(px1, py1-9);
+  ctx.moveTo(px0+3, py0); ctx.lineTo(px0+3, py1); ctx.moveTo(px0+9, py0); ctx.lineTo(px0+9, py1);
+  ctx.moveTo(px1-3, py0); ctx.lineTo(px1-3, py1); ctx.moveTo(px1-9, py0); ctx.lineTo(px1-9, py1);
+  ctx.stroke();
+  ctx.fillStyle='#8a6a42';
+  for (let fx=px0; fx<=px1; fx+=24){
+    if (fx<gap0 || fx>gap1) ctx.fillRect(fx-2, py0-1, 4, 11);
+    ctx.fillRect(fx-2, py1-10, 4, 11);
+  }
+  for (let fy=py0+12; fy<py1; fy+=24){
+    ctx.fillRect(px0-1, fy-2, 11, 4);
+    ctx.fillRect(px1-10, fy-2, 11, 4);
+  }
+  // sign post over the entrance
+  ctx.fillStyle='#6b4423'; ctx.fillRect((gap0+gap1)/2-2, py0-16, 4, 16);
+  ctx.fillStyle='#a9805a'; ctx.fillRect((gap0+gap1)/2-26, py0-30, 52, 14);
+  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.strokeRect((gap0+gap1)/2-26, py0-30, 52, 14);
+  ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#fff'; ctx.fillText('Pasture', (gap0+gap1)/2, py0-22);
+  // water trough + hay bale inside the pen
+  ctx.fillStyle='#6b4423'; ctx.fillRect(7.4*TILE, 9.9*TILE, 34, 13);
+  ctx.fillStyle='#2b6cb0'; ctx.fillRect(7.4*TILE+3, 9.9*TILE+2, 28, 6);
+  ctx.fillStyle='#e8c85a';
+  ctx.beginPath(); ctx.ellipse(2.9*TILE, 9.9*TILE, 14, 9, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#c9a83e'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.ellipse(2.9*TILE, 9.9*TILE, 8, 4.5, 0, 0, Math.PI*2); ctx.stroke();
+  // the herd: goats, sheep, cows wandering (max 2 each, like the chickens)
+  const herd=[['goat','🐐'],['sheep','🐑'],['cow','🐄']];
+  let slot=0;
+  ctx.font='20px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for (const pair of herd){
+    const k=pair[0], em=pair[1];
+    const n=Math.min(2, (((S.farm.animals||{})[k]||{count:0}).count||0));
+    for (let i=0;i<n;i++){
+      const bx=(3.1+slot*0.95+Math.sin(mapTime*0.22+slot*2.3)*0.6)*TILE;
+      const by=(9.1+(slot%2)*0.85+Math.cos(mapTime*0.19+slot*1.9)*0.45)*TILE;
+      const graze=Math.sin(mapTime*3+slot*2.7)>0.6 ? 3 : 0;
+      ctx.fillText(em, bx, by+graze);
+      slot++;
+    }
+  }
+}
+
 /* ---------- mine / quarry: rocky mound with ore, next to the farm ---------- */
-function drawMine(ctx){
+function drawMine(ctx, isNight){
   const mx=10*TILE, my=3*TILE, mw=2.5*TILE, mh=2.5*TILE;
   // rocky mound
   ctx.fillStyle='#8d8d8d';
@@ -3463,9 +3654,22 @@ function drawMine(ctx){
   ctx.beginPath();
   ctx.moveTo(mx+mw*0.2, my+mh*0.35); ctx.lineTo(mx+mw*0.5, my+6); ctx.lineTo(mx+mw*0.5, my+mh);
   ctx.lineTo(mx+mw*0.28, my+mh); ctx.closePath(); ctx.fill();
+  // boulder at the foot of the mound
+  ctx.fillStyle='#7a7a7a';
+  ctx.beginPath(); ctx.arc(mx+10, my+mh-4, 9, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#9a9a9a';
+  ctx.beginPath(); ctx.arc(mx+8, my+mh-6, 5, 0, Math.PI*2); ctx.fill();
   // cave entrance
   ctx.fillStyle='#2e2a26';
   ctx.beginPath(); ctx.ellipse(mx+mw/2, my+mh-12, 16, 12, 0, 0, Math.PI*2); ctx.fill();
+  // timber frame around the entrance (real mine-mouth supports)
+  ctx.fillStyle='#6b4423';
+  ctx.fillRect(mx+mw/2-21, my+mh-30, 6, 28);
+  ctx.fillRect(mx+mw/2+15, my+mh-30, 6, 28);
+  ctx.fillRect(mx+mw/2-23, my+mh-32, 46, 6);
+  ctx.fillStyle='#8a5a2b';
+  ctx.fillRect(mx+mw/2-21, my+mh-30, 6, 3);
+  ctx.fillRect(mx+mw/2+15, my+mh-30, 6, 3);
   // ore sparkles (twinkle)
   const tw = 0.5+0.5*Math.abs(Math.sin(mapTime*2.5));
   ctx.globalAlpha=0.4+0.6*tw;
@@ -3473,12 +3677,87 @@ function drawMine(ctx){
   ctx.fillStyle='#d8d8d8'; ctx.fillRect(mx+mw-26, my+44, 5, 5); // iron
   ctx.fillStyle='#ffd97a'; ctx.fillRect(mx+mw/2-3, my+22, 5, 5); // gold glint
   ctx.globalAlpha=1;
-  // pickaxe + sign
+  // hanging lantern on the right timber (glows at night)
+  const lx = mx+mw/2+18, ly = my+mh-24;
+  ctx.strokeStyle='#3a2c18'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(lx, ly-6); ctx.lineTo(lx, ly); ctx.stroke();
+  if (isNight){ ctx.globalAlpha=0.35; ctx.fillStyle='#ffca6a'; ctx.beginPath(); ctx.arc(lx, ly+5, 12, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
+  ctx.fillStyle='#3a2c18'; ctx.fillRect(lx-3, ly, 6, 8);
+  ctx.fillStyle='#ffca6a'; ctx.fillRect(lx-2, ly+2, 4, 4);
+  // cart rails out of the entrance + ore cart
+  const rx = mx+mw/2, ry = my+mh;
+  ctx.strokeStyle='#5d5142'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(rx-9, ry+2); ctx.lineTo(rx-9, ry+40); ctx.moveTo(rx+9, ry+2); ctx.lineTo(rx+9, ry+40); ctx.stroke();
+  ctx.lineWidth=2;
+  for (let s=0;s<3;s++){ ctx.beginPath(); ctx.moveTo(rx-11, ry+12+s*12); ctx.lineTo(rx+11, ry+12+s*12); ctx.stroke(); }
+  // ore cart (trapezoid tub + wheels + ore lumps)
+  ctx.fillStyle='#7a5230';
+  ctx.beginPath(); ctx.moveTo(rx-15, ry+26); ctx.lineTo(rx+15, ry+26); ctx.lineTo(rx+11, ry+40); ctx.lineTo(rx-11, ry+40); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#e07b39'; ctx.beginPath(); ctx.arc(rx-6, ry+25, 3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#d8d8d8'; ctx.beginPath(); ctx.arc(rx+1, ry+24, 3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ffd97a'; ctx.beginPath(); ctx.arc(rx+7, ry+25, 3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#3a2c18';
+  ctx.beginPath(); ctx.arc(rx-8, ry+42, 3.5, 0, Math.PI*2); ctx.arc(rx+8, ry+42, 3.5, 0, Math.PI*2); ctx.fill();
+  // wooden ore barrel left of the entrance, just outside the mound
+  ctx.fillStyle='#8a6a42';
+  ctx.beginPath(); ctx.arc(mx-10, my+mh-2, 8, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#5d4426'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(mx-10, my+mh-2, 8, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx-18, my+mh-4); ctx.lineTo(mx-2, my+mh-4); ctx.stroke();
+  // pickaxe + sign (label sits below the cart so the rails never cross it)
   ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillText('⛏️', mx+mw-14, my+mh-8);
   ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
-  ctx.strokeText('Mine', mx+mw/2, my+mh+12);
-  ctx.fillStyle='#fff'; ctx.fillText('Mine', mx+mw/2, my+mh+12);
+  ctx.strokeText('Mine', mx+mw/2, my+mh+58);
+  ctx.fillStyle='#fff'; ctx.fillText('Mine', mx+mw/2, my+mh+58);
+}
+
+/* ---------- street props: lamps, benches, planters, park fountain ---------- */
+function drawStreetProps(ctx, isNight){
+  // street lamps along Main Street + the vertical road (glow at night)
+  const lamp=function(lx, ly){
+    ctx.fillStyle='#3a3f4a'; ctx.fillRect(lx-1.5, ly-26, 3, 26);
+    if (isNight){
+      ctx.globalAlpha=0.28; ctx.fillStyle='#ffca6a';
+      ctx.beginPath(); ctx.arc(lx, ly-28, 26, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.fillStyle = isNight ? '#ffe9a8' : '#ffca6a';
+    ctx.beginPath(); ctx.arc(lx, ly-28, 4.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#3a3f4a'; ctx.fillRect(lx-5, ly-31, 10, 2.5);
+  };
+  [3,8,17,22,29,35].forEach(function(tx){ lamp(tx*TILE+20, 14.95*TILE); });
+  [2,6,10,20,25].forEach(function(ty){ lamp(12.8*TILE, ty*TILE+20); });
+  // benches on the Main Street sidewalk
+  [16.5,21.5,30].forEach(function(tx){
+    const bx=tx*TILE, by=14.85*TILE;
+    ctx.fillStyle='#8a6a42';
+    ctx.fillRect(bx-13, by-10, 26, 7);
+    ctx.fillRect(bx-13, by-19, 26, 5);
+    ctx.fillRect(bx-11, by-3, 3, 4); ctx.fillRect(bx+8, by-3, 3, 4);
+  });
+  // flower planters between the benches
+  ctx.font='13px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  [18.5,24].forEach(function(tx, i){
+    const px=tx*TILE, py=14.85*TILE;
+    ctx.fillStyle='#a9805a'; ctx.fillRect(px-9, py-12, 18, 10);
+    ctx.fillText(i%2 ? '🌼' : '🌸', px, py-16);
+  });
+  // fountain in the park (animated spray)
+  const fx=30.2*TILE, fy=12.3*TILE;
+  ctx.fillStyle='#9a9a9a';
+  ctx.beginPath(); ctx.ellipse(fx, fy, 30, 20, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#2b6cb0';
+  ctx.beginPath(); ctx.ellipse(fx, fy, 24, 15, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#5b9bd5';
+  ctx.beginPath(); ctx.ellipse(fx-6, fy-3, 10, 5, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#8d8d8d'; ctx.fillRect(fx-3, fy-10, 6, 12);
+  for (let k=0;k<3;k++){
+    const ph=(mapTime*0.7+k/3)%1;
+    ctx.globalAlpha=(1-ph)*0.8; ctx.fillStyle='#bfe3ff';
+    ctx.beginPath(); ctx.arc(fx+Math.sin(ph*4+k)*4, fy-10-ph*18, 2+ph*1.5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
 }
 
 function mapDraw(){
@@ -3495,7 +3774,11 @@ function mapDraw(){
   ctx.scale(mapZoom, mapZoom);
   ctx.translate(-mapCam.x, -mapCam.y);
   for (let r=0;r<MAP_ROWS;r++) for (let c=0;c<MAP_COLS;c++){
-    ctx.fillStyle = ((r+c)%2===0)?'#4c8a3f':'#47853c';
+    // paved city blocks (cols 13-26, rows 0-17) — the city reads as a city,
+    // not a plain green field; grass everywhere else
+    const inCity = c>=13 && c<27 && r<18;
+    if (inCity) ctx.fillStyle = ((r+c)%2===0)?'#b3aa97':'#a89f88';
+    else ctx.fillStyle = ((r+c)%2===0)?'#4c8a3f':'#47853c';
     ctx.fillRect(c*TILE, r*TILE, TILE, TILE);
   }
   ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -3510,6 +3793,21 @@ function mapDraw(){
   ctx.fillRect(13*TILE, 0, 2*TILE, WORLD_H);
   ctx.fillStyle='#8f7a4e';
   for (let x=0;x<WORLD_W;x+=40) ctx.fillRect(x, 15*TILE+38, 20, 3);
+  // sidewalks: pale strips edging both roads
+  ctx.fillStyle='#c9c2b2';
+  ctx.fillRect(0, 14.6*TILE, WORLD_W, 0.4*TILE);
+  ctx.fillRect(0, 17*TILE, WORLD_W, 0.4*TILE);
+  ctx.fillRect(12.6*TILE, 0, 0.4*TILE, WORLD_H);
+  ctx.fillRect(15*TILE, 0, 0.4*TILE, WORLD_H);
+  // zebra crossings: stripes run WITH the traffic flow —
+  // cross Main Street (horizontal road) at the market + park ends,
+  // cross the vertical road at the main intersection
+  ctx.fillStyle='rgba(255,255,255,.85)';
+  for (let i=0;i<5;i++){
+    ctx.fillRect(17.1*TILE, (15.15+i*0.36)*TILE, 1.7*TILE, 8); // across Main Street, market end
+    ctx.fillRect(26.3*TILE, (15.15+i*0.36)*TILE, 1.7*TILE, 8); // across Main Street, park end
+    ctx.fillRect((13.15+i*0.36)*TILE, 15.15*TILE, 8, 1.7*TILE); // across the vertical road
+  }
   ctx.fillStyle='#2b6cb0';
   ctx.fillRect(28*TILE, 1*TILE, 12*TILE, 8*TILE);
   ctx.fillStyle='#5b9bd5';
@@ -3517,13 +3815,14 @@ function mapDraw(){
   ctx.fillStyle='#e8d9a0';
   ctx.fillRect(28*TILE-6, 1*TILE, 6, 8*TILE);
   ctx.fillRect(28*TILE, 9*TILE, 12*TILE, 6);
+  const isNight = (function(){ const h=new Date().getHours(); return h>=20||h<6; })();
   drawFarm(ctx);
-  drawMine(ctx);
+  drawPasture(ctx);
+  drawMine(ctx, isNight);
   ctx.fillStyle='#3a7d33';
   ctx.fillRect(27*TILE, 11*TILE, 10*TILE, 6*TILE);
   ctx.font='26px sans-serif';
   [[28,12],[31,13],[34,12],[29,15],[33,15],[36,14]].forEach(function(pair){ ctx.fillText('🌳', pair[0]*TILE+20+Math.sin(mapTime*1.2+pair[0])*2, pair[1]*TILE+20); });
-  const isNight = (function(){ const h=new Date().getHours(); return h>=20||h<6; })();
   for (const b of MAP_BUILDINGS){
     drawBuilding(ctx, b, isNight);
     ctx.font='bold 12px sans-serif';
@@ -3531,6 +3830,7 @@ function mapDraw(){
     ctx.strokeText(b.label, b.x+b.w/2, b.y+b.h+12);
     ctx.fillStyle='#fff'; ctx.fillText(b.label, b.x+b.w/2, b.y+b.h+12);
   }
+  drawStreetProps(ctx, isNight);
   MAP_PLOTS.forEach(function(pl,i){
     const p = S.land[i];
     ctx.strokeStyle = p ? '#f5a623' : 'rgba(255,255,255,.55)';
@@ -3561,18 +3861,12 @@ function mapDraw(){
     ctx.beginPath(); ctx.arc(near.it.x, near.it.y, 26+Math.sin(Date.now()/200)*4, 0, Math.PI*2); ctx.stroke();
   }
   ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  const NPC_LOOK = [
-    {role:'Farmer', accent:'#4c8a3f'},
-    {role:'Chef', accent:'#e07b39'},
-    {role:'Fisher', accent:'#2b8a8a'},
-    {role:'Builder', accent:'#f5c518'},
-    {role:'Shopkeeper', accent:'#2e7d32'},
-  ];
   MAP_NPCS.forEach(function(n, i){
     const nb = Math.sin(mapTime*2.2 + i*2)*1.5;
     ctx.fillStyle='rgba(0,0,0,.25)';
     ctx.beginPath(); ctx.ellipse(n.x, n.y+13, 11, 4, 0, 0, Math.PI*2); ctx.fill();
-    drawRobot(ctx, n.x, n.y, Object.assign({}, NPC_LOOK[i], {moving:!!n.moving, bob:n.bob||0, dir:n.dir||'down', blink:((mapTime+i*1.3)%4)<0.15}));
+    // accent by ROLE (not by index) so every NPC keeps its own colour
+    drawRobot(ctx, n.x, n.y, {role:n.role, accent:(ROLE_ACCENT[n.role]||'#22d3ee'), moving:!!n.moving, bob:n.bob||0, dir:n.dir||'down', blink:((mapTime+i*1.3)%4)<0.15});
     ctx.font='bold 11px sans-serif'; ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)';
     ctx.strokeText(n.name, n.x, n.y-32+nb);
     ctx.fillStyle='#fff'; ctx.fillText(n.name, n.x, n.y-32+nb);
@@ -3696,6 +3990,8 @@ function mapZoneName(){
   const x=mapPlayer.x/TILE, y=mapPlayer.y/TILE;
   if (x>=28&&y>=1&&y<9) return 'Lake Shore';
   if (x>=2&&x<9&&y>=2&&y<8) return 'Farm';
+  if (x>=2&&x<9&&y>=8.2&&y<10.7) return 'Pasture';
+  if (x>=9.5&&x<13&&y>=3&&y<8.5) return 'Mine';
   if (x>=27&&x<37&&y>=11&&y<17) return 'Park';
   if (x>=15&&x<24&&y>=3&&y<14) return 'Market Square';
   if (y>=19) return 'Residential';
