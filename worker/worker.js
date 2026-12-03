@@ -23535,7 +23535,7 @@ function bankInterest(depositedMilli, depositedAt, now) {
 }
 var STOCK_INIT = {
   land: { kecil: 100, sedang: 100, besar: 100, prime: 100, distrik: 100 },
-  animals: { chicken: 821, goat: 82, sheep: 89, cow: 8 },
+  animals: { chicken: 821, goat: 82, sheep: 89, cow: 47 },
   seeds: { corn: 4979, carrot: 2490, tomato: 1660, strawberry: 622, pumpkin: 249 }
 };
 function freshStock() {

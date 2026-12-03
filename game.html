@@ -1094,14 +1094,15 @@ const BANK_URL = 'https://rpo-game-bank.aura-spirits-game.workers.dev';
 const BANK = { url: BANK_URL, enabled: false, wallet: null, session: null, payouts: [], queue: Promise.resolve(), syncing: false, stock: null };
 
 /* ---------- team stock (finite) — MUST match the Worker STOCK_INIT exactly ----------
-   Land 100 units per tier; animals 1,000 heads split INVERSE to price
+   Land 100 units per tier; animals 1,039 heads split INVERSE to price
    (cheaper = more units); seeds 10,000 split INVERSE to seed price.
+   (Cow 8 -> 47, user 4 Des 05:23 WIB; total 1,000 -> 1,039.)
    Buy takes from stock, sell-back returns to stock (closed loop). When the
    Game Bank is connected the server stock (BANK.stock) is the truth; the
    local S.stock is only the demo-mode copy. */
 const STOCK_INIT = {
   land: { kecil: 100, sedang: 100, besar: 100, prime: 100, distrik: 100 },
-  animals: { chicken: 821, goat: 82, sheep: 89, cow: 8 },
+  animals: { chicken: 821, goat: 82, sheep: 89, cow: 47 },
   seeds: { corn: 4979, carrot: 2490, tomato: 1660, strawberry: 622, pumpkin: 249 },
 };
 function freshStock(){ return JSON.parse(JSON.stringify(STOCK_INIT)); }

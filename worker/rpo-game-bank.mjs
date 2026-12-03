@@ -150,8 +150,9 @@ function bankInterest(depositedMilli, depositedAt, now) {
 }
 
 // ---- Team stock (user 1 Des 23:01 WIB). The house sells from a FINITE
-// stock: land 100 units per tier; animals 1,000 heads split INVERSE to
+// stock: land 100 units per tier; animals 1,039 heads split INVERSE to
 // price (cheaper = more units); seeds 10,000 split INVERSE to seed price.
+// (Cow 8 -> 47, user 4 Des 05:23 WIB; total 1,000 -> 1,039.)
 // Buy takes from stock, sell-back returns to stock (closed loop).
 // Stored in KV key 'stock' (global, shared by all wallets). Known limit:
 // two different wallets buying the last unit at the same instant can both
@@ -159,7 +160,7 @@ function bankInterest(depositedMilli, depositedAt, now) {
 // units of a cheap item; acceptable for the game demo, NOT a big RPO loss.
 const STOCK_INIT = {
   land: { kecil: 100, sedang: 100, besar: 100, prime: 100, distrik: 100 },
-  animals: { chicken: 821, goat: 82, sheep: 89, cow: 8 },
+  animals: { chicken: 821, goat: 82, sheep: 89, cow: 47 },
   seeds: { corn: 4979, carrot: 2490, tomato: 1660, strawberry: 622, pumpkin: 249 },
 };
 function freshStock() { return JSON.parse(JSON.stringify(STOCK_INIT)); }
@@ -1279,7 +1280,7 @@ const EVENTS = {
     const st = acct.farm.animals[p.k];
     need(!st.sick, 'Your animals are sick — treat them first (50 RPO).');
     need(livestockValue(acct) + a.price <= livestockCap(acct), '🐄 Barn full! Livestock is capped at ' + fmtRpo(M(livestockCap(acct))) + ' RPO total value.');
-    // Team animal stock: 1,000 heads split by price. Sold-out animals cannot be bought.
+    // Team animal stock: 1,039 heads split by price. Sold-out animals cannot be bought.
     if (ctx && ctx.stock) {
       need((ctx.stock.animals[p.k] || 0) > 0, '🐄 ' + p.k + ' is sold out — the team stock is empty. Sell one back and it returns to stock.');
       ctx.stock.animals[p.k]--;
