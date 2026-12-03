@@ -20,7 +20,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BASE_URI = "https://javi77777.github.io/rpo-mining/nft/";
+export const BASE_URI = "https://repomining.pages.dev/nft/";
 
 export const CLASSES = {
   "plot-crop": {
