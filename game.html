@@ -1069,7 +1069,7 @@ function freshState(){
     bank: {deposited:0, depositedAt:0}, // Bank deposit, local demo copy (RPO float); server stores milli-RPO
   };
 }
-function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); localStorage.setItem('rpo_rep', String(S.rep || 0)); }catch(e){} }
 function load(){
   try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); ensureFarm();
     // migrate old saves: guild REP was already paid if already in a guild; drop removed Bird pet

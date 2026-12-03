@@ -601,7 +601,7 @@
       </div>
     </div>
     <p class="sub" style="margin-top:20px; font-size:.85rem;">Demo: check-ins and quests are stored in this browser only for now.</p>
-    <p class="sub" style="margin-top:12px;">⭐ REP → RPO <b style="color:var(--amber);">Coming Soon</b></p>
+    <p class="sub" style="margin-top:12px;">⭐ REP → RPO <b style="color:var(--amber);">Coming Soon</b> · you have <b id="earnRep">0 REP</b></p>
   </div>
 </section>
 
@@ -915,7 +915,11 @@
 
   // ---- REP (reputation points) ----
   var repBalance = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0;
-  function renderRep() { var el = document.getElementById('dashRep'); if (!el) return; var v = (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') ? bankState.rep : repBalance; el.innerHTML = v.toLocaleString('en-US') + ' <small>REP</small>'; }
+  // REP single source of truth: server bankState.rep when connected, else the
+  // local 'rpo_rep' key (mirrored by game.html save()). Re-reads localStorage
+  // fresh — the cached repBalance var goes stale when the game updates REP.
+  // Also updates the Earn-section teaser count so every REP display matches.
+  function renderRep() { var el = document.getElementById('dashRep'); var v; if (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') { v = bankState.rep; } else { try { v = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0; } catch(e){ v = repBalance; } } if (el) el.innerHTML = v.toLocaleString('en-US') + ' <small>REP</small>'; var er = document.getElementById('earnRep'); if (er) er.textContent = v.toLocaleString('en-US') + ' REP'; }
   function addRep(n) { if (!n) return; repBalance += n; localStorage.setItem('rpo_rep', String(repBalance)); renderRep(); }
 
   var owned = loadOwned();
@@ -1812,9 +1816,9 @@
     } catch (e) { showToast('Game Bank connect failed: ' + (e.message || e)); }
   }
   async function syncGameBalance() {
-    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); renderCheckin(); return; }
+    if (!connectedWallet) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); renderCheckin(); renderRep(); return; }
     var sess = getGameSession();
-    if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); renderCheckin(); return; }
+    if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); renderCheckin(); renderRep(); return; }
     try {
       var res = await fetch(GAME_BANK_URL + '/api/state?session=' + encodeURIComponent(sess));
       if (res.status === 401) {
@@ -1823,7 +1827,7 @@
         // connected while the balance can no longer be read.
         try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
         gameBalance = 0; gamePayouts = []; bankState = null;
-        renderBalance(); renderBankBtn(); renderCheckin(); return;
+        renderBalance(); renderBankBtn(); renderCheckin(); renderRep(); return;
       }
       if (!res.ok) throw new Error('bank ' + res.status);
       var s = await res.json();
@@ -1836,6 +1840,7 @@
     renderBalance();
     renderBankBtn();
     renderCheckin();
+    renderRep();
   }
   // Jalur B: server rigs are authoritative. Mirror their timers into the local
   // display values so the existing dashboard timers keep working from one source.
@@ -1876,6 +1881,7 @@
       var j = await res.json();
       if (!res.ok) { showToast(j.error || ('Event failed (' + res.status + ')')); return null; }
       if (j.state) bankState = j.state;
+      renderRep();
       return j;
     } catch (e) { showToast('Game Bank unreachable — try again in a moment.'); return null; }
   }
