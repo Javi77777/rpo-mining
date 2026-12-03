@@ -42,7 +42,7 @@ header{position:sticky;top:0;z-index:60;background:rgba(11,14,19,.95);border-bot
 .bar.hunger>i{background:var(--amber)}
 .bar.health>i{background:var(--red)}
 .bar.happy>i{background:var(--sky)}
-.vitals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:12px 0}
 .vital{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .vital .row{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:6px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
@@ -51,6 +51,11 @@ header{position:sticky;top:0;z-index:60;background:rgba(11,14,19,.95);border-bot
 .tab:hover{border-color:var(--amber)}
 .panel{display:none}
 .panel.active{display:block}
+/* Guide modal (user 4 Des): Guide is a "?" button top-right, not a tab */
+.guide-modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto}
+.guide-modal.open{display:flex}
+.guide-modal-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;max-width:900px;width:100%;padding:18px}
+.guide-modal-card .row-flex{justify-content:space-between;align-items:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .card h3{font-size:1.05rem;overflow:hidden}
 /* Prices (user 2 Des): every price must read at a glance — bright gold, bold, big.
@@ -118,14 +123,18 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 .tagline a:hover{color:var(--amber2);text-decoration:underline}
 
 /* ---- Harvest Moon 2D map ---- */
-#panel-map{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 12px}
-/* fullscreen map ala Coin Island: peta jadi latar seluruh layar, header + tab mengambang di atasnya */
-#panel-map.map-full{position:fixed;inset:0;z-index:15;margin:0;padding:0;background:var(--bg)}
-#panel-map.map-full .card{height:100%;display:flex;flex-direction:column;padding:8px 12px;border:none;border-radius:0;background:transparent}
-#panel-map.map-full .map-wrap{flex:1;border:none;border-radius:0;margin-top:0}
-#panel-map.map-full #map-canvas{height:100%}
-#panel-map.map-full .map-legend{display:none}
-#screen-game.map-active #tabs{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);z-index:25;max-width:calc(100vw - 20px);overflow-x:auto;background:rgba(20,25,38,.92);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+/* ---- Sidebar layout (user 4 Des): menu tabs live on the LEFT as a vertical
+   sidebar, so the Map (and every panel) gets the full remaining width and no
+   pill bar ever floats over the map view. ---- */
+.game-layout{display:flex;gap:14px;align-items:flex-start}
+.game-layout>.tabs{flex-direction:column;flex:0 0 178px;margin:0;position:sticky;top:70px}
+.game-layout>.tabs .tab{justify-content:flex-start;text-align:left;width:100%}
+.game-panels{flex:1;min-width:0}
+@media (max-width:760px){
+  .game-layout{flex-direction:column}
+  .game-layout>.tabs{flex-direction:row;flex-wrap:wrap;position:static;flex:none;width:100%}
+  .game-layout>.tabs .tab{width:auto}
+}
 .map-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
 #map-canvas{display:block;width:100%;height:720px;background:#4c8a3f;touch-action:none}
 .map-prompt{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,25,38,.92);border:1px solid var(--amber);border-radius:999px;padding:6px 14px;font-size:.85rem;white-space:nowrap;z-index:3}
@@ -148,10 +157,11 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 <body>
 <header>
   <div class="head-in">
-    <div class="brand">🏙️ <b>REPO</b> City <span class="tagline"><a onclick="switchTab('map')">🗺️ Map</a> · <a onclick="switchTab('market')">Build</a> · <a onclick="switchTab('activities')">Earn</a> · <a onclick="switchTab('facilities')">Live</a></span></div>
+    <div class="brand">🏙️ <b>REPO</b> City <span class="tagline"><a onclick="switchTab('map')">🗺️ Map</a> · <a onclick="switchTab('market')">Build</a> · <a onclick="switchTab('missions')">Earn</a> · <a onclick="switchTab('facilities')">Live</a></span></div>
     <div class="site-nav"><a href="index.html">⛏️ Mining</a> · <a href="trade.html">Trade</a> · <a href="dex.html">Swap</a> · <a href="bridge.html">🌉 Bridge</a></div>
     <div class="stats" id="top-stats"></div>
     <div id="top-wallet"></div>
+    <button class="btn btn-sm" id="btn-guide" onclick="openGuide()" title="How to play — REPO City Guide" aria-label="Open guide">❓</button>
   </div>
 </header>
 <div id="connect-gate"></div>
@@ -183,23 +193,19 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
   <section id="screen-game" style="display:none">
     <div class="vitals" id="vitals"></div>
     <div class="notice" id="game-notice"></div>
+    <div class="game-layout">
     <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="map">🗺️ Map</button>
+      <button class="tab" data-tab="map">🗺️ Map</button>
       <button class="tab" data-tab="city">🏙️ My City</button>
       <button class="tab" data-tab="market">🛒 Market</button>
-      <button class="tab" data-tab="activities">🎮 Activities</button>
-      <button class="tab" data-tab="farm">🌾 Farm</button>
-      <button class="tab" data-tab="gardens">🌱 Gardens</button>
-      <button class="tab" data-tab="livestock">🐄 Livestock</button>
-      <button class="tab" data-tab="mining">🔩 Metal</button>
+      <button class="tab active" data-tab="missions">🎯 Missions</button>
+      <button class="tab" data-tab="farm">🌾 My Farm</button>
       <button class="tab" data-tab="facilities">🏛️ Facilities</button>
       <button class="tab" data-tab="bank">🏦 Game Bank</button>
-      <button class="tab" data-tab="social">👥 Social</button>
-      <button class="tab" data-tab="land">🏝️ Land</button>
-      <button class="tab" data-tab="guide">📖 Guide</button>
     </div>
+    <div class="game-panels">
 
-        <div class="panel active" id="panel-map">
+        <div class="panel" id="panel-map">
       <div class="card" style="padding:12px">
         <div class="row-flex" style="justify-content:space-between">
           <div><b>🗺️ REPO City Map</b> <span class="small mono" id="map-hud">Day 1</span></div>
@@ -239,6 +245,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
           <span id="pending-earn" class="small"></span>
         </div>
       </div>
+      <div class="card" id="land-summary"></div>
       <div id="city-plots"></div>
       <div class="card">
         <h3>🎒 My Inventory <span class="tag">Warehouse</span></h3>
@@ -267,54 +274,53 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       </div>
       <div id="market-animals-wrap" style="display:none">
         <h3 class="mt">Livestock <span class="pill">sold by the team</span></h3>
-        <p class="small">Buy an animal once — it produces every day, and we buy the produce back from you. You need a Barn first (build it in the Farm tab with materials from the Market).</p>
+        <p class="small">Buy an animal once — it produces every day, and we buy the produce back from you. You need a Barn first (build it in the My Farm tab with materials from the Market).</p>
         <div class="grid" id="market-animals"></div>
       </div>
       <div id="market-seeds-wrap" style="display:none">
         <h3 class="mt">Seeds <span class="pill">sold by the team</span></h3>
-        <p class="small">Seeds are bought when you plant — pick a crop below and plant it in an empty garden bed in the Farm tab. Each plant also needs 1 Fertilizer (200 RPO) + 1 Water (100 RPO) from your inventory.</p>
+        <p class="small">Seeds are bought when you plant — pick a crop below and plant it in an empty garden bed in the My Farm tab. Each plant also needs 1 Fertilizer (200 RPO) + 1 Water (100 RPO) from your inventory.</p>
         <div class="grid" id="market-seeds"></div>
       </div>
       <div id="market-tools-wrap" style="display:none">
         <h3 class="mt">Metal Tools <span class="pill">sold by the team</span></h3>
-        <p class="small">Buy a pickaxe once — it mines ore every day, and we buy the ore back from you. You need a Metal Plot first (buy it in the Farm tab or the Metal tab).</p>
+        <p class="small">Buy a pickaxe once — it mines ore every day, and we buy the ore back from you. You need a Metal Plot first (buy it in the My Farm tab).</p>
         <div class="grid" id="market-tools"></div>
       </div>
     </div>
 
-    <div class="panel" id="panel-activities">
-      <h2>🎮 Life Activities</h2>
+    <div class="panel active" id="panel-missions">
+      <h2>🎯 Missions</h2>
       <p class="small">No gambling here — no roulette, no cards, no crypto price guessing. These are everyday-life activities that keep RPO circulating: earn a little, spend a little, repeat. Cooldowns are short so you can try everything.</p>
       <div class="grid2" id="activities-grid"></div>
+      <div class="grid2 mt">
+        <div class="card" id="missions-daily"></div>
+        <div class="card" id="missions-streak"></div>
+        <div class="card" id="missions-guild"></div>
+        <div class="card" id="missions-friends"></div>
+      </div>
     </div>
 
     <div class="panel" id="panel-farm">
       <div class="farm-hero"><h2>🌾 My Farm</h2><p>Buy a plot for <b>1,000 RPO</b>, build with materials from the Market, then plant, raise animals, mine ore — and sell it all back to us.</p></div>
       <details class="farm-guide"><summary>📖 How the farm pays you + care rules</summary><div class="notice">🔄 <b>How the farm pays you:</b> Build with materials, buy seeds from us, grow them, then <b>sell the harvest back to us</b>. Eggs, milk and wool are sold to us too. Your profit is the sale price minus what you paid for the seed or the animal. 🔩 <b>Metal works the same way:</b> buy a metal plot and a pickaxe — it mines ore every day and we buy the ore back from you. ⚠️ <b>Take care of your farm:</b> crops wither if not harvested within 7 days after they are ready. Animals get sick if their produce is left uncollected for 10 days — treat them for 50 RPO. Feed animals every day (Chicken 0.25, Goat 2.7, Sheep 2.3, Cow 29 RPO each) — unfed 7 days they get sick. Tools go dull the same way — repair them for 50 RPO. Maintain tools every day (Wood 0.25, Stone 2.3, Iron 2.7, Diamond 29 RPO each) — unmaintained 7 days they go dull. Pets never get sick — Pet Care is optional (food 1 RPO, pays 3 RPO a day). Nothing ever dies or breaks: sick just means it stops producing until treated.</div></details>
-      <h3>🏗️ Build Your Farm — materials from the Market</h3>
       <p class="small">Your plot starts empty. Build the structures first — the cottage is your farmhouse, the barn holds your animals, and each garden bed grows one crop.</p>
       <div class="grid" id="farm-build"></div>
       <div class="grid2 mt">
         <div class="card" id="farm-workers"></div>
       </div>
-    </div>
-
-    <div class="panel" id="panel-gardens">
-      <h2>🌱 Gardens</h2>
+      <h2 class="mt">🌱 Gardens</h2>
       <p class="small">Your crop plots — one plot is 1,000 RPO and gives 5 garden beds. Build a bed (5 wood), plant a crop, grow it, sell the harvest back to us.</p>
       <div class="grid" id="gardens-crops"></div>
-    </div>
-
-    <div class="panel" id="panel-livestock">
-      <h2>🐄 Livestock</h2>
-      <p class="small">Your livestock plots — one plot is 1,000 RPO and gives 33,000 RPO of barn capacity. Buy an animal once — it produces every day, and we buy the produce back from you. You need a Barn first (build it in the Farm tab).</p>
+      <h2 class="mt">🐄 Livestock</h2>
+      <p class="small">Your livestock plots — one plot is 1,000 RPO and gives 33,000 RPO of barn capacity. Buy an animal once — it produces every day, and we buy the produce back from you. You need a Barn first (build it above with materials from the Market).</p>
       <div class="grid" id="livestock-animals"></div>
-    </div>
-
-    <div class="panel" id="panel-mining">
-      <h2>🔩 Metal</h2>
+      <h2 class="mt">🔩 Metal</h2>
       <p class="small">Your metal plots — one plot is 1,000 RPO and gives 33,000 RPO of tool capacity. Buy a pickaxe once — it mines ore every day, and we buy the ore back from you. No barn needed — plot + tool is enough.</p>
       <div class="grid" id="mining-tools"></div>
+      <h2 class="mt">🌱 Seeds</h2>
+      <p class="small">Seeds are bought when you plant — pick a crop below and plant it in an empty garden bed in the Gardens section above; the seed is paid when you plant.</p>
+      <div class="grid" id="farm-seeds"></div>
     </div>
 
     <div class="panel" id="panel-facilities">
@@ -328,26 +334,15 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <p class="small">Your RPO lives on the Game Bank server — it can be withdrawn. Deposit BNB, USDT or RPO, or save RPO for 0.67%/day.</p>
       <div class="grid2" id="bank-grid"></div>
     </div>
-
-    <div class="panel" id="panel-social">
-      <h2>👥 Social</h2>
-      <div class="grid2">
-        <div class="card" id="social-missions"></div>
-        <div class="card" id="social-streak"></div>
-        <div class="card" id="social-guild"></div>
-        <div class="card" id="social-friends"></div>
-      </div>
+    </div>
     </div>
 
-    <div class="panel" id="panel-land">
-      <h2>🏝️ My Land</h2>
-      <p class="small">Every land plot you own, in one place — what it earns, what is pending, and what you can build or sell back. Land is bought in the Market; each plot comes with its shop already built in.</p>
-      <div class="card" id="land-summary"></div>
-      <div class="grid" id="land-plots"></div>
-    </div>
+  </section>
 
-    <div class="panel" id="panel-guide">
-      <h2>📖 How to Play — REPO City Guide</h2>
+  <!-- ============ GUIDE MODAL (was the Guide tab; now the "?" button top-right) ============ -->
+  <div id="guide-modal" class="guide-modal" onclick="if(event.target===this)closeGuide()">
+    <div class="guide-modal-card">
+      <div class="row-flex"><h2>📖 How to Play — REPO City Guide</h2><button class="btn btn-sm" onclick="closeGuide()">✕ Close</button></div>
       <p class="small">New here? Read this first — it takes 2 minutes and saves you hours of guessing. Your goal: earn <b>RPO</b>, the game's currency. Mine it, farm it, trade it, then withdraw it.</p>
       <div class="grid2">
         <div class="card">
@@ -356,15 +351,15 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>2️⃣ Buy your farm plot — 1,000 RPO</h3>
-          <p class="small">Open the <b>🌾 Farm</b> tab and buy your plot for <b>1,000 RPO</b> — the plot must be bought, so only serious players farm. Then go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO, and build: <b>Cottage</b> (10 Wood — your farmhouse, home of your free worker Budi), <b>Barn</b> (5 Wood + 2 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
+          <p class="small">Open the <b>🌾 My Farm</b> tab and buy your plot for <b>1,000 RPO</b> — the plot must be bought, so only serious players farm. Then go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO, and build: <b>Cottage</b> (10 Wood — your farmhouse, home of your free worker Budi), <b>Barn</b> (5 Wood + 2 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
-          <p class="small">Buy seeds from us in the <b>🌾 Farm</b> tab when you plant (you pay only the seed price), add <b>1 Fertilizer (200 RPO) + 1 Water (100 RPO) per plant</b> from the Market, plant a batch in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn 50 → sell 374.5, Carrot 100 → 428, Tomato 150 → 481.5, Strawberry 400 → 749, Pumpkin 1,000 → 1,391 RPO. Profit is 7% of your cost per 7-day cycle (about 1% a day — the same as livestock). Growing crops are capped at 33,000 RPO of cost per farm plot. Break-even (earn your capital back in profit) is about 100 days.</p>
+          <p class="small">Buy seeds from us in the <b>🌾 My Farm</b> tab when you plant (you pay only the seed price), add <b>1 Fertilizer (200 RPO) + 1 Water (100 RPO) per plant</b> from the Market, plant a batch in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn 50 → sell 374.5, Carrot 100 → 428, Tomato 150 → 481.5, Strawberry 400 → 749, Pumpkin 1,000 → 1,391 RPO. Profit is 7% of your cost per 7-day cycle (about 1% a day — the same as livestock). Growing crops are capped at 33,000 RPO of cost per farm plot. Break-even (earn your capital back in profit) is about 100 days.</p>
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
-          <p class="small">Buy an animal once in the <b>🌾 Farm</b> tab and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk (27 RPO/day), Sheep → wool (23 RPO/day), Cow → milk (290 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 10 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.7, Sheep 2.3, Cow 29 RPO each) — unfed 7 days = sick. A sick animal never dies — it just stops producing until you treat it for 50 RPO. You can sell any animal back to us for 95% of its price (Chicken 213.75, Goat 2,137.5, Sheep 1,966.5, Cow 21,375 RPO) — a sick animal sells for 50 RPO less (treatment cost deducted): Chicken 163.75, Goat 2,087.5, Sheep 1,916.5, Cow 21,325 RPO. Animals need a Barn first.</p>
+          <p class="small">Buy an animal once in the <b>🌾 My Farm</b> tab and it produces every day: Chicken → eggs (2.5 RPO/day), Goat → milk (27 RPO/day), Sheep → wool (23 RPO/day), Cow → milk (290 RPO/day). <b>Collect every 7 days</b> and sell the produce to us — leave it longer than 10 days and the animal gets sick. Feed them every day (Chicken 0.25, Goat 2.7, Sheep 2.3, Cow 29 RPO each) — unfed 7 days = sick. A sick animal never dies — it just stops producing until you treat it for 50 RPO. You can sell any animal back to us for 95% of its price (Chicken 213.75, Goat 2,137.5, Sheep 1,966.5, Cow 21,375 RPO) — a sick animal sells for 50 RPO less (treatment cost deducted): Chicken 163.75, Goat 2,087.5, Sheep 1,916.5, Cow 21,325 RPO. Animals need a Barn first.</p>
         </div>
         <div class="card">
           <h3>5️⃣ Your free worker + robots — they earn for you</h3>
@@ -384,7 +379,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
-          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> tab, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
+          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
@@ -392,12 +387,13 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🤖 1️⃣1️⃣ Rent a Robot — 300 RPO / 10 days per plot</h3>
-          <p class="small">1. Open the <b>🌾 Farm</b> tab. 2. Pick the plot for the robot (in the <b>🌾 Farm Plots</b> card). 3. Tap <b>🤖 Rent Robot</b> and pay 300 RPO. 4. The robot works for 10 days: it feeds your animals and harvests on time — no need to log in every day. (Fertilizer + water are paid once when you plant, not by the robot.) 5. Animal feed costs are still deducted automatically from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again. 6. When the rental ends, tap <b>🔄 Renew Robot</b> for 300 RPO or take care of the farm yourself. One robot per plot — at full 33,000 RPO capacity a plot earns 330 RPO/day, so after the 300 RPO rent that is 300 RPO/day net.</p>
+          <p class="small">1. Open the <b>🌾 My Farm</b> tab. 2. Pick the plot for the robot (in the plot cards in My Farm). 3. Tap <b>🤖 Rent Robot</b> and pay 300 RPO. 4. The robot works for 10 days: it feeds your animals and harvests on time — no need to log in every day. (Fertilizer + water are paid once when you plant, not by the robot.) 5. Animal feed costs are still deducted automatically from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again. 6. When the rental ends, tap <b>🔄 Renew Robot</b> for 300 RPO or take care of the farm yourself. One robot per plot — at full 33,000 RPO capacity a plot earns 330 RPO/day, so after the 300 RPO rent that is 300 RPO/day net.</p>
         </div>
       </div>
       <div class="notice" style="margin-top:14px">💡 <b>Golden rule:</b> RPO you spend on your farm comes back as harvest, produce and worker earnings — the farm pays for itself. RPO you leave idle earns nothing. Build early, check daily, withdraw at 1,000+.</div>
+      <div class="row-flex mt"><button class="btn" onclick="closeGuide()">✕ Close Guide</button></div>
     </div>
-  </section>
+  </div>
 
   <footer>
     REPO City. Your Game Bank progress is saved on the server and restores when you reconnect your wallet. Earnings come from the shared 700M RPO earn pool (mining + game). Pool is not locked. · <a href="index.html">← Back to RPO Mining</a> · <button class="btn btn-ghost btn-sm" id="btn-reset">Reset demo</button>
@@ -480,7 +476,7 @@ const ACTIVITIES = {
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed both pets at once (1x a day). Food costs 1 RPO, pays 3 RPO. Pets never get sick.', cost:1, costText:'1 RPO', rpo:3, rep:0, cd:2*MIN, needsPet:true},
 };
 // Metal left ACTIVITIES on 2 Des (user): the Quarry gacha dig is deleted —
-// metal now lives on your own Metal Plot with bought pickaxes (🔩 Metal tab).
+// metal now lives on your own Metal Plot with bought pickaxes (🔩 Metal section in My Farm).
 /* ---------- features deleted 1 Des — shown again as LOCKED cards (Coming Soon) ----------
    Display only: no active buttons, no Worker events, no RPO.
    User 2 Des: "tampilkan lagi tapi dikunci / gembok coming soon". */
@@ -1037,9 +1033,7 @@ const $$ = s => Array.from(document.querySelectorAll(s));
 const fmt = n => (Number.isInteger(n) ? Math.floor(n).toLocaleString('en-US') : (Math.round(n*100)/100).toLocaleString('en-US', {maximumFractionDigits:2}));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const todayStr = () => new Date().toISOString().slice(0,10);
-const levelFromREP = rep => Math.min(20, Math.floor(rep/50) + 1);
-const repForLevel = l => (l-1)*50;
-const levelProgress = rep => { const l = levelFromREP(rep); if (l>=20) return 100; return Math.round(((rep - repForLevel(l)) / 50) * 100); };
+/* ---------- state ---------- */
 function toast(msg, err){
   const d = document.createElement('div');
   d.className = 'toast' + (err ? ' err' : '');
@@ -1686,7 +1680,7 @@ function tick(){
       const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
       S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
       S.lastLogin = t;
-      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! Claim +2 REP in the Social tab.'), 600);
+      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! Claim +2 REP in the Missions tab.'), 600);
     }
     // missions reset
     if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
@@ -1716,11 +1710,9 @@ function register(){
 
 /* ---------- render: header + vitals ---------- */
 function renderTop(){
-  const lvl = levelFromREP(S.rep);
   $('#top-stats').innerHTML =
     '<span class="chip"><span class="lbl">🪙 RPO</span><b>'+fmt(S.rpo)+'</b></span>' +
     '<span class="chip"><span class="lbl">⭐ REP</span><b>'+fmt(S.rep)+'</b></span>' +
-    '<span class="chip"><span class="lbl">🎖️ Level</span><b>'+lvl+'</b>/20</span>' +
     '<span class="chip"><span class="lbl">😋 Hunger</span><b>'+Math.round(S.hunger)+'</b></span>' +
     (S.sick ? '<span class="chip"><span class="lbl">🤒</span><b style="color:var(--red)">SICK</b></span>' : '') +
     (BANK.enabled ? '<span class="chip"><span class="lbl">🏦 Bank</span><b>Connected</b></span>' : '');
@@ -1761,20 +1753,18 @@ function fedStatusText(){
   return '⚠️ HUNGRY — eat now or you\'ll get sick!';
 }
 function renderVitals(){
-  const lvl = levelFromREP(S.rep);
   const bar = (v, cls) => '<div class="bar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';
   const fed = fedStatusText();
   $('#vitals').innerHTML =
     '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/100</b></div>'+bar(S.hunger,'hunger')+'<div class="small mt">'+(fed || 'Eat or your health drops. Buy meals at the Restaurant.')+'</div></div>' +
-    '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/1000'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health/10,'health')+'<div class="small mt">'+(S.sick?'Sick — all activity yields are halved. Hospital heals you for 100 RPO.':'Health drops to 0 in 24h after your food runs out. Hospital heals you.')+'</div></div>' +
-    '<div class="vital"><div class="row"><span>🏅 Level '+lvl+'/20</span><b>'+fmt(S.rep)+' REP</b></div>'+bar(levelProgress(S.rep),'')+'<div class="small mt">Next level at '+fmt(repForLevel(Math.min(20,lvl+1)))+' REP. REP comes from land, farming, missions and rigs. Max Lv 20 = 950 REP.</div></div>';
-  $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · Level '+lvl+' · '+
+    '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/1000'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health/10,'health')+'<div class="small mt">'+(S.sick?'Sick — all activity yields are halved. Hospital heals you for 100 RPO.':'Health drops to 0 in 24h after your food runs out. Hospital heals you.')+'</div></div>';
+  $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · '+
     'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
 }
 
 /* ---------- render: city ---------- */
-/* Land plots (user 2 Des): the owned-land cards, shared by My City and the
-   dedicated Land tab — one source of truth, so a fix lands in both. */
+/* Land plots (user 2 Des): the owned-land cards, shown in My City —
+   one source of truth, so a fix lands everywhere. */
 function landPlotsHtml(){
   if (!S.land.length){
     return '<div class="card"><h3>🏙️ Your city is empty</h3><p>Buy your first land in the <b>Market</b> tab. Small Land costs 20,250 RPO (Level 1) and earns 135 RPO/day — land + building in one package.</p><button class="btn" onclick="switchTab(\'market\')">Go to Market →</button></div>';
@@ -1804,7 +1794,8 @@ function landPlotsHtml(){
       '</div></div>';
   }).join('');
 }
-/* Land tab (user 2 Des): your owned land in one place — totals + each plot. */
+/* Land summary (user 2 Des; moved into My City 4 Des): your owned land totals.
+   The plot cards themselves already live in My City (#city-plots). */
 function renderLand(){
   const pend = pendingEarnings();
   const totalYield = S.land.reduce((s,p)=>s+plotRate(p), 0);
@@ -1813,7 +1804,6 @@ function renderLand(){
     '<div class="kv"><span>💰 Total yield</span><b>'+fmt(totalYield)+' RPO/day</b></div>' +
     '<div class="kv"><span>⏳ Pending to collect</span><b>'+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+'</b></div>' +
     '<div class="row-flex mt"><button class="btn" onclick="collectAll()">💰 Collect Earnings</button><button class="btn btn-ghost" onclick="switchTab(\'market\')">🛒 Buy more land</button></div>';
-  $('#land-plots').innerHTML = landPlotsHtml();
 }
 function renderCity(){
   const pend = pendingEarnings();
@@ -1874,7 +1864,7 @@ function renderMarket(){
       '<div class="kv"><span>Owned</span><b>'+(S.inventory[k]||0)+'</b></div>' +
       '<div class="row-flex"><button class="btn btn-sm" onclick="buyMat(\''+k+'\',1)">Buy 1</button><button class="btn btn-ghost btn-sm" onclick="buyMat(\''+k+'\',10)">Buy 10</button></div></div>';
   }).join('');
-  // --- Livestock Market: buy animals (needs a Barn; manage them in the Farm tab) ---
+  // --- Livestock Market: buy animals (needs a Barn; manage them in the My Farm tab) ---
   $('#market-animals').innerHTML = Object.keys(ANIMALS).map(k=>{
     const a = ANIMALS[k];
     const st = (S.farm.animals && S.farm.animals[k]) || {count:0};
@@ -1891,7 +1881,7 @@ function renderMarket(){
       '<div class="small">Buy once, it produces every day. Feed it daily or it gets sick (7 days unfed) — it never dies, just stops producing until treated for 50 RPO. Sell back to the team anytime for '+fmt(sellbackPrice(k, false))+' RPO (95%).</div>' +
       '<div class="row-flex mt"><button class="btn btn-block" onclick="buyAnimal(\''+k+'\')" '+((canBuy)?'':'disabled')+'>'+(soldOut?'Sold out':(!hasBarn?'Build a Barn first':(!afford?'Not enough RPO':'Buy — '+fmt(a.price)+' RPO')))+'</button></div></div>';
   }).join('');
-  // --- Metal Market: buy pickaxes (needs a Metal Plot; manage them in the Metal tab) ---
+  // --- Metal Market: buy pickaxes (needs a Metal Plot; manage them in the Metal section of My Farm) ---
   $('#market-tools').innerHTML = Object.keys(TOOLS).map(k=>{
     const t = TOOLS[k];
     const st = (S.farm.tools && S.farm.tools[k]) || {count:0};
@@ -1906,8 +1896,13 @@ function renderMarket(){
       '<div class="small">Buy once, it mines ore every day. Maintain it daily or it goes dull (7 days unmaintained) — it never breaks, just stops producing until repaired for 50 RPO. Sell back to the team anytime for '+fmt(toolSellbackPrice(k, false))+' RPO (95%).</div>' +
       '<div class="row-flex mt"><button class="btn btn-block" onclick="buyTool(\''+k+'\')" '+((canBuy)?'':'disabled')+'>'+(!hasPlot?'Buy a Metal Plot first':(!afford?'Not enough RPO':(!fits?'Not enough tool capacity':'Buy — '+fmt(t.price)+' RPO')))+'</button></div></div>';
   }).join('');
-  // --- Seed Market: seeds are bought when you plant (Farm tab) — show prices + stock here ---
-  $('#market-seeds').innerHTML = Object.keys(CROPS).map(k=>{
+  // --- Seed Market: seeds are bought when you plant (My Farm tab) — show prices + stock here ---
+  $('#market-seeds').innerHTML = seedCardsHtml();
+}
+// Seed cards, shared by the Market's Seed Market and the Seeds section in My Farm:
+// same prices, same stock, same "Plant in Farm" jump to the Gardens section.
+function seedCardsHtml(){
+  return Object.keys(CROPS).map(k=>{
     const c = CROPS[k];
     const stockLeft = (getStock().seeds[k]||0);
     const soldOut = stockLeft <= 0;
@@ -1918,13 +1913,19 @@ function renderMarket(){
       '<div class="kv"><span>Profit per plant</span><b>+'+fmt(profit)+' RPO (after seed + fertilizer + water)</b></div>' +
       '<div class="kv"><span>Grows in</span><b>7 days</b></div>' +
       '<div class="kv"><span>Team stock</span><b>'+fmt(stockLeft)+' left</b></div>' +
-      '<div class="small">Pick this crop in an empty garden bed in the Farm tab — the seed is paid when you plant. Harvest within 24h after it is ready or it withers.</div>' +
+      '<div class="small">Pick this crop in an empty garden bed in the My Farm tab — the seed is paid when you plant. Harvest within 24h after it is ready or it withers.</div>' +
       '<div class="row-flex mt"><button class="btn btn-block" onclick="goPlantSeed(\''+k+'\')" '+((soldOut)?'disabled':'')+'>'+(soldOut?'Sold out':'🌱 Plant in Farm')+'</button></div></div>';
   }).join('');
 }
-// Jump from the Seed Market to the Gardens tab and pre-select this crop in the first empty bed.
+/* ---------- render: seeds in My Farm (user 4 Des) — same cards as the Seed Market ---------- */
+function renderFarmSeeds(){
+  const el = document.getElementById('farm-seeds');
+  if (!el) return;
+  el.innerHTML = seedCardsHtml();
+}
+// Jump from the Seed Market to the Gardens section in My Farm and pre-select this crop in the first empty bed.
 function goPlantSeed(k){
-  switchTab('gardens');
+  switchTab('farm');
   setTimeout(function(){
     const sels = document.querySelectorAll('[id^="bed-crop-"]');
     if (sels.length){ sels[0].value = k; sels[0].scrollIntoView({behavior:'smooth', block:'center'}); }
@@ -1933,8 +1934,8 @@ function goPlantSeed(k){
   toast(CROPS[k].emoji+' '+CROPS[k].name+' picked — plant it in an empty garden bed below!');
 }
 
-/* ---------- render: activities ---------- */
-function renderActivities(){
+/* ---------- render: missions (user 4 Des: Activities + Social merged into one tab) ---------- */
+function renderMissions(){
   const live = Object.keys(ACTIVITIES).map(k=>{
     const a = ACTIVITIES[k];
     const last = S.act[k]||0, left = a.cd - (Date.now()-last);
@@ -1976,6 +1977,21 @@ function renderActivities(){
       '<button class="btn btn-block mt" disabled>🔒 Coming Soon</button></div>';
   }).join('');
   $('#activities-grid').innerHTML = live + locked;
+  // Daily missions + login streak (moved from the Social tab, 4 Des) + coming-soon cards
+  const t = todayStr();
+  const m = S.missions;
+  const mis = [
+    {id:'collect', label:'Collect earnings once', done:m.collect, reward:'+1 REP, +3 RPO'},
+    {id:'buyMat', label:'Buy 1 material', done:m.buyMat, reward:'+1 REP, +2 RPO'},
+  ];
+  $('#missions-daily').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
+    mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
+  $('#missions-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
+    '<p class="small">Come back every day. Claim your streak once a day for +2 REP.</p>' +
+    (streakClaimedToday() ? '<div class="kv"><span>Today</span><b>✅ Claimed (+2 REP)</b></div>'
+      : '<button class="btn btn-sm mt" onclick="claimStreak()">🔥 Claim +2 REP</button>');
+  $('#missions-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3><p class="small">🚧 Coming soon — build the city together with your guild.</p>';
+  $('#missions-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">🚧 Coming soon — visit other players’ cities and earn REP.</p>';
 }
 
 /* ---------- render: facilities ---------- */
@@ -2010,31 +2026,13 @@ function renderFacilities(){
       : '') +
     '<button class="btn btn-sm mt" onclick="toggleWarehouseStock()">'+(warehouseStockOpen?'🔼 Hide Stock':'👁️ View Stock')+'</button></div>' +
   // Offices
-  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: fishing and pet care earn RPO — metal pays through your Metal Plot (🔩 Metal tab).</p>' +
-    '<button class="btn mt" onclick="switchTab(\'activities\')">Open Activities →</button></div>';
+  '<div class="card"><h3>🏢 Offices <span class="tag">Work</span></h3><p class="small">Work pays in the city: fishing and pet care earn RPO — metal pays through your Metal Plot (🔩 Metal section in My Farm).</p>' +
+    '<button class="btn mt" onclick="switchTab(\'missions\')">Open Missions →</button></div>';
 }
 
 /* ---------- render: game bank ---------- */
 function renderBank(){
   $('#bank-grid').innerHTML = bankCardHtml() + nftCardHtml();
-}
-
-/* ---------- render: social ---------- */
-function renderSocial(){
-  const t = todayStr();
-  const m = S.missions;
-  const mis = [
-    {id:'collect', label:'Collect earnings once', done:m.collect, reward:'+1 REP, +3 RPO'},
-    {id:'buyMat', label:'Buy 1 material', done:m.buyMat, reward:'+1 REP, +2 RPO'},
-  ];
-  $('#social-missions').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
-    mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
-  $('#social-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
-    '<p class="small">Come back every day. Claim your streak once a day for +2 REP.</p>' +
-    (streakClaimedToday() ? '<div class="kv"><span>Today</span><b>✅ Claimed (+2 REP)</b></div>'
-      : '<button class="btn btn-sm mt" onclick="claimStreak()">🔥 Claim +2 REP</button>');
-  $('#social-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3><p class="small">🚧 Coming soon — build the city together with your guild.</p>';
-  $('#social-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">🚧 Coming soon — visit other players’ cities and earn REP.</p>';
 }
 
 /* ---------- render: farm ---------- */
@@ -2075,7 +2073,7 @@ function renderFarm(){
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
       '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">🔩 Buy Metal Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
-    renderGardens(); renderLivestock(); renderMining();
+    renderGardens(); renderLivestock(); renderMining(); renderFarmSeeds();
     $('#farm-workers').innerHTML = '<h3>🔒 Workers locked</h3><p class="small">Buy your farm plot first.</p>';
 
     return;
@@ -2126,12 +2124,12 @@ function renderFarm(){
   $('#farm-workers').innerHTML = '<h3>👷 Your Worker <span class="tag">Free</span></h3>' +
     '<p class="small">Your worker tends the whole farm (feeds animals, harvests crops, collects produce) so nothing gets sick or withers. No food, no sickness, no pay — they just work, for free.</p>' +
     (w0 ? '<div class="kv"><span>👷 '+esc(w0.name)+'</span><b><span class="pill green">✅ Working</span></b></div>' : '');
-  renderGardens(); renderLivestock(); renderMining();
+  renderGardens(); renderLivestock(); renderMining(); renderFarmSeeds();
 
 
 }
 
-/* ---------- render: gardens (user 2 Des) — split out of the Farm tab ---------- */
+/* ---------- render: gardens — Gardens section inside My Farm (was its own tab) ---------- */
   function renderGardens(){
     ensureFarm();
     if (cropPlots() === 0){
@@ -2187,7 +2185,7 @@ function renderFarm(){
         '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmBuild(\'bed\','+i+')">💰 Sell bed — '+fmt(farmBuildSellback('bed'))+' RPO</button></div>';
   }).join('');
 }
-/* ---------- render: livestock (user 2 Des) — split out of the Farm tab ---------- */
+/* ---------- render: livestock — Livestock section inside My Farm (was its own tab) ---------- */
   function renderLivestock(){
     ensureFarm();
     if (livestockPlots() === 0){
@@ -2232,7 +2230,7 @@ function renderFarm(){
             '<button class="btn btn-green btn-sm" onclick="collectAnimal(\''+k+'\')" '+((st.count>0&&pend>0)?'':'disabled')+'>🥛 Collect & Sell</button></div></div>'));
   }).join('');
 }
-/* ---------- render: mining (user 2 Des) — mirrors Livestock, tools instead of animals ---------- */
+/* ---------- render: mining — Metal section inside My Farm; mirrors Livestock, tools instead of animals ---------- */
 function renderMining(){
   ensureFarm();
   if (minePlots() === 0){
@@ -2716,29 +2714,31 @@ function collectWorkerPay(){
 /* ---------- actions ---------- */
 function switchTab(name){
   if (!BANK.enabled) return; // gate up: tabs don't switch until connected
+  // Map lazy-load (user 4 Des): the canvas + NPCs + animation only start when
+  // the player actually opens the Map tab — never on game open.
+  if (name==='map' && !mapInited){ mapInit(); mapInited = true; }
   $$('#tabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
   $$('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
-  const pm = document.getElementById('panel-map');
-  if (pm) pm.classList.toggle('map-full', name==='map');
-  const sg = document.getElementById('screen-game');
-  if (sg) sg.classList.toggle('map-active', name==='map');
   render();
 }
+/* ---------- guide modal (user 4 Des): Guide is the "?" button, not a tab ---------- */
+function openGuide(){ const m = document.getElementById('guide-modal'); if (m) m.classList.add('open'); }
+function closeGuide(){ const m = document.getElementById('guide-modal'); if (m) m.classList.remove('open'); }
 function showGame(){
   $('#screen-register').style.display = 'none';
   $('#screen-game').style.display = 'block';
-  tick(); render(); switchTab('map');
+  tick(); render(); switchTab('missions'); // Missions first (user 4 Des): light + streak claim visible at once; Map lazy-loads on demand
   // First visit: open the Guide so new players know what to do
   try {
     if (!localStorage.getItem('rpo_guide_seen')) {
       localStorage.setItem('rpo_guide_seen', '1');
-      setTimeout(function () { switchTab('guide'); }, 400);
+      setTimeout(function () { openGuide(); }, 400);
     }
   } catch (e) {}
 }
 function render(){
   if (!S.player) return;
-  renderTop(); renderVitals(); renderCity(); renderLand(); renderMarket(); renderActivities(); renderFarm(); renderFacilities(); renderBank(); renderSocial();
+  renderTop(); renderVitals(); renderCity(); renderLand(); renderMarket(); renderMissions(); renderFarm(); renderFacilities(); renderBank();
 }
 function collectAll(){
   if (BANK.enabled) return bankEvent('collect', {});
@@ -3054,6 +3054,7 @@ let mapCam = {x:0, y:0};
 let mapTime = 0; // detik, buat animasi dunia hidup (awan, ombak, burung, asap)
 let mapLast = 0;
 let mapCanvas = null, mapCtx = null;
+let mapInited = false; // Map lazy-load (user 4 Des): init only on first Map tab visit
 
 function mapGameDay(){ return S.player ? 1 + Math.floor((Date.now()-S.player.createdAt)/DAY) : 1; }
 function mapClock(){ return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
@@ -3751,13 +3752,13 @@ function init(){
   $('#reg-name').addEventListener('keydown', e=>{ if (e.key==='Enter') register(); });
   $$('#tabs .tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   $('#btn-collect').onclick = collectAll;
-  mapInit();
+  // Map is NOT inited here (user 4 Des): it lazy-loads on the first Map tab visit.
   $('#btn-reset').onclick = ()=>{ if (confirm('Reset the local demo view? Your Game Bank balance on the server is NOT erased — only the local demo view is reset.')){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } };
   if (S.player){ showGame(); }
   else { $('#screen-register').style.display = 'block'; }
   bankRestoreSession().then(()=>{ if (S.player) renderTop(); }); // re-render after restore: hides the connect gate for returning players
   // refresh cooldown timers + pending earnings every 30s
-  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderActivities(); renderFarm(); renderFacilities(); renderBank(); } }, 30000);
+  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderMissions(); renderFarm(); renderFacilities(); renderBank(); } }, 30000);
 }
 init();
 </script>
