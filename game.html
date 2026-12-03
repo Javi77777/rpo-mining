@@ -854,8 +854,16 @@ function ensureFarm(){
   if (!S.farm.workerLast) S.farm.workerLast = Date.now();
   // hiredAt (1 Des): old workers were paid up to the last collect, so backfill to workerLast.
   S.farm.workers.forEach(w=>{ if (!w.hiredAt) w.hiredAt = S.farm.workerLast; });
-  // migration: existing progress implies the structure was already built
-  if (S.farm.workers.length) S.farm.built.cottage = true;
+  // migration: existing progress implies the structure was already built.
+  // NOTE (L2 audit, 4 Des): the old line here ALSO auto-granted a cottage
+  // whenever Budi exists — but Budi is free, permanent and can never be
+  // removed, so a SOLD cottage resurrected on the next load and the 475
+  // RPO sell-back could be farmed forever. The cottage is a PAID building
+  // (10 wood): it is only ever true because the player built it (or an old
+  // save already had it). The server never granted it, so dropping this
+  // line also aligns the display with the server truth. The barn line
+  // below is safe to keep: its sell-back requires 0 animals, which is
+  // exactly the condition that would re-grant it.
   if (Object.keys(ANIMALS).some(k=>S.farm.animals[k] && S.farm.animals[k].count>0)) S.farm.built.barn = true;
   // migration: existing progress implies the structure was already built.
   // NOTE: mark the bed the crop actually grows in (g.bed), NOT the crop's
@@ -1159,8 +1167,14 @@ function bankWithdrawLocal(){
   toast('🏦 Unlocked! Principal + interest = '+fmt(Math.floor(total*100)/100)+' RPO, minus 5% cut → +'+fmt(paid)+' RPO back to your balance.');
 }
 function bankUid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
-async function bankFetch(path, body){
-  const res = await fetch(BANK.url + path, { method: body ? 'POST' : 'GET', headers: {'content-type':'application/json'}, body: body ? JSON.stringify(body) : undefined });
+async function bankFetch(path, body, session){
+  // L6 (audit, 4 Des): the session token travels in the x-session header,
+  // never in the URL — a ?session= token leaks into browser history, server
+  // logs and referrers. The Worker still accepts ?session= as a fallback
+  // for old cached clients (tech debt, see /api/me in the Worker).
+  const headers = {'content-type':'application/json'};
+  if (session) headers['x-session'] = session;
+  const res = await fetch(BANK.url + path, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const j = await res.json().catch(()=>({}));
   if (!res.ok) throw new Error(j.error || ('Bank error ' + res.status));
   return j;
@@ -1232,7 +1246,7 @@ async function bankConnect(){
     const j = await bankFetch('/api/auth', { wallet, message, signature });
     BANK.wallet = j.wallet; BANK.session = j.session;
     try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch(e){}
-    const st = await bankFetch('/api/state?session=' + encodeURIComponent(j.session));
+    const st = await bankFetch('/api/state', null, j.session);
     // Migration REMOVED 2026-12-01 (user decision): local saves are client-forgable, so the Bank never adopts them. Bank starts at 0; local demo progress stays local-only.
     bankApplySnapshot(st);
     BANK.enabled = true;
@@ -1250,7 +1264,7 @@ async function bankSync(){
   if (!BANK.enabled || BANK.syncing) return;
   BANK.syncing = true;
   try {
-    const st = await bankFetch('/api/state?session=' + encodeURIComponent(BANK.session));
+    const st = await bankFetch('/api/state', null, BANK.session);
     bankApplySnapshot(st);
     toast('🏦 Synced with the Game Bank.');
   } catch(e){ toast('🏦 Sync failed: ' + (e.message || e), true); }
@@ -1265,9 +1279,9 @@ async function bankRestoreSession(){
   try { sess = localStorage.getItem('rpo_bank_session'); wall = localStorage.getItem('rpo_bank_wallet'); } catch(e){}
   if (!sess || !wall) return false;
   try {
-    const me = await bankFetch('/api/me?session=' + encodeURIComponent(sess));
+    const me = await bankFetch('/api/me', null, sess);
     BANK.wallet = me.wallet; BANK.session = sess; BANK.enabled = true;
-    const st = await bankFetch('/api/state?session=' + encodeURIComponent(sess));
+    const st = await bankFetch('/api/state', null, sess);
     bankApplySnapshot(st);
     return true;
   } catch(e){
@@ -1629,8 +1643,32 @@ function pendingEarnings(){
   }
   return {rpo:Math.floor(rpo), rep:Math.floor(rep)};
 }
+// Daily yield estimate, all sources (L14 audit fix, 4 Des): the old version
+// only summed land — plotRate already includes the house +20 when one is
+// built, but farm + pet income is real daily yield too. Farm figures are
+// NET of feed / maintenance / seed + fertilizer + water, sick or dull stock
+// earns 0, withered crops earn 0; pets are +2/day net (Pet Care pays 3 RPO
+// for 1 RPO of food, one click feeds both pets). DISPLAY ONLY: this never
+// changes any payout — the server pays the real amounts; this is just the
+// number shown in the header ("Daily yield") and My City.
 function totalDailyRate(){
-  return S.land.reduce((s,p)=>s+plotRate(p),0) * yieldMult();
+  let rate = S.land.reduce((s,p)=>s+plotRate(p),0) * yieldMult();
+  if (S.farm){
+    for (const k of Object.keys(ANIMALS)){
+      const st = S.farm.animals && S.farm.animals[k];
+      if (st && st.count && !st.sick) rate += (ANIMALS[k].perDay - feedEach(k)) * st.count;
+    }
+    for (const k of Object.keys(TOOLS)){
+      const st = S.farm.tools && S.farm.tools[k];
+      if (st && st.count && !st.sick) rate += (TOOLS[k].perDay - maintainEach(k)) * st.count;
+    }
+    for (const g of (S.farm.crops||[])){
+      if (g.withered || !CROPS[g.crop]) continue;
+      rate += (CROPS[g.crop].sell - CROPS[g.crop].seed - 300) * (g.qty||1) / 7;
+    }
+  }
+  if (S.pets && S.pets.length) rate += 2;
+  return rate;
 }
 function matsValue(mats){ let v=0; for (const k in mats) v += mats[k]*MATS[k].price; return v; }
 function matsText(mats){
@@ -2087,7 +2125,7 @@ function renderFarm(){
     '<p class="small">'+FARM_BUILD.cottage.desc+'</p>' +
     '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.cottage.mats)+'</b></div>' +
     '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.cottage.mats)+'</b></div>' +
-    (b.cottage ? '<p class="small mt">✅ Built — Budi lives here.</p>'
+    (b.cottage ? '<p class="small mt">✅ Built — Budi lives here.</p><button class="btn btn-sm mt" onclick="sellFarmBuild(\'cottage\')">💰 Sell cottage — '+fmt(farmBuildSellback('cottage'))+' RPO</button>'
       : '<button class="btn btn-block mt" onclick="buildFarm(\'cottage\')">🔨 Build Cottage</button>') + '</div>' +
     '<div class="card"><h3>🏚️ Barn <span class="tag">animals live here</span></h3>' +
     '<p class="small">'+FARM_BUILD.barn.desc+'</p>' +
@@ -2115,7 +2153,7 @@ function renderFarm(){
     '<p class="small mt">Sell a metal plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered metal plot is sold — it must have no active robot and your tools must still fit the capacity you keep.</p>' +
     '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'mine\')">💰 Sell a Metal Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
     '<div class="card"><h3>🤖 Robots — '+fmt(ROBOT_RENT)+' RPO / 10 days per plot</h3>' +
-    '<p class="small">One robot per plot. It feeds your animals, maintains your tools and harvests ready crops on time — feed and maintenance costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/dull/wilt rules apply again.</p>' +
+    '<p class="small">One robot per plot. It feeds your animals, maintains your tools and harvests ready crops on time — feed and maintenance costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/dull/wilt rules apply again. ⚠️ Note: your free worker Budi already does all of this for the whole farm — a robot only repeats the same work on one plot, and it does not collect produce or ore the way Budi does.</p>' +
     robotRows + '</div>';
 
 
@@ -2649,9 +2687,10 @@ function sellTool(k){
    RPO is sunk on sale (open item for the user to change).
    Pending plot earnings are collected automatically at sale (same formula
    as collectAll for that plot — land has no collect gate, so this is not a
-   bypass). Farm buildings: barn = 95% of 450 RPO,
-   bed = 95% of 250 RPO (material value). Cottage is NOT sellable (not
-   requested). Farm plots ARE sellable — see sellFarmPlot() (95% of 1,000 =
+   bypass). Farm buildings: cottage = 95% of 500 RPO (10 wood), barn = 95%
+   of 450 RPO, bed = 95% of 250 RPO (material value). The cottage sell-back
+   (L2 audit, 4 Des) needs the ensureFarm migration NOT to re-grant it —
+   see the note there. Farm plots ARE sellable — see sellFarmPlot() (95% of 1,000 =
    950 RPO, blocked while the plot has beds, crops or an active robot, or
    while its animals/crops would not fit the capacity left). */
 function plotBaseValue(p){
@@ -2683,7 +2722,17 @@ function farmBuildSellback(kind){ return Math.round(matsValue(FARM_BUILD[kind].m
 function sellFarmBuild(kind, idx){
   if (BANK.enabled) return bankEvent('sellFarmBuild', {kind, idx});
   ensureFarm();
-  if (kind==='barn'){
+  if (kind==='cottage'){
+    // L2 (audit, 4 Des): cottage sell-back, 95% of material value
+    // (10 wood x 50 = 500 RPO -> 475 RPO). Budi keeps working — his work
+    // never depended on the cottage.
+    if (!S.farm.built.cottage) return;
+    const price = farmBuildSellback('cottage');
+    S.farm.built.cottage = false;
+    S.rpo += price;
+    save(); render();
+    toast('🏠 Sold the cottage back to us for +'+fmt(price)+' RPO (95% of '+fmt(matsValue(FARM_BUILD.cottage.mats))+' RPO). Budi keeps working.');
+  } else if (kind==='barn'){
     if (!S.farm.built.barn) return;
     const n = Object.keys(ANIMALS).reduce((s,k)=>s+((S.farm.animals[k]||{}).count||0),0);
     if (n>0){ toast('Your barn still has '+n+' animal(s) — sell them back first.', true); return; }

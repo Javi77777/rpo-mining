@@ -154,10 +154,11 @@ function bankInterest(depositedMilli, depositedAt, now) {
 // price (cheaper = more units); seeds 10,000 split INVERSE to seed price.
 // (Cow 8 -> 47, user 4 Des 05:23 WIB; total 1,000 -> 1,039.)
 // Buy takes from stock, sell-back returns to stock (closed loop).
-// Stored in KV key 'stock' (global, shared by all wallets). Known limit:
-// two different wallets buying the last unit at the same instant can both
-// pass the check (the DO lock is per-wallet) — oversell of at most 1-2
-// units of a cheap item; acceptable for the game demo, NOT a big RPO loss.
+// Stored in KV key 'stock' (global, shared by all wallets). Cross-wallet
+// oversell used to be possible (two wallets buying the last unit at the
+// same instant — the DO lock is per-wallet); fixed 4 Des (audit L3) by
+// serializing stock load -> mutate -> save through one global
+// 'rpo-team-stock' Durable Object lock (see withStockLock).
 const STOCK_INIT = {
   land: { kecil: 100, sedang: 100, besar: 100, prime: 100, distrik: 100 },
   animals: { chicken: 821, goat: 82, sheep: 89, cow: 47 },
@@ -1182,6 +1183,21 @@ const EVENTS = {
     return { message: '🔨 Built!' };
   },
   sellFarmBuild(acct, p, now) {
+    if (p.kind === 'cottage') {
+      // L2 (audit, 4 Des): the cottage is sellable like the barn/bed —
+      // 95% of its material value (10 wood x 50 = 500 RPO -> 475 RPO).
+      // No precondition: Budi is free and permanent and his work
+      // (workerTick) never checks for a cottage, so selling it does not
+      // stop him — he just has no farmhouse. The game.html migration that
+      // used to re-grant a cottage whenever Budi exists was removed the
+      // same day, or a sold cottage would resurrect on the next load and
+      // the 475 RPO could be farmed forever.
+      need(acct.farm.built.cottage, 'No cottage built.');
+      const price = Math.round(matsValue(FARM_BUILD.cottage.mats) * 0.95 * 100) / 100;
+      acct.farm.built.cottage = false;
+      acct.balance += M(price);
+      return { message: '🏠 Sold the cottage back for +' + fmtRpo(M(price)) + ' RPO (95%). Budi keeps working — he tends the farm whether or not the cottage stands.' };
+    }
     if (p.kind === 'barn') {
       need(acct.farm.built.barn, 'No barn built.');
       const n = Object.keys(ANIMALS).reduce((s, k) => s + ((acct.farm.animals[k] || {}).count || 0), 0);
@@ -1853,6 +1869,40 @@ async function withWalletLock(env, wallet, fn) {
   }
 }
 
+// ---- Global stock lock (audit L3, 4 Des) ----
+// Team stock lives in ONE global KV key ('stock') shared by all wallets.
+// The per-wallet DO lock cannot serialize two DIFFERENT wallets buying the
+// last unit at the same instant: both load the same stock, both pass the
+// check, both decrement in memory, and the last saveStock wins — oversell
+// (at most 1-2 units of a cheap item per burst, but real). KV has no
+// compare-and-swap, so stock mutations serialize through ONE Durable
+// Object instance (fixed id 'rpo-team-stock' in the SAME GAME_BANK_DO
+// namespace — no new binding, no migration, no config change). Only the
+// five stock-touching event types take it; every other event is untouched.
+// Lock order is always wallet-lock (outer) -> stock-lock (inner) and no
+// path ever takes a wallet lock while holding the stock lock, so the two
+// locks cannot deadlock. Fail-closed: if the stock lock cannot be
+// acquired the event 503s and nothing is charged (the client retries with
+// a fresh eventId; the burnt eventId is harmless).
+const STOCK_LOCK_ID = 'rpo-team-stock';
+async function withStockLock(env, fn) {
+  const ns = env.GAME_BANK_DO;
+  if (!ns) throw new Error('Durable Object binding missing — refusing to mutate stock without the global lock');
+  const stub = ns.get(ns.idFromName(STOCK_LOCK_ID));
+  const call = (action, token) => stub.fetch(new Request('https://do/lock', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action, token }),
+  }));
+  const acq = await call('acquire');
+  const acqJ = await acq.json().catch(() => ({}));
+  if (!acq.ok || !acqJ.ok) throw new Error('stock lock unavailable');
+  try {
+    return await fn();
+  } finally {
+    try { await call('release', acqJ.token); } catch { /* stale lock releases via alarm */ }
+  }
+}
+
 /* ---------- HTTP router ---------- */
 // Admin key (point 12 fix, user 1 Des): ONLY the x-admin-key header. The
 // ?key= URL fallback leaked the secret into browser history, server logs and
@@ -1995,7 +2045,12 @@ export default {
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
     }
     if (path === '/api/me' && method === 'GET') {
-      const wallet = await getSessionWallet(kv, url.searchParams.get('session') || '');
+      // L6 (audit, 4 Des): read the session from the x-session header
+      // first, like /api/state — the ?session= query fallback stays ONLY
+      // for old cached clients (game.html now sends the header; the
+      // dashboard index.html still uses the query). TECH DEBT: remove the
+      // query fallback once index.html is moved to the header too.
+      const wallet = await sessionWallet();
       if (!wallet) return J({ error: 'invalid session' }, 401);
       return J({ ok: true, wallet });
     }
@@ -2093,7 +2148,12 @@ export default {
           // Team stock (global KV) is passed as ctx to the handlers that
           // buy/sell land, animals and seeds. It is saved only when one of
           // those events succeeds — a failed validation changes nothing.
-          const stock = await loadStock(kv);
+          // L3 (audit, 4 Des): load -> mutate -> save of the GLOBAL stock
+          // must be atomic across wallets, so stock-touching events run
+          // inside the global stock lock (withStockLock). Non-stock events
+          // skip the lock entirely (no added latency, no new failure mode).
+          const STOCK_TYPES = ['buyLand', 'sellPlot', 'buyAnimal', 'sellAnimal', 'plantCrop'];
+          const runEvent = async (stock) => {
           const ctx = { stock };
           let out;
           try {
@@ -2145,8 +2205,13 @@ export default {
               await kv.put('refq:' + referrer + ':' + eventId, JSON.stringify({ from: wallet, milli, at: Date.now() }));
             }
           }
-          if (['buyLand', 'sellPlot', 'buyAnimal', 'sellAnimal', 'plantCrop'].includes(type)) await saveStock(kv, stock);
+          if (STOCK_TYPES.includes(type)) await saveStock(kv, stock);
           return J({ ok: true, message: out.message, extra: out.extra || null, state: snapshot(acct), stock });
+          };
+          if (STOCK_TYPES.includes(type)) {
+            return await withStockLock(env, async () => runEvent(await loadStock(kv)));
+          }
+          return await runEvent(await loadStock(kv));
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
     }
