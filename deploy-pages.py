@@ -14,7 +14,7 @@ every URL serves HTTP 500. Do NOT go back to that shape.
 
 Asset hash (wrangler's, load-bearing): blake3(base64(fileBytes) +
 extensionWithoutDot).hex()[:32]. Needs the `blake3` package — this script
-is run with /tmp/blake3-venv/bin/python (venv created 4 Dec 2026).
+is run with ~/workspace/blake3-venv/bin/python (venv at ~/workspace/blake3-venv (durable; created 4 Dec 2026)).
 
 Auth for the account-scoped calls reuses the registered custom.cloudflare
 connection through the surrogate exchange (same pattern as
@@ -27,7 +27,7 @@ except the metadata generator. NEVER the raw repo folder (worker/
 contains a live .worker-secret, and .git must stay out).
 
 Usage:
-  /tmp/blake3-venv/bin/python deploy-pages.py [site-root] [project]
+  ~/workspace/blake3-venv/bin/python deploy-pages.py [site-root] [project]
 """
 import base64
 import hashlib
