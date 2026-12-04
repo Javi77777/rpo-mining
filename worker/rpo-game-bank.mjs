@@ -282,7 +282,7 @@ const ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
 // BSC, not urpo on L1 — the L1 module stays the on-chain rate authority + pool).
 // Rates mirror Gov #1 (live on L1, 2 Des): RPO/day per tier.
 const RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 55.6, max: 342.9 }; // RPO/day — Free 35.7/day = 357/10 days (user 4 Des: mining-only WD in 28 days); H1 41.7/day = 417/10 days (24 days); Junior 41.7/day = 417/10 days (24 days); Mini 47.6/day = 476/10 days (21 days); Pro 55.6/day = 556/10 days (18 days); H5 DELETED (user 4 Des)
-const RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 50, max: 65 }; // REP per 10-day rental — CUT 4 Des 07:08 WIB (user "ok gas"): old Max 170 = 3+ WDs from one rental, undermining the 50-REP WD gate; renters must still grind daily REP (5/day) to reach 50. H5 DELETED (user 4 Des) — was 3 REP.
+const RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 30, max: 65 }; // REP per 10-day rental — Pro 30 (3/day, user 4 Des: only 1 REP/day more than Mini's 2/day); CUT 4 Des 07:08 WIB (user "ok gas"): old Max 170 = 3+ WDs from one rental, undermining the 50-REP WD gate; renters must still grind daily REP (5/day) to reach 50. H5 DELETED (user 4 Des) — was 3 REP.
 const RIG_CONTRACT_MS = 10 * DAY;
 const FREE_SESSION_MS = 12 * HOUR;
 // Paid rent in USDT (BSC). Exact amount only — a wrong amount is rejected.
