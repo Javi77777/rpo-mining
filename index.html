@@ -760,14 +760,14 @@
 <script>
   // ---- Rig catalog ----
   // RPO per 10 days FINAL 4 Dec 2026 — dailyRPO = per-10-days / 10.
-  // Free 357, H1 417, Junior 417, Mini 476, Lite 1686, Pro 556, Max 3429. H5 DELETED (user 4 Des). Mini rent $0.35 (was $0.42).
+  // Free 357, H1 417, Junior 417, Mini 476, Lite 1686, Pro 556, Max 3429. H5 DELETED (user 4 Des). Mini rent $0.28, Pro rent $0.33 (user 4 Des FINAL).
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 35.7,  tag: 'Free', rep: 0 },
     { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 41.7,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 1 },
     { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 41.7, tag: '', rep: 10 },
-    { id: 'mini', name: 'RPO Mini', rent: 0.35, hashrate: 1400,  dailyRPO: 47.6, tag: '', rep: 20 },
+    { id: 'mini', name: 'RPO Mini', rent: 0.28, hashrate: 1400,  dailyRPO: 47.6, tag: '', rep: 20 },
     { id: 'lite', name: 'RPO Lite', rent: 0.78,   hashrate: 3600,  dailyRPO: 168.6, tag: '', rep: 35 },
-    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 55.6, tag: 'Most popular', rep: 50 },
+    { id: 'pro',  name: 'RPO Pro',  rent: 0.33,   hashrate: 7200,  dailyRPO: 55.6, tag: 'Most popular', rep: 50 },
     { id: 'max',  name: 'RPO Max',  rent: 1.50,   hashrate: 10000, dailyRPO: 342.9, tag: 'Best value', rep: 65 }
   ];
   var PERIOD_DAYS = 10; // every rental lasts 10 days

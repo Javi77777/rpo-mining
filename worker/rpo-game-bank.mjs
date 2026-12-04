@@ -286,7 +286,7 @@ const RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 50, max: 
 const RIG_CONTRACT_MS = 10 * DAY;
 const FREE_SESSION_MS = 12 * HOUR;
 // Paid rent in USDT (BSC). Exact amount only — a wrong amount is rejected.
-const RIG_RENT_USDT = { junior: 0.25, mini: 0.35, lite: 0.78, pro: 1.25, max: 1.50 }; // Mini $0.35 (user 4 Des, was $0.42)
+const RIG_RENT_USDT = { junior: 0.25, mini: 0.28, lite: 0.78, pro: 0.33, max: 1.50 }; // Mini $0.28, Pro $0.33 (user 4 Des FINAL — Mini was $0.42, Pro was $1.25)
 const RENT_RECEIVER_TESTNET = '0x46D874325F2009F4C10199f466e257324b6a2a09'; // testnet deployer; mainnet MUST set env RPO_RENT_RECEIVER
 const RENT_TRANSFER_SIG = 'Transfer(address,address,uint256)';
 // Earn (web): check-in +1/day (streak day 7 -> +2), quiz max 5/day, quests X 3/day + Telegram 2/day (user 4 Des).
