@@ -1,18 +1,25 @@
 // RPO chain config — SINGLE source of truth for the L1 Cosmos chain.
 //
-// To switch to mainnet, change chainId + rpc + rest HERE ONLY. index.html
-// and game.html load this file via <script src="./rpo-chain.js"> and read
-// RPO_CHAIN / RPO_WALLETS / connectCosmosWallet from it — they must NOT
-// hardcode the chain endpoints or the chain id anywhere else. (The only
-// exception is the documented fallback in game.html, used when this file
-// fails to load: chainId 'rpo-testnet-1' with empty endpoints, i.e. the
-// old "node not live yet" behaviour.)
+// TWO chains, ONE active at a time:
+//   RPO_CHAIN_TESTNET — rpo-testnet-1 (Altare, public, LIVE).
+//   RPO_CHAIN_MAINNET — rpo-mainnet-1 (Altare, launching; rpc/rest EMPTY
+//     until a public Altare port is allocated + the nginx proxy is up —
+//     fill them in, then flip the single line `RPO_CHAIN = ...` below).
+// RPO_CHAIN is the ACTIVE config. It stays TESTNET until mainnet is
+// verified producing blocks + reachable publicly; only then flip it to
+// MAINNET (one line, here only). index.html and game.html load this file
+// via <script src="./rpo-chain.js"> and read RPO_CHAIN / RPO_WALLETS /
+// connectCosmosWallet from it — they must NOT hardcode the chain endpoints
+// or the chain id anywhere else. (The only exception is the documented
+// fallback in game.html, used when this file fails to load: chainId
+// 'rpo-testnet-1' with empty endpoints, i.e. the old "node not live yet"
+// behaviour.)
 //
 // Wallets (user 5 Des 04:16 WIB): ONLY the 3 main Cosmos wallets — Keplr,
 // Leap, OKX. Keep it simple: 3 native Cosmos wallets, no extra friction.
 // Do NOT add any other wallet without a fresh user decision.
 (function (root) {
-  var RPO_CHAIN = {
+  var RPO_CHAIN_TESTNET = {
     chainId: 'rpo-testnet-1',
     chainName: 'RPO Testnet',
     rpc: 'http://sg-sgp05.altare.global:25741/rpc',
@@ -24,6 +31,28 @@
     coinType: 118,
     gasPriceStep: { low: 0.001, average: 0.001, high: 0.002 },
   };
+
+  // MAINNET (rpo-mainnet-1). Same denom/prefix/coinType as testnet; only
+  // chainId + endpoints differ. rpc/rest are EMPTY until the public port
+  // is allocated — do NOT activate this config (flip RPO_CHAIN below)
+  // before the mainnet proxy answers publicly.
+  var RPO_CHAIN_MAINNET = {
+    chainId: 'rpo-mainnet-1',
+    chainName: 'RPO',
+    rpc: '',   // TODO: http://sg-sgp05.altare.global:<PUBLIC_PORT>/rpc
+    rest: '',  // TODO: http://sg-sgp05.altare.global:<PUBLIC_PORT>/api
+    bech32Prefix: 'rpo',
+    denom: 'urpo',
+    coinDenom: 'RPO',
+    decimals: 6,
+    coinType: 118,
+    gasPriceStep: { low: 0.001, average: 0.001, high: 0.002 },
+  };
+
+  // ACTIVE chain. TESTNET until mainnet is verified live + public.
+  // To flip to mainnet: change this ONE line to RPO_CHAIN_MAINNET
+  // (after filling in its rpc/rest above).
+  var RPO_CHAIN = RPO_CHAIN_TESTNET;
 
   var RPO_WALLETS = [
     { key: 'keplr', name: 'Keplr', installUrl: 'https://www.keplr.app/download' },
@@ -97,11 +126,13 @@
   }
 
   root.RPO_CHAIN = RPO_CHAIN;
+  root.RPO_CHAIN_TESTNET = RPO_CHAIN_TESTNET;
+  root.RPO_CHAIN_MAINNET = RPO_CHAIN_MAINNET;
   root.RPO_WALLETS = RPO_WALLETS;
   root.rpoChainInfo = rpoChainInfo;
   root.getCosmosProvider = getCosmosProvider;
   root.connectCosmosWallet = connectCosmosWallet;
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { RPO_CHAIN: RPO_CHAIN, RPO_WALLETS: RPO_WALLETS, rpoChainInfo: rpoChainInfo, getCosmosProvider: getCosmosProvider, connectCosmosWallet: connectCosmosWallet };
+    module.exports = { RPO_CHAIN: RPO_CHAIN, RPO_CHAIN_TESTNET: RPO_CHAIN_TESTNET, RPO_CHAIN_MAINNET: RPO_CHAIN_MAINNET, RPO_WALLETS: RPO_WALLETS, rpoChainInfo: rpoChainInfo, getCosmosProvider: getCosmosProvider, connectCosmosWallet: connectCosmosWallet };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this));
