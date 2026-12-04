@@ -23479,11 +23479,12 @@ var LAND = {
   prime: { level: 15, price: 2025e3, yield: 16740 },
   distrik: { level: 20, price: 10125e3, yield: 92070 }
 };
+var HOUSE_REP_CAP_PER_DAY = 10;
 var HOUSE = {
   buildCost: 1500,
   mats: { wood: 10, stone: 5, brick: 2, cement: 1 },
-  baseYield: 20,
-  baseRep: 2
+  baseYield: 10,
+  baseRep: 1
 };
 var MATS = {
   wood: 50,
@@ -23502,11 +23503,11 @@ var MATS = {
   water: 100
 };
 var CROPS = {
-  corn: { seed: 50, sell: 374.5, hours: 168 },
-  carrot: { seed: 100, sell: 428, hours: 168 },
-  tomato: { seed: 150, sell: 481.5, hours: 168 },
-  strawberry: { seed: 400, sell: 749, hours: 168 },
-  pumpkin: { seed: 1e3, sell: 1391, hours: 168 }
+  corn: { seed: 50, sell: 367.5, hours: 168 },
+  carrot: { seed: 100, sell: 420, hours: 168 },
+  tomato: { seed: 150, sell: 472.5, hours: 168 },
+  strawberry: { seed: 400, sell: 735, hours: 168 },
+  pumpkin: { seed: 1e3, sell: 1365, hours: 168 }
 };
 var ANIMALS = {
   chicken: { price: 225, perDay: 2.5, feed: 0.25 },
@@ -23781,7 +23782,7 @@ function freshDay(date) {
     delivery: 0,
     fishCasts: 0,
     // Harvest REP today (paid-REP regulation, user 4 Des 07:23 WIB): at most
-    // +5 REP/day from harvesting, however many crops you own — otherwise a
+    // +2 REP/day from harvesting (retuned user 4 Des ~15:33 WIB, was 5/day),
     // whale with hundreds of beds mints unlimited REP and walks through the
     // 50-REP WD gate. Old accounts without the field read as 0.
     harvestRep: 0,
@@ -23836,6 +23837,12 @@ function freshAccount(wallet) {
     feasts: 0,
     pets: [],
     skills: [],
+    // L7 fix (audit 4 Des): house REP already paid out via sellPlot for the
+    // current accrual window — collect/sellPlot share the 10/day cap, so this
+    // counter is reset only when collect runs or when no land is left (a
+    // daily-resetting counter would leak across midnight: sell 10 REP today,
+    // collect the full 70 tomorrow = 80 for one 7-day window).
+    houseRepSold: 0,
     petLastCare: 0,
     petSick: false,
     petSickSince: 0,
@@ -23963,8 +23970,8 @@ function pendingEarnings(acct, now) {
     rpo += plotRate(p) * days * m;
     rep += plotRepRate(p) * days;
   }
-  rep = Math.min(rep, Math.floor(10 * maxDays));
-  return { rpo: Math.floor(rpo), rep: Math.floor(rep) };
+  rep = Math.min(rep, Math.floor(HOUSE_REP_CAP_PER_DAY * maxDays));
+  return { rpo: Math.floor(rpo), rep: Math.floor(rep), maxDays };
 }
 function fedDays(st, start, refTime) {
   const log = (Array.isArray(st.fedLog) ? st.fedLog : []).slice().sort((a, b2) => a - b2);
@@ -24078,7 +24085,7 @@ function pay(acct, milli, what) {
   need(acct.balance >= milli, "Not enough RPO. " + (what || "") + " Need " + fmtRpo(milli) + " RPO.");
   acct.balance -= milli;
 }
-var HARVEST_REP_PER_DAY = 5;
+var HARVEST_REP_PER_DAY = 2;
 function grantHarvestRep(acct) {
   const used = acct.day.harvestRep || 0;
   if (used >= HARVEST_REP_PER_DAY) return false;
@@ -24454,9 +24461,13 @@ var EVENTS = {
     for (const pl of acct.land) pl.lastCollect = now;
     const rpo = acct.sick ? Math.floor(pend.rpo / 2) : pend.rpo;
     acct.balance += M(rpo);
-    acct.rep += pend.rep;
+    const sold = acct.houseRepSold || 0;
+    const headroom = Math.max(0, Math.floor(HOUSE_REP_CAP_PER_DAY * pend.maxDays) - sold);
+    const grantRep = Math.min(pend.rep, headroom);
+    acct.rep += grantRep;
+    acct.houseRepSold = 0;
     acct.missions.collect = true;
-    return { message: "\u{1F4B0} Collected " + fmtRpo(M(rpo)) + " RPO" + (pend.rep ? " + " + pend.rep + " REP" : "") + "!" + (acct.sick ? " (\u{1F912} sick \u2014 yields halved)" : "") };
+    return { message: "\u{1F4B0} Collected " + fmtRpo(M(rpo)) + " RPO" + (grantRep ? " + " + grantRep + " REP" : "") + "!" + (acct.sick ? " (\u{1F912} sick \u2014 yields halved)" : "") };
   },
   buyLand(acct, p, now, ctx) {
     const L = LAND[p.tier];
@@ -24501,9 +24512,19 @@ var EVENTS = {
     const days = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
     const pendRpo = days > 0 ? Math.floor(plotRate(pl) * days * yieldMult(acct)) : 0;
     const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
+    let maxDays = 0;
+    for (const q of acct.land) {
+      const d = Math.min(7, (now - (q.lastCollect || now)) / DAY);
+      if (d > maxDays) maxDays = d;
+    }
+    const sold = acct.houseRepSold || 0;
+    const headroom = Math.max(0, Math.floor(HOUSE_REP_CAP_PER_DAY * maxDays) - sold);
+    const grantRep = Math.min(pendRep, headroom);
     acct.land = acct.land.filter((x) => x.id !== p.plotId);
     acct.balance += M(price + pendRpo);
-    acct.rep += pendRep;
+    acct.rep += grantRep;
+    acct.houseRepSold = sold + grantRep;
+    if (acct.land.length === 0) acct.houseRepSold = 0;
     if (ctx && ctx.stock) ctx.stock.land[pl.tier] = (ctx.stock.land[pl.tier] || 0) + 1;
     return { message: "\u{1F3D9}\uFE0F Sold plot back to us for +" + fmtRpo(M(price)) + " RPO (95%)" + (pendRpo ? " + " + fmtRpo(M(pendRpo)) + " RPO pending earnings" : "") + "." };
   },
@@ -24653,7 +24674,7 @@ var EVENTS = {
     const credit = sickYield(acct, M(c.sell * qty));
     acct.balance += credit;
     const gotRep = grantHarvestRep(acct);
-    return { message: "\u{1F33E} Harvested " + qty + "\xD7 " + g.crop + " and sold it for +" + fmtRpo(credit) + " RPO" + (gotRep ? " +1 REP." : " (batas panen +5 REP/hari tercapai).") + sickNote(acct) };
+    return { message: "\u{1F33E} Harvested " + qty + "\xD7 " + g.crop + " and sold it for +" + fmtRpo(credit) + " RPO" + (gotRep ? " +1 REP." : " (batas panen +2 REP/hari tercapai).") + sickNote(acct) };
   },
   sellCrop(acct, p, now) {
     const bed = Number(p.bed);
@@ -25729,7 +25750,7 @@ var rpo_game_bank_default = {
           const acct = await loadAccount(kv, w);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 150 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+1/hari), misi harian (+1/hari), check-in (+1/hari), quiz (+1/hari), quest (+1/hari), fishing (maks 1/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari)." }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 150 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+1/hari), misi harian (+1/hari), check-in (+1/hari), quiz (+1/hari), quest (+1/hari), fishing (maks 1/hari), panen (+1, maks 2/hari) dan house (+1/hari, maks 10/hari)." }, 400);
           if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
           if (await kv.get(evtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);

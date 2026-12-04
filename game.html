@@ -355,7 +355,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
-          <p class="small">Buy seeds from us in the <b>🌾 My Farm</b> tab when you plant (you pay only the seed price), add <b>1 Fertilizer (200 RPO) + 1 Water (100 RPO) per plant</b> from the Market, plant a batch in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn 50 → sell 374.5, Carrot 100 → 428, Tomato 150 → 481.5, Strawberry 400 → 749, Pumpkin 1,000 → 1,391 RPO. Profit is 7% of your cost per 7-day cycle (about 1% a day — the same as livestock). Growing crops are capped at 33,000 RPO of cost per farm plot. Break-even (earn your capital back in profit) is about 100 days.</p>
+          <p class="small">Buy seeds from us in the <b>🌾 My Farm</b> tab when you plant (you pay only the seed price), add <b>1 Fertilizer (200 RPO) + 1 Water (100 RPO) per plant</b> from the Market, plant a batch in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn 50 → sell 367.5, Carrot 100 → 420, Tomato 150 → 472.5, Strawberry 400 → 735, Pumpkin 1,000 → 1,365 RPO. Profit is 5% of your cost per 7-day cycle (about 0.7% a day). Growing crops are capped at 33,000 RPO of cost per farm plot. Break-even (earn your capital back in profit) is about 140 days.</p>
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
@@ -443,11 +443,12 @@ const MATS = {
   fertilizer:{name:'Fertilizer', price:200, emoji:'🌱'}, water:{name:'Water', price:100, emoji:'💧'},
 };
 // House (user 1 Des: 'house is just buy land and build') — one build, no
-// levels, no upgrades. Flat +20 RPO/day + 2 REP/day on top of the land yield.
+// levels, no upgrades. Flat +10 RPO/day + 1 REP/day on top of the land yield
+// (retuned user 4 Des ~15:33 WIB, was +20 RPO/day + 2 REP/day).
 const HOUSE = {
   name:'House', emoji:'🏠', buildCost:1500,
   mats:{wood:10, stone:5, brick:2, cement:1},
-  baseYield:20, baseRep:2,
+  baseYield:10, baseRep:1,
 };
 const CHARS = [
   {id:'m1', g:'male', name:'Jack', role:'Farmer', emoji:'🧑‍🌾'},
@@ -518,11 +519,11 @@ const FED_CAP_MS = 90*DAY;
 const CROPS = {
   // sell = cost x 1.07 (7% profit per 7-day cycle = 1%/day, same as livestock).
   // cost = seed + fertilizer 200 + water 100 (user 1 Des, prices x10).
-  corn:      {name:'Corn',       emoji:'🌽', seed:50,   sell:374.5, hours:168},
-  carrot:    {name:'Carrot',     emoji:'🥕', seed:100,  sell:428,   hours:168},
-  tomato:    {name:'Tomato',     emoji:'🍅', seed:150,  sell:481.5, hours:168},
-  strawberry:{name:'Strawberry', emoji:'🍓', seed:400,  sell:749,   hours:168},
-  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:1000, sell:1391,  hours:168},
+  corn:      {name:'Corn',       emoji:'🌽', seed:50,   sell:367.5, hours:168},
+  carrot:    {name:'Carrot',     emoji:'🥕', seed:100,  sell:420,   hours:168},
+  tomato:    {name:'Tomato',     emoji:'🍅', seed:150,  sell:472.5, hours:168},
+  strawberry:{name:'Strawberry', emoji:'🍓', seed:400,  sell:735,   hours:168},
+  pumpkin:   {name:'Pumpkin',    emoji:'🎃', seed:1000, sell:1365,  hours:168},
 };
 const ANIMALS = {
   chicken:{name:'Chicken', emoji:'🐔', price:225,   produce:'Eggs', perDay:2.5, feed:0.25},
@@ -1657,7 +1658,7 @@ function pendingEarnings(){
 }
 // Harvest REP cap mirror (server caps at +5/day — see worker grantHarvestRep):
 // local display must not overstate REP before the server syncs it.
-function grantHarvestRepLocal(){ const t = todayStr(); if (S._hrDay !== t){ S._hrDay = t; S._hr = 0; } if ((S._hr||0) >= 5) return false; S._hr = (S._hr||0)+1; S.rep += 1; return true; }
+function grantHarvestRepLocal(){ const t = todayStr(); if (S._hrDay !== t){ S._hrDay = t; S._hr = 0; } if ((S._hr||0) >= 2) return false; S._hr = (S._hr||0)+1; S.rep += 1; return true; }
 // Daily yield estimate, all sources (L14 audit fix, 4 Des): the old version
 // only summed land — plotRate already includes the house +20 when one is
 // built, but farm + pet income is real daily yield too. Farm figures are
@@ -2399,7 +2400,7 @@ function harvestCropBed(i){
   const gotRep = grantHarvestRepLocal();
   S.rpo += credit;
   save(); render();
-  toast('🌾 Harvested '+qty+'× '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(credit)+' RPO (profit +'+fmt((credit-c.seed-300)*qty)+' RPO after seed + fertilizer + water)'+(gotRep?' +1 REP.':' (batas panen +5 REP/hari tercapai).')+(S.sick?' 🤒 Sick — yields halved.':''));
+  toast('🌾 Harvested '+qty+'× '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(credit)+' RPO (profit +'+fmt((credit-c.seed-300)*qty)+' RPO after seed + fertilizer + water)'+(gotRep?' +1 REP.':' (batas panen +2 REP/hari tercapai).')+(S.sick?' 🤒 Sick — yields halved.':''));
 }
 function clearBed(i){
   if (BANK.enabled) return bankEvent('clearBed', {bed: i});
