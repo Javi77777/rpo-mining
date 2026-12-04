@@ -25115,10 +25115,11 @@ function activityFishing(acct, now) {
   }
   const credit = sickYield(acct, M(rpo));
   acct.balance += credit;
-  acct.rep += 1;
+  const repPaid = (acct.day.fishing || 0) < 2 ? 1 : 0;
+  acct.rep += repPaid;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
-  return { message: "\u{1F3A3} Caught a fish (" + w + ")! +" + fmtRpo(credit) + " RPO, +1 REP." + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
+  return { message: "\u{1F3A3} Caught a fish (" + w + ")! +" + fmtRpo(credit) + " RPO" + (repPaid ? ", +1 REP." : ".") + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
 }
 var WalletLock = class {
   constructor(state, env) {
@@ -25724,7 +25725,7 @@ var rpo_game_bank_default = {
           const acct = await loadAccount(kv, w);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 50 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 10/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari)." }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 50 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 2/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari)." }, 400);
           if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
           if (await kv.get(evtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);

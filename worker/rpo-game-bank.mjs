@@ -1765,10 +1765,13 @@ function activityFishing(acct, now) {
   for (const o of FISH_PASS.odds) { acc += o.p; if (roll < acc) { w = o.w; rpo = o.rpo; break; } }
   const credit = sickYield(acct, M(rpo));
   acct.balance += credit;
-  acct.rep += 1;
+  // REP cap (user 4 Des): only the first 2 fishing casts/day pay +1 REP
+  // (max 2 REP/day from fishing); casts 3-10 still pay RPO, 0 REP.
+  const repPaid = (acct.day.fishing || 0) < 2 ? 1 : 0;
+  acct.rep += repPaid;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
-  return { message: '🎣 Caught a fish (' + w + ')! +' + fmtRpo(credit) + ' RPO, +1 REP.' + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
+  return { message: '🎣 Caught a fish (' + w + ')! +' + fmtRpo(credit) + ' RPO' + (repPaid ? ', +1 REP.' : '.') + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
 }
 /* ---------- per-wallet lock (Durable Object) ---------- */
 export class WalletLock {
@@ -2498,7 +2501,7 @@ export default {
           // Anti-Sybil (user 4 Des 06:59 WIB): WD needs min 50 REP — REP is
           // non-transferable, earned per wallet, so every wallet must grind
           // ~10 diligent days before it can withdraw at all.
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 10/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari).' }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 2/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari).' }, 400);
           if (acct.balance < M(amt)) return J({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
           const evtKey = 'evt:' + w + ':' + eventId;
           if (await kv.get(evtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);

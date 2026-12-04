@@ -472,7 +472,7 @@ const CHARS = [
   {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
-  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%).', cost:0, costText:'15 RPO / 3 casts (1st free)', rpo:2, rep:1, cd:1*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%). +1 REP on the first 2 casts/day only (max 2 REP/day from fishing).', cost:0, costText:'15 RPO / 3 casts (1st free)', rpo:2, rep:1, cd:1*MIN},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed both pets at once (1x a day). Food costs 1 RPO, pays 3 RPO. Pets never get sick.', cost:1, costText:'1 RPO', rpo:3, rep:0, cd:2*MIN, needsPet:true},
 };
 // Metal left ACTIVITIES on 2 Des (user): the Quarry gacha dig is deleted —
@@ -1997,7 +1997,7 @@ function renderMissions(){
     const needPet = a.needsPet && !S.pets.length;
     const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
     let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
-    if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO +1 REP (weight gacha)';
+    if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO · +1 REP first 2 casts/day (weight gacha)';
     if (k==='petcare'){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       // One click feeds BOTH pets at once: food 1 RPO, pays 3 RPO (net +2/day).
@@ -2924,6 +2924,8 @@ function doActivity(k){
   let rpo = a.rpo, rep = a.rep; // petcare is flat 3 RPO / 0 REP (one click, both pets)
   let extra = '';
   if (k==='fishing'){
+    // REP cap (user 4 Des): only the first 2 casts/day pay +1 REP (max 2 REP/day from fishing); casts 3+ pay RPO only.
+    if ((S.actDaily.fishing||0) >= 2) rep = 0;
     // fish by WEIGHT (one gacha for everyone): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast
     const T = FISH_PASS;
     const roll = Math.random();
@@ -2932,7 +2934,7 @@ function doActivity(k){
     rpo = rpoW;
     if (S.sick) rpo = Math.floor(rpo/2); // sick: yields halved (user 4 Des)
     const fish = ['Bluegill','Minnow','Perch','Catfish','Silver Trout','Rainbow Bass','Striped Pike','Golden Carp','Crystal Koi','Emerald Eel'][Math.floor(Math.random()*10)];
-    extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO, +'+rep+' REP.'+(S.sick?' 🤒 Sick — yields halved.':'');
+    extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO' + (rep ? ', +'+rep+' REP.' : '.') + (S.sick?' 🤒 Sick — yields halved.':'');
   } else if (S.sick){ rpo = Math.floor(rpo/2); } // sick: yields halved (user 4 Des)
   S.rpo = S.rpo - payCost + rpo; S.rep += rep;
   S.act[k] = Date.now();
