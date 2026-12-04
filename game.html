@@ -2114,17 +2114,20 @@ function renderFarm(){
       '<div class="card"><h3>🌱 Buy a Crop Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
       '<p class="small">Nothing in the game is free except creating your name and character — a crop plot must be bought, so only serious players farm. One crop plot gives room for <b>5 garden beds</b> and a 33,000 RPO crop value cap. Buy it, then build garden beds with wood from the Market.</p>' +
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+      '<div class="kv"><span>Max capacity (1 plot)</span><b>5 beds · 33,000 RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
       '<button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>' +
       '<div class="card"><h3>🐄 Buy a Livestock Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
       '<p class="small">One livestock plot gives <b>33,000 RPO of barn capacity</b>. Buy it, then build a barn (5 wood + 2 stone) and raise animals — we buy their produce back from you.</p>' +
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+      '<div class="kv"><span>Max capacity (1 plot)</span><b>33,000 RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
       '<p class="small">No RPO yet? Mine with the Free rig, do the daily check-in, quiz and quests on the Mining page — or buy RPO on Trade / Swap.</p>' +
       '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>' +
       '<div class="card"><h3>🔩 Buy a Metal Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
       '<p class="small">One metal plot gives <b>33,000 RPO of tool capacity</b>. Buy it, then buy pickaxes — they mine ore every day and we buy the ore back from you. No barn needed.</p>' +
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
+      '<div class="kv"><span>Max capacity (1 plot)</span><b>33,000 RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
       '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">🔩 Buy Metal Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
     renderGardens(); renderLivestock(); renderMining(); renderFarmSeeds();
