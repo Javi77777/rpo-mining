@@ -812,8 +812,8 @@ function ensureFarm(){
   // Free worker (user 1 Des): every player gets one just by playing — no
   // hire, no food, no sickness. Old saves: clear the dead hunger/sick fields.
   if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
-  for (const w of S.farm.workers){ w.sick = false; w.hunger = 100; }
-  if (!S.farm.workers.length) S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name:'Jack', hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
+  for (const w of S.farm.workers){ w.sick = false; w.hunger = 1000; }
+  if (!S.farm.workers.length) S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name:'Jack', hunger:1000, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
   // migration: old saves stored one shared `plots` count (each old plot gave
   // both beds + livestock capacity) — one old plot = 1 crop + 1 livestock plot.
   // (freshFarm starts both at 0, so owned=true with 0 of each also means 1+1.)
@@ -1056,7 +1056,7 @@ let S = null;
 function freshState(){
   return {
     player:null, rpo:0, rep:0,
-    hunger:100, health:1000, happiness:50, sick:false, hungrySince:0, sickSince:0,
+    hunger:500, health:100, happiness:50, sick:false, hungrySince:0, sickSince:0, fedKind:'meal',
     // Fed clock (user 4 Des): fedUntil = the moment the fed time runs out.
     // New players start fed for 3 days (one free Meal's worth of grace).
     fedUntil:Date.now()+3*DAY,
@@ -1189,6 +1189,7 @@ function bankApplySnapshot(s){
   if (s.hungrySince !== undefined) S.hungrySince = s.hungrySince;
   if (s.sickSince !== undefined) S.sickSince = s.sickSince;
   if (s.fedUntil !== undefined) S.fedUntil = s.fedUntil;
+  if (s.fedKind !== undefined) S.fedKind = s.fedKind;
   S.land = s.land || []; S.inventory = s.inventory || {};
   S.meals = s.meals || 0; S.feasts = s.feasts || 0;
   S.pets = s.pets || []; S.skills = s.skills || [];
@@ -1681,12 +1682,12 @@ function tick(){
     }
     if (!S.fedUntil) S.fedUntil = now + 3*DAY;
     if (S.sick){ S.hunger = 0; S.health = 0; }
-    else if (now < S.fedUntil){ S.hunger = 100; S.health = 1000; S.hungrySince = 0; }
+    else if (now < S.fedUntil){ if (!S.fedKind) S.fedKind = 'meal'; S.hunger = S.fedKind === 'feast' ? 1000 : 500; S.health = 100; S.hungrySince = 0; }
     else {
       S.hunger = 0;
       if (!S.hungrySince) S.hungrySince = S.fedUntil;
       const elapsed = now - S.hungrySince;
-      S.health = Math.max(0, Math.round(1000 - (1000*elapsed)/(24*HOUR)));
+      S.health = Math.max(0, Math.round(100 - (100*elapsed)/(24*HOUR)));
       if (S.health <= 0){ S.sick = true; S.health = 0; S.sickSince = S.hungrySince + 24*HOUR; }
     }
     S.lastSeen = now;
@@ -1776,8 +1777,8 @@ function renderVitals(){
   const bar = (v, cls) => '<div class="bar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';
   const fed = fedStatusText();
   $('#vitals').innerHTML =
-    '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/100</b></div>'+bar(S.hunger,'hunger')+'<div class="small mt">'+(fed || 'Eat or your health drops. Buy meals at the Restaurant.')+'</div></div>' +
-    '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/1000'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health/10,'health')+'<div class="small mt">'+(S.sick?'Sick — all activity yields are halved. Hospital heals you for 100 RPO.':'Health drops to 0 in 24h after your food runs out. Hospital heals you.')+'</div></div>';
+    '<div class="vital"><div class="row"><span>🍗 Hunger</span><b>'+Math.round(S.hunger)+'/1000</b></div>'+bar(S.hunger/10,'hunger')+'<div class="small mt">'+(fed || 'Eat or your health drops. Buy meals at the Restaurant.')+'</div></div>' +
+    '<div class="vital"><div class="row"><span>❤️ Health</span><b>'+Math.round(S.health)+'/100'+(S.sick?' · 🤒 SICK — go to Hospital':'')+'</b></div>'+bar(S.health,'health')+'<div class="small mt">'+(S.sick?'Sick — all activity yields are halved. Hospital heals you for 100 RPO.':'Health drops to 0 in 24h after your food runs out. Hospital heals you.')+'</div></div>';
   $('#game-notice').innerHTML = '<b>'+esc(S.player.charEmoji)+' '+esc(S.player.name)+'</b> · '+esc(S.player.charName)+' ('+esc(S.player.role)+') · '+
     'Daily yield: <b>'+fmt(totalDailyRate())+' RPO/day</b> · Streak: 🔥 '+S.streak+' day'+(S.streak>1?'s':'');
 }
@@ -2018,13 +2019,13 @@ function renderMissions(){
 function renderFacilities(){
   $('#facilities-grid').innerHTML =
   // Restaurant
-  '<div class="card"><h3>🍽️ Restaurant <span class="tag">Food</span></h3><p class="small">You must eat. Buying a Meal or Feast = eating it right away — a Meal keeps you fed for 3 days, a Feast for 7 days. If your food runs out, health drops to 0 in 24h and you get sick (all activity yields halved) until you heal at the Hospital.</p>' +
+  '<div class="card"><h3>🍽️ Restaurant <span class="tag">Food</span></h3><p class="small">You must eat. Buying a Meal or Feast = eating it right away — a Meal keeps you fed for 3 days and fills hunger halfway, a Feast for 7 days and fills hunger fully. If your food runs out, health drops to 0 in 24h and you get sick (all activity yields halved) until you heal at the Hospital.</p>' +
     '<div class="kv"><span>🍲 Meal — fed 3 days</span><b>'+MEALS.meal.price+' RPO</b></div><div class="kv"><span>🍱 Feast — fed 7 days</span><b>'+MEALS.feast.price+' RPO</b></div>' +
     '<div class="row-flex"><button class="btn btn-sm" onclick="buyFood(\'meal\')">Buy Meal</button><button class="btn btn-sm" onclick="buyFood(\'feast\')">Buy Feast</button></div></div>' +
   // Hospital
-  '<div class="card"><h3>🏥 Hospital <span class="tag">Heal</span></h3><p class="small">Treat sickness. Healing costs 100 RPO and restores health to 1000.</p>' +
-    '<div class="kv"><span>Status</span><b>'+(S.sick?'🤒 SICK — heal now!':'✅ Healthy ('+Math.round(S.health)+'/1000)')+'</b></div>' +
-    '<button class="btn mt" onclick="heal()" '+(S.sick||S.health<1000?'':'disabled')+'>Heal — 100 RPO</button></div>' +
+  '<div class="card"><h3>🏥 Hospital <span class="tag">Heal</span></h3><p class="small">Treat sickness. Healing costs 100 RPO and restores health to 100.</p>' +
+    '<div class="kv"><span>Status</span><b>'+(S.sick?'🤒 SICK — heal now!':'✅ Healthy ('+Math.round(S.health)+'/100)')+'</b></div>' +
+    '<button class="btn mt" onclick="heal()" '+(S.sick||S.health<100?'':'disabled')+'>Heal — 100 RPO</button></div>' +
   // Park
   '<div class="card"><h3>🌳 Park <span class="tag">Recreation</span></h3><p class="small">Relax and recharge. A quiet walk in the park — it takes you to the park on the map. (The park pays nothing — it is just a place to visit.)</p>' +
     '<button class="btn mt" onclick="visitPark()">Visit the Park</button></div>' +
@@ -2845,7 +2846,7 @@ function buyFood(kind){
   // Eating while sick does NOT cure — it only extends the fed clock, so the
   // player is fed again once healed at the Hospital. Capped at 90 days out.
   S.fedUntil = Math.min(Math.max(Date.now(), S.fedUntil||0) + m.fedMs, Date.now() + FED_CAP_MS);
-  if (!S.sick && Date.now() < S.fedUntil){ S.hunger = 100; S.health = 1000; S.hungrySince = 0; }
+  S.fedKind = kind; if (!S.sick && Date.now() < S.fedUntil){ S.hunger = kind === 'feast' ? 1000 : 500; S.health = 100; S.hungrySince = 0; }
   save(); render();
   toast('🍽️ Ate a '+m.name+' for '+m.price+' RPO — fed for '+(m.fedMs/DAY)+' days.'+(S.sick?' (Still sick — heal at the Hospital.)':''));
 }
@@ -2853,11 +2854,11 @@ function buyFood(kind){
 function heal(){
   if (BANK.enabled) return bankEvent('heal', {});
   if (S.rpo < 100){ toast('Need 100 RPO to heal.', true); return; }
-  S.rpo -= 100; S.health = 1000; S.sick = false; S.sickSince = 0;
-  if (Date.now() < (S.fedUntil||0)){ S.hunger = 100; S.hungrySince = 0; }
+  S.rpo -= 100; S.health = 100; S.sick = false; S.sickSince = 0;
+  if (Date.now() < (S.fedUntil||0)){ S.hunger = (S.fedKind === 'feast' ? 1000 : 500); S.hungrySince = 0; }
   else { S.hunger = 0; S.hungrySince = Date.now(); }
   save(); render();
-  toast('🏥 Healed! Health back to 1000. Remember to eat regularly.');
+  toast('🏥 Healed! Health back to 100. Remember to eat regularly.');
 }
 function doActivity(k){
   const a = ACTIVITIES[k];
@@ -3052,7 +3053,7 @@ const NPC_LINES = {
     'A ready crop glows gold on the map. Harvest it within a day or it withers — and collect your animals’ produce every 7 days or they get sick!',
   ],
   Oliver: [
-    'A meal costs 5 RPO and fills your hunger for a day. A feast costs 10 RPO and lasts 2 days.',
+    'A Meal costs 5 RPO, feeds you for 3 days and fills hunger halfway. A Feast costs 10 RPO, feeds you for 7 days and fills hunger fully.',
     'If you go hungry, your health drops — eat before it gets that far.',
     'I cook with farm produce — fresh eggs, fresh milk. That is the good stuff!',
     'Eat regularly yourself, or you will end up at the hospital like the rest of us.',
@@ -3147,7 +3148,7 @@ function mapInteractables(){
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
     {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Game Bank', zone:'Market Square', run:()=>{ switchTab('bank'); toast('🏦 Game Bank — deposit BNB / USDT / RPO, or save RPO for 0.67%/day.'); }},
-    {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<100) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
+    {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<10) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
     {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},
     {key:'park', x:31.5*TILE, y:14*TILE, label:'🌳 Relax in the Park', zone:'Park', run:()=>visitPark()},

@@ -531,7 +531,7 @@ function freshAccount(wallet) {
   return {
     wallet, createdAt: Date.now(), migrated: null, rev: 0,
     balance: 0, rep: 0, happiness: 50, lastWithdrawAt: 0,
-    hunger: 100, health: 1000, sick: false, hungrySince: 0, sickSince: 0, lastSeen: Date.now(),
+    hunger: 500, health: 100, sick: false, hungrySince: 0, sickSince: 0, lastSeen: Date.now(), fedKind: 'meal',
     // Fed clock (user 4 Des): fedUntil = the moment the fed time runs out.
     // New players start fed for 3 days (one free Meal's worth of grace — the
     // same ~3 days the old hunger bar gave before sickness could start).
@@ -569,8 +569,8 @@ function ensureFarmShape(acct) {
   if (!Array.isArray(f.workers)) f.workers = [];
   // Free worker (user 1 Des): every player gets one just by playing — no
   // hire, no food, no sickness. Old saves: clear the dead hunger/sick fields.
-  for (const w of f.workers) { w.sick = false; w.hunger = 100; }
-  if (!f.workers.length) f.workers.push({ id: 'w-' + uid(), name: 'Jack', hunger: 100, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
+  for (const w of f.workers) { w.sick = false; w.hunger = 1000; }
+  if (!f.workers.length) f.workers.push({ id: 'w-' + uid(), name: 'Jack', hunger: 1000, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
   if (!f.built) f.built = { cottage: false, barn: false, beds: [] };
   if (!f.animals) f.animals = {};
   Object.keys(ANIMALS).forEach((k) => {
@@ -927,8 +927,9 @@ function farmTick(acct, now) {
 function tickState(acct, now) {
   ensureFarmShape(acct);
   // ---- Player vitals: FED DURATION model (user 4 Des 03:27–03:32) ----
-  // Meal = fed 3 days, Feast = fed 7 days (fedUntil). While fed: hunger 100,
-  // health 1000. When fedUntil passes: hunger 0, health drains linearly to 0
+  // Meal = fed 3 days, Feast = fed 7 days (fedUntil). While fed: hunger is
+  // 500 after a Meal, 1000 after a Feast (user 4 Des: only a Feast fills it);
+  // health 100. When fedUntil passes: hunger 0, health drains linearly to 0
   // over 24h, then the player is sick until Hospital heal (100 RPO).
   // One-time migration: old Meal/Feast inventory converts to fed time
   // (1 Meal = 3 days, 1 Feast = 7 days); accounts with no fed clock yet get
@@ -944,12 +945,13 @@ function tickState(acct, now) {
   if (acct.sick) {
     acct.hunger = 0; acct.health = 0; // stays sick until heal
   } else if (now < acct.fedUntil) {
-    acct.hunger = 100; acct.health = 1000; acct.hungrySince = 0;
+    if (!acct.fedKind) acct.fedKind = 'meal'; // old accounts: free fed = Meal
+    acct.hunger = acct.fedKind === 'feast' ? 1000 : 500; acct.health = 100; acct.hungrySince = 0;
   } else {
     acct.hunger = 0;
     if (!acct.hungrySince) acct.hungrySince = acct.fedUntil;
     const elapsed = now - acct.hungrySince;
-    acct.health = Math.max(0, Math.round(1000 - (1000 * elapsed) / (24 * HOUR)));
+    acct.health = Math.max(0, Math.round(100 - (100 * elapsed) / (24 * HOUR)));
     if (acct.health <= 0) { acct.sick = true; acct.health = 0; acct.sickSince = acct.hungrySince + 24 * HOUR; }
   }
   acct.lastSeen = now;
@@ -1077,7 +1079,7 @@ function snapshot(acct) {
   return {
     wallet: acct.wallet,
     balance: R(acct.balance), rep: acct.rep, happiness: acct.happiness,
-    hunger: Math.round(acct.hunger ?? 100), health: Math.round(acct.health ?? 1000), sick: !!acct.sick,
+    hunger: Math.round(acct.hunger ?? 500), health: Math.round(acct.health ?? 100), sick: !!acct.sick, fedKind: acct.fedKind || 'meal',
     hungrySince: acct.hungrySince || 0, sickSince: acct.sickSince || 0,
     fedUntil: acct.fedUntil || 0, // fed clock (user 4 Des): fed while now < fedUntil
 
@@ -1845,17 +1847,17 @@ Object.assign(EVENTS, {
     // player is fed again once healed at the Hospital. Capped at 90 days
     // out (audit 4 Des) so meals cannot bank months of fed time.
     acct.fedUntil = Math.min(Math.max(now, acct.fedUntil || 0) + m0.fedMs, now + FED_CAP_MS);
-    if (!acct.sick && now < acct.fedUntil) { acct.hunger = 100; acct.health = 1000; acct.hungrySince = 0; }
+    acct.fedKind = p.kind; if (!acct.sick && now < acct.fedUntil) { acct.hunger = p.kind === 'feast' ? 1000 : 500; acct.health = 100; acct.hungrySince = 0; }
     return { message: '🍽️ Ate a ' + m0.name + ' for ' + price + ' RPO — fed for ' + (m0.fedMs / DAY) + ' days.' + (acct.sick ? ' (Still sick — heal at the Hospital to recover.)' : '') };
   },
   heal(acct, p, now) {
     pay(acct, M(100), 'Need 100 RPO to heal.');
-    // Hospital (100 RPO) is the only cure. Health back to 1000; the 24h
+    // Hospital (100 RPO) is the only cure. Health back to 100; the 24h
     // hunger clock restarts now if the player is not fed.
-    acct.health = 1000; acct.sick = false; acct.sickSince = 0;
-    if (now < (acct.fedUntil || 0)) { acct.hunger = 100; acct.hungrySince = 0; }
+    acct.health = 100; acct.sick = false; acct.sickSince = 0;
+    if (now < (acct.fedUntil || 0)) { acct.hunger = (acct.fedKind === 'feast' ? 1000 : 500); acct.hungrySince = 0; }
     else { acct.hunger = 0; acct.hungrySince = now; }
-    return { message: '🏥 Healed! Health back to 1000. Remember to eat regularly.' };
+    return { message: '🏥 Healed! Health back to 100. Remember to eat regularly.' };
   },
   visitPark(acct, p, now) {
     // Park DELETED by user order 3 Des — the visit pays NOTHING anymore

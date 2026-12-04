@@ -23854,12 +23854,13 @@ function freshAccount(wallet) {
     rep: 0,
     happiness: 50,
     lastWithdrawAt: 0,
-    hunger: 100,
-    health: 1e3,
+    hunger: 500,
+    health: 100,
     sick: false,
     hungrySince: 0,
     sickSince: 0,
     lastSeen: Date.now(),
+    fedKind: "meal",
     // Fed clock (user 4 Des): fedUntil = the moment the fed time runs out.
     // New players start fed for 3 days (one free Meal's worth of grace — the
     // same ~3 days the old hunger bar gave before sickness could start).
@@ -23917,9 +23918,9 @@ function ensureFarmShape(acct) {
   if (!Array.isArray(f2.workers)) f2.workers = [];
   for (const w of f2.workers) {
     w.sick = false;
-    w.hunger = 100;
+    w.hunger = 1e3;
   }
-  if (!f2.workers.length) f2.workers.push({ id: "w-" + uid(), name: "Jack", hunger: 100, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
+  if (!f2.workers.length) f2.workers.push({ id: "w-" + uid(), name: "Jack", hunger: 1e3, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
   if (!f2.built) f2.built = { cottage: false, barn: false, beds: [] };
   if (!f2.animals) f2.animals = {};
   Object.keys(ANIMALS).forEach((k) => {
@@ -24304,14 +24305,15 @@ function tickState(acct, now) {
     acct.hunger = 0;
     acct.health = 0;
   } else if (now < acct.fedUntil) {
-    acct.hunger = 100;
-    acct.health = 1e3;
+    if (!acct.fedKind) acct.fedKind = "meal";
+    acct.hunger = acct.fedKind === "feast" ? 1e3 : 500;
+    acct.health = 100;
     acct.hungrySince = 0;
   } else {
     acct.hunger = 0;
     if (!acct.hungrySince) acct.hungrySince = acct.fedUntil;
     const elapsed = now - acct.hungrySince;
-    acct.health = Math.max(0, Math.round(1e3 - 1e3 * elapsed / (24 * HOUR)));
+    acct.health = Math.max(0, Math.round(100 - 100 * elapsed / (24 * HOUR)));
     if (acct.health <= 0) {
       acct.sick = true;
       acct.health = 0;
@@ -24432,9 +24434,10 @@ function snapshot(acct) {
     balance: R(acct.balance),
     rep: acct.rep,
     happiness: acct.happiness,
-    hunger: Math.round(acct.hunger ?? 100),
-    health: Math.round(acct.health ?? 1e3),
+    hunger: Math.round(acct.hunger ?? 500),
+    health: Math.round(acct.health ?? 100),
     sick: !!acct.sick,
+    fedKind: acct.fedKind || "meal",
     hungrySince: acct.hungrySince || 0,
     sickSince: acct.sickSince || 0,
     fedUntil: acct.fedUntil || 0,
@@ -25153,26 +25156,27 @@ Object.assign(EVENTS, {
     const price = m0.price;
     pay(acct, M(price), "Not enough RPO.");
     acct.fedUntil = Math.min(Math.max(now, acct.fedUntil || 0) + m0.fedMs, now + FED_CAP_MS);
+    acct.fedKind = p.kind;
     if (!acct.sick && now < acct.fedUntil) {
-      acct.hunger = 100;
-      acct.health = 1e3;
+      acct.hunger = p.kind === "feast" ? 1e3 : 500;
+      acct.health = 100;
       acct.hungrySince = 0;
     }
     return { message: "\u{1F37D}\uFE0F Ate a " + m0.name + " for " + price + " RPO \u2014 fed for " + m0.fedMs / DAY + " days." + (acct.sick ? " (Still sick \u2014 heal at the Hospital to recover.)" : "") };
   },
   heal(acct, p, now) {
     pay(acct, M(100), "Need 100 RPO to heal.");
-    acct.health = 1e3;
+    acct.health = 100;
     acct.sick = false;
     acct.sickSince = 0;
     if (now < (acct.fedUntil || 0)) {
-      acct.hunger = 100;
+      acct.hunger = acct.fedKind === "feast" ? 1e3 : 500;
       acct.hungrySince = 0;
     } else {
       acct.hunger = 0;
       acct.hungrySince = now;
     }
-    return { message: "\u{1F3E5} Healed! Health back to 1000. Remember to eat regularly." };
+    return { message: "\u{1F3E5} Healed! Health back to 100. Remember to eat regularly." };
   },
   visitPark(acct, p, now) {
     return { message: "\u{1F333} The park is closed." };
