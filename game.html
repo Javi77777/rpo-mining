@@ -351,7 +351,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>2️⃣ Buy your farm plot — 1,000 RPO</h3>
-          <p class="small">Open the <b>🌾 My Farm</b> tab and buy your plot for <b>1,000 RPO</b> — the plot must be bought, so only serious players farm. Then go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO, and build: <b>Cottage</b> (10 Wood — your farmhouse, home of your free worker Budi), <b>Barn</b> (5 Wood + 2 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
+          <p class="small">Open the <b>🌾 My Farm</b> tab and buy your plot for <b>1,000 RPO</b> — the plot must be bought, so only serious players farm. Then go to <b>🛒 Market</b> and buy <b>Wood</b> and <b>Stone</b> with RPO, and build: <b>Cottage</b> (10 Wood — your farmhouse, home of your free worker Jack), <b>Barn</b> (5 Wood + 2 Stone — holds your animals), and <b>garden beds</b> (5 Wood each — one crop per bed). Your farm starts empty — nothing grows until you build.</p>
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
@@ -363,7 +363,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>5️⃣ Your free worker + robots — they earn for you</h3>
-          <p class="small">You get <b>1 worker free (Budi)</b> — he works automatically: he feeds your animals, harvests crops on time, and collects produce, so nothing gets sick or withers. No hiring, no feeding him, he never gets sick, and he works for free (no daily pay). He only feeds your animals when your balance covers the feed. Need more help? Rent a <b>Robot</b> for <b>300 RPO per 10 days per plot</b> — it does the same farm work for you while you're away.</p>
+          <p class="small">You get <b>1 worker free (Jack)</b> — he works automatically: he feeds your animals, harvests crops on time, and collects produce, so nothing gets sick or withers. No hiring, no feeding him, he never gets sick, and he works for free (no daily pay). He only feeds your animals when your balance covers the feed. Need more help? Rent a <b>Robot</b> for <b>300 RPO per 10 days per plot</b> — it does the same farm work for you while you're away.</p>
         </div>
         <div class="card">
           <h3>⚠️ 6️⃣ Take care of your farm — or lose it</h3>
@@ -545,7 +545,7 @@ const TOOLS = {
 // Worker (user 1 Des, simple concept): ONE free worker per player, no hunger,
 // no sickness, no hospital, no restaurant. They tend the whole farm.
 // WORKER_PAY = 0 (user 3 Des 20:43 REMOVED the +3 RPO/day worker pay —
-// Budi works for free now; collectWorkerPay fails closed with "no pay").
+// Jack works for free now; collectWorkerPay fails closed with "no pay").
 const WORKER_PAY = 0;
 /* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
    No tiers: everyone pays the same 15 RPO. Odds: 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast. */
@@ -616,7 +616,7 @@ function toolSellbackPrice(k, dull){ return TOOLS[k].price * 0.95 - (dull ? TOOL
 const TREAT_FEED_GRACE = 1*HOUR;
 /* Build costs (materials bought in the Market) — the plot starts empty. */
 const FARM_BUILD = {
-  cottage:{name:'Cottage', emoji:'🏠', mats:{wood:10}, desc:'Your farmhouse — home of your free worker Budi.'},
+  cottage:{name:'Cottage', emoji:'🏠', mats:{wood:10}, desc:'Your farmhouse — home of your free worker Jack.'},
   barn:{name:'Barn', emoji:'🏚️', mats:{wood:5, stone:2}, desc:'A barn for your livestock. Required before buying animals.'},
   bed:{name:'Garden Bed', emoji:'🛏️', mats:{wood:5}, desc:'One bed grows one crop at a time.'},
 };
@@ -812,7 +812,7 @@ function ensureFarm(){
   // hire, no food, no sickness. Old saves: clear the dead hunger/sick fields.
   if (!Array.isArray(S.farm.workers)) S.farm.workers = [];
   for (const w of S.farm.workers){ w.sick = false; w.hunger = 100; }
-  if (!S.farm.workers.length) S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name:'Budi', hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
+  if (!S.farm.workers.length) S.farm.workers.push({id:'w-'+Date.now()+'-'+Math.floor(Math.random()*999), name:'Jack', hunger:100, sick:false, hungerAt:Date.now(), hiredAt:Date.now()});
   // migration: old saves stored one shared `plots` count (each old plot gave
   // both beds + livestock capacity) — one old plot = 1 crop + 1 livestock plot.
   // (freshFarm starts both at 0, so owned=true with 0 of each also means 1+1.)
@@ -856,7 +856,7 @@ function ensureFarm(){
   S.farm.workers.forEach(w=>{ if (!w.hiredAt) w.hiredAt = S.farm.workerLast; });
   // migration: existing progress implies the structure was already built.
   // NOTE (L2 audit, 4 Des): the old line here ALSO auto-granted a cottage
-  // whenever Budi exists — but Budi is free, permanent and can never be
+  // whenever Jack exists — but Jack is free, permanent and can never be
   // removed, so a SOLD cottage resurrected on the next load and the 475
   // RPO sell-back could be farmed forever. The cottage is a PAID building
   // (10 wood): it is only ever true because the player built it (or an old
@@ -2125,7 +2125,7 @@ function renderFarm(){
     '<p class="small">'+FARM_BUILD.cottage.desc+'</p>' +
     '<div class="kv"><span>Build cost</span><b>'+matsText(FARM_BUILD.cottage.mats)+'</b></div>' +
     '<div class="kv"><span>You have</span><b>'+invTxt(FARM_BUILD.cottage.mats)+'</b></div>' +
-    (b.cottage ? '<p class="small mt">✅ Built — Budi lives here.</p><button class="btn btn-sm mt" onclick="sellFarmBuild(\'cottage\')">💰 Sell cottage — '+fmt(farmBuildSellback('cottage'))+' RPO</button>'
+    (b.cottage ? '<p class="small mt">✅ Built — Jack lives here.</p><button class="btn btn-sm mt" onclick="sellFarmBuild(\'cottage\')">💰 Sell cottage — '+fmt(farmBuildSellback('cottage'))+' RPO</button>'
       : '<button class="btn btn-block mt" onclick="buildFarm(\'cottage\')">🔨 Build Cottage</button>') + '</div>' +
     '<div class="card"><h3>🏚️ Barn <span class="tag">animals live here</span></h3>' +
     '<p class="small">'+FARM_BUILD.barn.desc+'</p>' +
@@ -2153,7 +2153,7 @@ function renderFarm(){
     '<p class="small mt">Sell a metal plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered metal plot is sold — it must have no active robot and your tools must still fit the capacity you keep.</p>' +
     '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'mine\')">💰 Sell a Metal Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
     '<div class="card"><h3>🤖 Robots — '+fmt(ROBOT_RENT)+' RPO / 10 days per plot</h3>' +
-    '<p class="small">One robot per plot. It feeds your animals, maintains your tools and harvests ready crops on time — feed and maintenance costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/dull/wilt rules apply again. ⚠️ Note: your free worker Budi already does all of this for the whole farm — a robot only repeats the same work on one plot, and it does not collect produce or ore the way Budi does.</p>' +
+    '<p class="small">One robot per plot. It feeds your animals, maintains your tools and harvests ready crops on time — feed and maintenance costs are still deducted from your balance. If your balance runs out, the robot stops and the normal sick/dull/wilt rules apply again. ⚠️ Note: your free worker Jack already does all of this for the whole farm — a robot only repeats the same work on one plot, and it does not collect produce or ore the way Jack does.</p>' +
     robotRows + '</div>';
 
 
@@ -2724,14 +2724,14 @@ function sellFarmBuild(kind, idx){
   ensureFarm();
   if (kind==='cottage'){
     // L2 (audit, 4 Des): cottage sell-back, 95% of material value
-    // (10 wood x 50 = 500 RPO -> 475 RPO). Budi keeps working — his work
+    // (10 wood x 50 = 500 RPO -> 475 RPO). Jack keeps working — his work
     // never depended on the cottage.
     if (!S.farm.built.cottage) return;
     const price = farmBuildSellback('cottage');
     S.farm.built.cottage = false;
     S.rpo += price;
     save(); render();
-    toast('🏠 Sold the cottage back to us for +'+fmt(price)+' RPO (95% of '+fmt(matsValue(FARM_BUILD.cottage.mats))+' RPO). Budi keeps working.');
+    toast('🏠 Sold the cottage back to us for +'+fmt(price)+' RPO (95% of '+fmt(matsValue(FARM_BUILD.cottage.mats))+' RPO). Jack keeps working.');
   } else if (kind==='barn'){
     if (!S.farm.built.barn) return;
     const n = Object.keys(ANIMALS).reduce((s,k)=>s+((S.farm.animals[k]||{}).count||0),0);
@@ -3076,7 +3076,7 @@ const NPC_LINES = {
   ],
   Max: [
     'The barn costs 5 wood + 2 stone. Buy the materials in the Market first.',
-    'A cottage takes 10 wood. Budi lives here — your free farm worker.',
+    'A cottage takes 10 wood. Jack lives here — your free farm worker.',
     'Each garden bed is 5 wood. Five beds, five crops growing at once.',
     'Wood is 50 RPO, stone is 100. Cheap materials, big farm.',
   ],
@@ -3096,7 +3096,7 @@ const NPC_LINES = {
     'The pasture is my home! Build a barn first, then buy animals — Chicken 225, Goat 2,250, Sheep 2,070, Cow 22,500 RPO.',
     'Feed your animals every day (Chicken 0.25, Goat 2.7, Sheep 2.3, Cow 29 RPO) — unfed for 7 days, they get sick.',
     'Collect eggs, milk and wool within 10 days or the animal gets sick. Treat it for 50 RPO and it is fine again.',
-    'Nothing ever dies here — a sick animal just stops producing until you treat it. Budi the worker feeds them for you when your balance covers it.',
+    'Nothing ever dies here — a sick animal just stops producing until you treat it. Jack the worker feeds them for you when your balance covers it.',
   ],
   Felix: [
     'I shape ore into pickaxes — Wood, Stone, Iron, Diamond. Stronger metal, richer ore.',
