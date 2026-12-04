@@ -731,7 +731,7 @@ function robotTick(now){
     if (!robotOnPlot(Math.floor(g.bed / FARM_BEDS_PER_PLOT), 'crop')) continue;
     const c = CROPS[g.crop], qty = g.qty||1;
     S.farm.crops.splice(S.farm.crops.indexOf(g),1);
-    S.rpo += sickYieldLocal(c.sell * qty); S.rep += 1;
+    S.rpo += sickYieldLocal(c.sell * qty); grantHarvestRepLocal();
   }
   save();
 }
@@ -926,7 +926,7 @@ function workerTick(now){
     if (now < g.readyAt) continue;
     const c = CROPS[g.crop], qty = g.qty||1;
     S.farm.crops.splice(S.farm.crops.indexOf(g),1);
-    S.rpo += sickYieldLocal(c.sell * qty); S.rep += 1;
+    S.rpo += sickYieldLocal(c.sell * qty); grantHarvestRepLocal();
   }
   // 3) collect animal produce when ready (every 7 days — same rule as the
   // manual collect, so produce never sits long enough to make them sick)
@@ -1634,15 +1634,20 @@ function plotRepRate(p){
 }
 function pendingEarnings(){
   const now = Date.now(), m = yieldMult();
-  let rpo = 0, rep = 0;
+  let rpo = 0, rep = 0, maxDays = 0;
   for (const p of S.land){
     const days = Math.min(7, (now - (p.lastCollect||now)) / DAY);
     if (days <= 0) continue;
+    if (days > maxDays) maxDays = days;
     rpo += plotRate(p) * days * m;
     rep += plotRepRate(p) * days;
   }
+  rep = Math.min(rep, Math.floor(10 * maxDays)); // house-REP cap mirror (server caps +10/day/wallet)
   return {rpo:Math.floor(rpo), rep:Math.floor(rep)};
 }
+// Harvest REP cap mirror (server caps at +5/day — see worker grantHarvestRep):
+// local display must not overstate REP before the server syncs it.
+function grantHarvestRepLocal(){ const t = todayStr(); if (S._hrDay !== t){ S._hrDay = t; S._hr = 0; } if ((S._hr||0) >= 5) return false; S._hr = (S._hr||0)+1; S.rep += 1; return true; }
 // Daily yield estimate, all sources (L14 audit fix, 4 Des): the old version
 // only summed land — plotRate already includes the house +20 when one is
 // built, but farm + pet income is real daily yield too. Farm figures are
@@ -2378,9 +2383,10 @@ function harvestCropBed(i){
   S.farm.crops.splice(S.farm.crops.indexOf(g),1);
   const qty = g.qty||1;
   const credit = sickYieldLocal(c.sell * qty);
-  S.rpo += credit; S.rep += 1;
+  const gotRep = grantHarvestRepLocal();
+  S.rpo += credit;
   save(); render();
-  toast('🌾 Harvested '+qty+'× '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(credit)+' RPO (profit +'+fmt((credit-c.seed-300)*qty)+' RPO after seed + fertilizer + water) +1 REP.'+(S.sick?' 🤒 Sick — yields halved.':''));
+  toast('🌾 Harvested '+qty+'× '+c.name+' from Bed '+(i+1)+' and sold it to us for +'+fmt(credit)+' RPO (profit +'+fmt((credit-c.seed-300)*qty)+' RPO after seed + fertilizer + water)'+(gotRep?' +1 REP.':' (batas panen +5 REP/hari tercapai).')+(S.sick?' 🤒 Sick — yields halved.':''));
 }
 function clearBed(i){
   if (BANK.enabled) return bankEvent('clearBed', {bed: i});

@@ -457,6 +457,11 @@ function gameHour(ts = Date.now()) {
 /* ---------- account state ---------- */
 function freshDay(date) {
   return { date, fishing: 0, mining: 0, farming: 0, cooking: 0, cookingSlots: [], petcare: 0, fishPasses: 0, trading: 0, delivery: 0, fishCasts: 0,
+    // Harvest REP today (paid-REP regulation, user 4 Des 07:23 WIB): at most
+    // +5 REP/day from harvesting, however many crops you own — otherwise a
+    // whale with hundreds of beds mints unlimited REP and walks through the
+    // 50-REP WD gate. Old accounts without the field read as 0.
+    harvestRep: 0,
     // Login streak claim (manual, user 2 Des): false until claimed once that day.
     streakClaimed: false,
     // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
@@ -578,13 +583,19 @@ function plotRepRate(p) {
 // Pending land earnings — same float math as game.html pendingEarnings(), floored once.
 function pendingEarnings(acct, now) {
   const m = yieldMult(acct);
-  let rpo = 0, rep = 0;
+  let rpo = 0, rep = 0, maxDays = 0;
   for (const p of acct.land) {
     const days = Math.min(7, (now - (p.lastCollect || now)) / DAY);
     if (days <= 0) continue;
+    if (days > maxDays) maxDays = days;
     rpo += plotRate(p) * days * m;
     rep += plotRepRate(p) * days;
   }
+  // House-REP cap (paid-REP regulation, user 4 Des 07:23 WIB): at most +10 REP/day
+  // per wallet from houses, however many houses you own — otherwise a whale
+  // with 100 houses mints 200 REP/day and walks through the 50-REP WD gate.
+  // The RPO yield of houses is untouched — only the REP is capped.
+  rep = Math.min(rep, Math.floor(10 * maxDays));
   return { rpo: Math.floor(rpo), rep: Math.floor(rep) };
 }
 // Pending produce for one animal type — same math as game.html animalPending().
@@ -675,6 +686,20 @@ function pay(acct, milli, what) {
 function levelFromREP(rep) { return Math.min(20, Math.floor(rep / 50) + 1); }
 
 /* ---------- server tick: day rollover + farm neglect (mirrors game.html tick/farmTick) ---------- */
+// Harvest REP, capped (paid-REP regulation, user 4 Des 07:23 WIB): each harvested
+// crop would otherwise pay +1 REP with NO daily cap, and crop plots are
+// uncapped (buy as many as you can afford) — a whale with 100 beds mints
+// ~100 REP per 7-day cycle from Jack's auto-harvest alone. Cap: +5 REP/day
+// from harvesting (manual + robot + Jack auto-harvest share one counter).
+// The RPO profit of harvesting is untouched — only the REP is capped.
+const HARVEST_REP_PER_DAY = 5;
+function grantHarvestRep(acct) {
+  const used = acct.day.harvestRep || 0;
+  if (used >= HARVEST_REP_PER_DAY) return false;
+  acct.day.harvestRep = used + 1;
+  acct.rep += 1;
+  return true;
+}
 function robotTick(acct, now) {
   const bots = activeRobots(acct, now);
   if (!bots.length) return;
@@ -715,7 +740,7 @@ function robotTick(acct, now) {
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     acct.balance += sickYield(acct, M(c.sell * qty));
-    acct.rep += 1;
+    grantHarvestRep(acct);
   }
 }
 // Point 8 (user 1 Des): a healthy worker tends the WHOLE farm — full skills.
@@ -762,7 +787,7 @@ function workerTick(acct, now) {
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     acct.balance += sickYield(acct, M(c.sell * qty));
-    acct.rep += 1;
+    grantHarvestRep(acct);
   }
   // 3) collect animal produce when ready (every 7 days — same rule as the
   // manual collect, so produce never sits long enough to make them sick)
@@ -1268,8 +1293,8 @@ const EVENTS = {
     const qty = g.qty || 1;
     const credit = sickYield(acct, M(c.sell * qty));
     acct.balance += credit;
-    acct.rep += 1;
-    return { message: '🌾 Harvested ' + qty + '× ' + g.crop + ' and sold it for +' + fmtRpo(credit) + ' RPO +1 REP.' + sickNote(acct) };
+    const gotRep = grantHarvestRep(acct);
+    return { message: '🌾 Harvested ' + qty + '× ' + g.crop + ' and sold it for +' + fmtRpo(credit) + ' RPO' + (gotRep ? ' +1 REP.' : ' (batas panen +5 REP/hari tercapai).') + sickNote(acct) };
   },
   sellCrop(acct, p, now) {
     const bed = Number(p.bed);
@@ -2473,7 +2498,7 @@ export default {
           // Anti-Sybil (user 4 Des 06:59 WIB): WD needs min 50 REP — REP is
           // non-transferable, earned per wallet, so every wallet must grind
           // ~10 diligent days before it can withdraw at all.
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan) dan panen (+1).' }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 10/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari).' }, 400);
           if (acct.balance < M(amt)) return J({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
           const evtKey = 'evt:' + w + ':' + eventId;
           if (await kv.get(evtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);

@@ -23779,6 +23779,11 @@ function freshDay(date) {
     trading: 0,
     delivery: 0,
     fishCasts: 0,
+    // Harvest REP today (paid-REP regulation, user 4 Des 07:23 WIB): at most
+    // +5 REP/day from harvesting, however many crops you own — otherwise a
+    // whale with hundreds of beds mints unlimited REP and walks through the
+    // 50-REP WD gate. Old accounts without the field read as 0.
+    harvestRep: 0,
     // Login streak claim (manual, user 2 Des): false until claimed once that day.
     streakClaimed: false,
     // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
@@ -23948,13 +23953,15 @@ function plotRepRate(p) {
 }
 function pendingEarnings(acct, now) {
   const m = yieldMult(acct);
-  let rpo = 0, rep = 0;
+  let rpo = 0, rep = 0, maxDays = 0;
   for (const p of acct.land) {
     const days = Math.min(7, (now - (p.lastCollect || now)) / DAY);
     if (days <= 0) continue;
+    if (days > maxDays) maxDays = days;
     rpo += plotRate(p) * days * m;
     rep += plotRepRate(p) * days;
   }
+  rep = Math.min(rep, Math.floor(10 * maxDays));
   return { rpo: Math.floor(rpo), rep: Math.floor(rep) };
 }
 function fedDays(st, start, refTime) {
@@ -24069,6 +24076,14 @@ function pay(acct, milli, what) {
   need(acct.balance >= milli, "Not enough RPO. " + (what || "") + " Need " + fmtRpo(milli) + " RPO.");
   acct.balance -= milli;
 }
+var HARVEST_REP_PER_DAY = 5;
+function grantHarvestRep(acct) {
+  const used = acct.day.harvestRep || 0;
+  if (used >= HARVEST_REP_PER_DAY) return false;
+  acct.day.harvestRep = used + 1;
+  acct.rep += 1;
+  return true;
+}
 function robotTick(acct, now) {
   const bots = activeRobots(acct, now);
   if (!bots.length) return;
@@ -24115,7 +24130,7 @@ function robotTick(acct, now) {
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     acct.balance += sickYield(acct, M(c.sell * qty));
-    acct.rep += 1;
+    grantHarvestRep(acct);
   }
 }
 function workerTick(acct, now) {
@@ -24162,7 +24177,7 @@ function workerTick(acct, now) {
     const c = CROPS[g.crop], qty = g.qty || 1;
     acct.farm.crops.splice(acct.farm.crops.indexOf(g), 1);
     acct.balance += sickYield(acct, M(c.sell * qty));
-    acct.rep += 1;
+    grantHarvestRep(acct);
   }
   for (const k of Object.keys(ANIMALS)) {
     const st = acct.farm.animals[k];
@@ -24635,8 +24650,8 @@ var EVENTS = {
     const qty = g.qty || 1;
     const credit = sickYield(acct, M(c.sell * qty));
     acct.balance += credit;
-    acct.rep += 1;
-    return { message: "\u{1F33E} Harvested " + qty + "\xD7 " + g.crop + " and sold it for +" + fmtRpo(credit) + " RPO +1 REP." + sickNote(acct) };
+    const gotRep = grantHarvestRep(acct);
+    return { message: "\u{1F33E} Harvested " + qty + "\xD7 " + g.crop + " and sold it for +" + fmtRpo(credit) + " RPO" + (gotRep ? " +1 REP." : " (batas panen +5 REP/hari tercapai).") + sickNote(acct) };
   },
   sellCrop(acct, p, now) {
     const bed = Number(p.bed);
@@ -25709,7 +25724,7 @@ var rpo_game_bank_default = {
           const acct = await loadAccount(kv, w);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 50 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan) dan panen (+1)." }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 50 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 10/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari)." }, 400);
           if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
           if (await kv.get(evtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
