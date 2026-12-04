@@ -2078,9 +2078,9 @@ export default {
       rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const isBurst = (r) => r.status === 'queued' && rows.some((o) => o.id !== r.id && o.status === 'queued' && o.wallet === r.wallet && o.amount === r.amount && Math.abs((o.createdAt || 0) - (r.createdAt || 0)) <= 60000);
-      const items = rows.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td><code>${esc(r.wallet)}</code></td><td><b>${esc(r.amount)} RPO</b></td><td>${esc(r.grossAmount ?? r.amount)} RPO</td><td>${esc(r.fee ?? 0)} RPO</td><td>${esc(r.status)}</td><td>${r.createdAt ? new Date(r.createdAt).toISOString() : ''}</td><td><code>${esc(r.eventId || '')}</code></td><td>${isBurst(r) ? '<b>⚠️ BURST — review duplicates first</b>' : ''}</td><td>${r.txHash ? `<code>${esc(r.txHash)}</code>` : ''}</td><td>${r.status === 'queued' ? `<button data-id="${esc(r.id)}" data-d="paid">Mark paid</button> <button data-id="${esc(r.id)}" data-d="cancelled">Cancel + refund</button>` : ''}</td></tr>`).join('');
+      const items = rows.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td><code>${esc(r.wallet)}</code></td><td><b>${esc(r.amount)} RPO</b></td><td>${esc(r.grossAmount ?? r.amount)} RPO</td><td>${esc(r.fee ?? 0)} RPO</td><td>${esc(r.status)}</td><td>${r.createdAt ? new Date(r.createdAt).toISOString() : ''}</td><td><code>${esc(r.eventId || '')}</code></td><td>${isBurst(r) ? '<b>⚠️ BURST — review duplicates first</b>' : ''}</td><td>${r.txHash ? `<code>${esc(r.txHash)}</code>` : ''}</td><td>${r.status === 'queued' ? (r.vaultClaim ? '🔒 Vault claim — auto-pays on-chain' : `<button data-id="${esc(r.id)}" data-d="paid">Mark paid</button> <button data-id="${esc(r.id)}" data-d="cancelled">Cancel + refund</button>`) : ''}</td></tr>`).join('');
       const queued = rows.filter((r) => r.status === 'queued').reduce((s, r) => s + (r.amount || 0), 0);
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank — payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank — payout queue</h1><p>Queued total (net, what you actually pay): <b>${queued.toLocaleString('en-US')} RPO</b> (${rows.filter((r) => r.status === 'queued').length} payouts). These are RECORDS only — no on-chain payment happens automatically. Pay the NET amount from the team wallet (3% WD fee already deducted from the player), then mark paid with the tx hash. Cancelling refunds the full gross amount to the player's server balance. ⚠️ BURST rows share wallet+amount within 60s — do not pay the cluster until duplicates are cancelled.</p><table><tr><th>ID</th><th>Wallet</th><th>Pay (net)</th><th>Gross</th><th>Fee 3%</th><th>Status</th><th>Created</th><th>Event ID</th><th>Flag</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="11">No payouts yet.</td></tr>'}</table><script>const key=sessionStorage.getItem('rpo_admin_key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}const page=await fetch('/admin/payouts',{headers:{'x-admin-key':key}});document.open();document.write(await page.text());document.close();}));</script></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPO Game Bank — payouts</title><style>body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px;font-size:14px}button{cursor:pointer}</style></head><body><h1>RPO Game Bank — payout queue</h1><p>Queued total (net, what you actually pay): <b>${queued.toLocaleString('en-US')} RPO</b> (${rows.filter((r) => r.status === 'queued').length} payouts). These are RECORDS only for manual rows (no vault claim) — pay the NET amount from the team wallet (3% WD fee already deducted from the player), then mark paid with the tx hash; cancelling refunds the full gross amount to the player's server balance. 🔒 Vault-claim rows pay AUTOMATICALLY from the vault on-chain when the player submits the signed claim — never pay them manually and never cancel them (the signed claim stays valid and would double-pay). ⚠️ BURST rows share wallet+amount within 60s — do not pay a manual cluster until duplicates are cancelled.</p><table><tr><th>ID</th><th>Wallet</th><th>Pay (net)</th><th>Gross</th><th>Fee 3%</th><th>Status</th><th>Created</th><th>Event ID</th><th>Flag</th><th>Tx hash</th><th>Review</th></tr>${items || '<tr><td colspan="11">No payouts yet.</td></tr>'}</table><script>const key=sessionStorage.getItem('rpo_admin_key');document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{const tx=b.dataset.d==='paid'?prompt('Tx hash of the manual payout (optional):',''):null;const r=await fetch('/api/admin/payout',{method:'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify({payoutId:b.dataset.id,decision:b.dataset.d,txHash:tx})});const j=await r.json();if(!r.ok){alert('Error: '+(j.error||r.status));return;}const page=await fetch('/admin/payouts',{headers:{'x-admin-key':key}});document.open();document.write(await page.text());document.close();}));</script></body></html>`;
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
 
@@ -2542,6 +2542,29 @@ export default {
         return await withWalletLock(env, p.wallet, async () => {
           const fresh = await kv.get('payout:' + payoutId, 'json').catch(() => null);
           if (!fresh || fresh.status !== 'queued') return J({ error: 'payout already ' + (fresh ? fresh.status : 'gone') }, 409);
+          // Double-pay guard (user 4 Des 07:21 WIB — audit REP 4 Des): a payout
+          // with a signed vault claim can be submitted on-chain by the player
+          // at ANY time (the claim has no expiry). Cancelling would refund
+          // RPO+REP while the vault would still pay, and marking it paid
+          // manually would pay twice. BOTH decisions are refused while the
+          // claim is outstanding — the claim pays automatically via
+          // /api/payout/claim-confirm. This is checked BEFORE the burst /
+          // usedPayout checks, so there is no check-then-act window where a
+          // claim submitted mid-cancel could still double-pay.
+          // No on-chain revoke: the vault has no revoke function, and adding
+          // one would need a vault redeploy + migration of the float +
+          // re-signing of queued claims (signatures are bound to the vault
+          // address). Refusing here closes the hole with zero contract risk.
+          // The player always holds a valid claim and can collect anytime, so
+          // nothing is stranded; the race/burst path is already closed by the
+          // DO lock + replay guard, so genuine duplicate vault-claim payouts
+          // should not occur. (The usedPayout check below stays as
+          // defense-in-depth for manual-mode payouts.)
+          if (fresh.vaultClaim) {
+            return J({ error: 'Payout has a signed vault claim — the player can submit it on-chain at any time. ' + (decision === 'cancelled'
+              ? 'Cancelling would refund RPO+REP while the vault would still pay (double-pay). Do not cancel; the claim pays automatically.'
+              : 'It pays automatically from the vault on-chain. Do not pay manually; wait for the player to submit the claim.') }, 409);
+          }
           if (decision === 'paid') {
             const rows = await allPayouts(kv);
             const burst = rows.some((r) => r.id !== fresh.id && r.status === 'queued' && r.wallet === fresh.wallet && r.amount === fresh.amount && Math.abs((r.createdAt || 0) - (fresh.createdAt || 0)) <= 60000);
