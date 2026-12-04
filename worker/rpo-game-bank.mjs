@@ -257,7 +257,10 @@ const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 // WORKER_PAY = 0 (user 3 Des 20:43 REMOVED the +3 RPO/day worker pay —
 // Jack works for free now; collectWorkerPay fails closed with "no pay").
 const WORKER_PAY = 0;
-const FISH_PASS = { price: 15, casts: 3, odds: [{ w: '500g', p: 0.50, rpo: 2 }, { w: '1kg', p: 0.40, rpo: 5 }, { w: '3kg', p: 0.07, rpo: 15 }, { w: '7kg', p: 0.03, rpo: 25 }] };
+const FISH_PASS = { price: 2, casts: 1, odds: [{ w: '500g', p: 0.40, rpo: 1 }, { w: '1kg', p: 0.30, rpo: 2 }, { w: '3kg', p: 0.15, rpo: 3 }, { w: '5kg', p: 0.10, rpo: 5 }, { w: '7kg', p: 0.05, rpo: 7 }] };
+// Fishing EV (user 4 Des): 1×0.40 + 2×0.30 + 3×0.15 + 5×0.10 + 7×0.05 = 2.3 RPO/cast,
+// slightly ABOVE the 2 RPO pass price — but only 1 paid cast/day is allowed,
+// so the most a player can net from fishing is ~0.3 RPO/day: no leak.
 // Quarry gacha dig deleted 2 Des (user) — mining now lives on Mining Plots
 // with bought pickaxes. MINE_PAY is gone; ACT_CD has no mining entry, so an
 // old client calling activity mining fails closed with 'Unknown activity.'
@@ -1618,11 +1621,11 @@ const EVENTS = {
 Object.assign(EVENTS, {
   // ---- fishing: server rolls the weight gacha itself; the client never sends a result ----
   buyFishPass(acct, p, now) {
-    need((acct.day.fishPasses || 0) < 3, '🎣 Max 3 fishing passes a day. Come back tomorrow!');
-    pay(acct, M(FISH_PASS.price), 'Not enough RPO. A fishing pass costs 15 RPO.');
+    need((acct.day.fishPasses || 0) < 1, '🎣 Max 1 fishing pass a day. Come back tomorrow!');
+    pay(acct, M(FISH_PASS.price), 'Not enough RPO. A fishing pass costs 2 RPO.');
     acct.day.fishCasts = (acct.day.fishCasts || 0) + FISH_PASS.casts;
     acct.day.fishPasses = (acct.day.fishPasses || 0) + 1;
-    return { message: '🎣 Rented bait + rod (15 RPO) — +3 fishing casts! (' + acct.day.fishPasses + '/3 passes today)' };
+    return { message: '🎣 Rented bait + rod (2 RPO) — +1 fishing cast!' };
   },
   activity(acct, p, now) {
     const k = p.k;
@@ -1896,13 +1899,13 @@ Object.assign(EVENTS, {
   },
 });
 function activityFishing(acct, now) {
-  need((acct.day.fishing || 0) < 10, '🎣 Daily fishing limit reached (10 casts). Come back tomorrow!');
+  need((acct.day.fishing || 0) < 2, '🎣 Daily fishing limit reached (2 casts). Come back tomorrow!');
   if ((acct.day.fishing || 0) < 1) {
     // first cast of the day is free
   } else if ((acct.day.fishCasts || 0) > 0) {
     acct.day.fishCasts--;
   } else {
-    throw new Error('🎣 No fishing casts left. Rent bait + rod: 15 RPO = 3 casts.');
+    throw new Error('🎣 No fishing casts left. Rent bait + rod: 2 RPO = 1 cast.');
   }
   // server rolls the weight gacha — the client never sends a result
   const roll = Math.random();

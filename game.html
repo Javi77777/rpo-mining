@@ -379,7 +379,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
-          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO), daily quiz (1 RPO), and 2 daily quests (X 1 RPO + Telegram 1 RPO). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
+          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO), daily quiz (1 RPO), and 2 daily quests (X 1 RPO + Telegram 1 RPO). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 2 RPO for 1 cast), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
@@ -473,7 +473,7 @@ const CHARS = [
   {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
-  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%). +1 REP on the first cast/day only (max 1 REP/day from fishing).', cost:0, costText:'15 RPO / 3 casts (1st free)', rpo:2, rep:1, cd:1*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 2 RPO = 1 cast. First cast of the day free. Max 2 casts/day. Weight gacha: 500g 1 RPO (40%), 1kg 2 RPO (30%), 3kg 3 RPO (15%), 5kg 5 RPO (10%), 7kg 7 RPO (5%). +1 REP on the first cast/day only (max 1 REP/day from fishing).', cost:0, costText:'2 RPO / 1 cast (1st free)', rpo:1, rep:1, cd:1*MIN},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed both pets at once (1x a day). Food costs 1 RPO, pays 3 RPO. Pets never get sick.', cost:1, costText:'1 RPO', rpo:3, rep:0, cd:2*MIN, needsPet:true},
 };
 // Metal left ACTIVITIES on 2 Des (user): the Quarry gacha dig is deleted —
@@ -548,22 +548,22 @@ const TOOLS = {
 // WORKER_PAY = 0 (user 3 Des 20:43 REMOVED the +3 RPO/day worker pay —
 // Jack works for free now; collectWorkerPay fails closed with "no pay").
 const WORKER_PAY = 0;
-/* Fishing pass (bait + rod rental): ONE price — 15 RPO = 3 casts, gacha weight rewards.
-   No tiers: everyone pays the same 15 RPO. Odds: 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast. */
-const FISH_PASS = {price:15, casts:3, odds:[{w:'500g',p:0.50,rpo:2},{w:'1kg',p:0.40,rpo:5},{w:'3kg',p:0.07,rpo:15},{w:'7kg',p:0.03,rpo:25}]};
+/* Fishing pass (bait + rod rental): ONE price — 2 RPO = 1 cast, gacha weight rewards.
+   No tiers: everyone pays the same 2 RPO. Odds: 500g 40% (1 RPO), 1kg 30% (2), 3kg 15% (3), 5kg 10% (5), 7kg 5% (7) — EV 2.3/cast, just above the 2 RPO price, but only 1 paid cast/day is allowed. */
+const FISH_PASS = {price:2, casts:1, odds:[{w:'500g',p:0.40,rpo:1},{w:'1kg',p:0.30,rpo:2},{w:'3kg',p:0.15,rpo:3},{w:'5kg',p:0.10,rpo:5},{w:'7kg',p:0.05,rpo:7}]};
 function buyFishPass(){
   if (BANK.enabled) return bankEvent('buyFishPass', {});
   const t = FISH_PASS;
   const d = todayStr();
   if (!S.actDaily || S.actDaily.date !== d){ S.actDaily = {date:d, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
-  // safety cap: max 3 paid passes a day, so even a bug can't drain us — 1 free + 9 paid = 10 casts/day max
-  if ((S.actDaily.fishPasses||0) >= 3){ toast('🎣 Max 3 fishing passes a day. Come back tomorrow!', true); return; }
+  // safety cap: max 1 paid pass a day, so even a bug can't drain us — 1 free + 1 paid = 2 casts/day max
+  if ((S.actDaily.fishPasses||0) >= 1){ toast('🎣 Max 1 fishing pass a day. Come back tomorrow!', true); return; }
   if (S.rpo < t.price){ toast('Not enough RPO. A fishing pass costs '+t.price+' RPO.', true); return; }
   S.rpo -= t.price;
   S.fishCasts = (S.fishCasts||0) + t.casts;
   S.actDaily.fishPasses = (S.actDaily.fishPasses||0) + 1;
   save(); render();
-  toast('🎣 Rented bait + rod ('+t.price+' RPO) — +'+t.casts+' fishing casts! ('+S.actDaily.fishPasses+'/3 passes today)');
+  toast('🎣 Rented bait + rod ('+t.price+' RPO) — +'+t.casts+' fishing cast!');
 }
 /* Neglect: crops wither 7 days after they are ready (warn when <24h left);
    animals get sick if produce is left uncollected >10 days (treat 50 RPO).
@@ -1964,7 +1964,7 @@ function renderMissions(){
     const needPet = a.needsPet && !S.pets.length;
     const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
     let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
-    if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO · +1 REP first cast/day only (weight gacha)';
+    if (k==='fishing') reward = '500g 1 · 1kg 2 · 3kg 3 · 5kg 5 · 7kg 7 RPO · +1 REP first cast/day only (weight gacha)';
     if (k==='petcare'){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       // One click feeds BOTH pets at once: food 1 RPO, pays 3 RPO (net +2/day).
@@ -1976,12 +1976,12 @@ function renderMissions(){
       const fishedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishing||0) : 0;
       const passesToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishPasses||0) : 0;
       const freeLeft = Math.max(0, 1-fishedToday);
-      extra = '<div class="kv"><span>🎣 Casts today</span><b>'+fishedToday+'/10 (1 free + max 9 paid)</b></div>' +
+      extra = '<div class="kv"><span>🎣 Casts today</span><b>'+fishedToday+'/2 (1 free + max 1 paid)</b></div>' +
         '<div class="kv"><span>🎣 Free today</span><b>'+freeLeft+' cast'+(freeLeft===1?'':'s')+' left</b></div>' +
         '<div class="kv"><span>🎣 Rented casts</span><b>'+(S.fishCasts||0)+' left</b></div>' +
-        '<div class="kv"><span>🎣 Passes today</span><b>'+passesToday+'/3</b></div>' +
-        '<p class="small">Rent bait + rod: 15 RPO = 3 casts (gacha weight rewards). Max 3 passes a day.</p>' +
-        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()">🎣 Rent bait + rod — 15 RPO (3 casts)</button></div>';
+        '<div class="kv"><span>🎣 Passes today</span><b>'+passesToday+'/1</b></div>' +
+        '<p class="small">Rent bait + rod: 2 RPO = 1 cast (gacha weight rewards). Max 1 pass a day.</p>' +
+        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()">🎣 Rent bait + rod — 2 RPO (1 cast)</button></div>';
     }
     const btnAction = "doActivity('"+k+"')";
     const btnLabel = needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it');
@@ -2863,18 +2863,18 @@ function heal(){
 function doActivity(k){
   const a = ACTIVITIES[k];
   if (BANK.enabled) return bankEvent('activity', {k});
-  // fishing: bait + rod are RENTED — ONE price, 15 RPO = 3 casts, gacha weight rewards.
+  // fishing: bait + rod are RENTED — ONE price, 2 RPO = 1 cast, gacha weight rewards.
   // 1st cast of the day is free.
   // (free RPO must stay small — otherwise it kills rig rentals)
   let payCost = a.cost;
   if (k==='fishing'){
     const t = todayStr();
     if (!S.actDaily || S.actDaily.date !== t){ S.actDaily = {date:t, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; } // unused rented casts expire at midnight
-    // hard daily cap: 1 free + 9 paid = 10 casts/day max (safety vs bugs/exploits)
-    if ((S.actDaily.fishing||0) >= 10){ toast('🎣 Daily fishing limit reached (10 casts). Come back tomorrow!', true); return; }
+    // hard daily cap: 1 free + 1 paid = 2 casts/day max (safety vs bugs/exploits)
+    if ((S.actDaily.fishing||0) >= 2){ toast('🎣 Daily fishing limit reached (2 casts). Come back tomorrow!', true); return; }
     if ((S.actDaily.fishing||0) < 1){ payCost = 0; } // first cast of the day is free
     else if ((S.fishCasts||0) > 0){ payCost = 0; } // use a rented cast
-    else { toast('🎣 No fishing casts left. Rent bait + rod: 15 RPO = 3 casts.', true); return; }
+    else { toast('🎣 No fishing casts left. Rent bait + rod: 2 RPO = 1 cast.', true); return; }
   }
   if (k==='petcare'){
     const t = todayStr();
@@ -2887,13 +2887,13 @@ function doActivity(k){
   const last = S.act[k]||0;
   if (Date.now()-last < a.cd){ toast('⏳ Wait a little before doing this again.', true); return; }
   if (a.needsPet && !S.pets.length){ toast('🐾 Buy a pet at the Pet Shop first.', true); return; }
-  if (S.rpo < payCost){ toast('Not enough RPO. Rent a fishing pass first (15 RPO for 3 casts).', true); return; }
+  if (S.rpo < payCost){ toast('Not enough RPO. Rent a fishing pass first (2 RPO for 1 cast).', true); return; }
   let rpo = a.rpo, rep = a.rep; // petcare is flat 3 RPO / 0 REP (one click, both pets)
   let extra = '';
   if (k==='fishing'){
     // REP cap (user 4 Des): only the first cast/day pays +1 REP (max 1 REP/day from fishing); casts 2+ pay RPO only.
     if ((S.actDaily.fishing||0) >= 1) rep = 0;
-    // fish by WEIGHT (one gacha for everyone): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast
+    // fish by WEIGHT (one gacha for everyone): 500g 40% (1 RPO), 1kg 30% (2), 3kg 15% (3), 5kg 10% (5), 7kg 5% (7) — EV 2.3/cast
     const T = FISH_PASS;
     const roll = Math.random();
     let w, rpoW, acc = 0;
@@ -3059,8 +3059,8 @@ const NPC_LINES = {
     'Eat regularly yourself, or you will end up at the hospital like the rest of us.',
   ],
   Harper: [
-    'The lake is full of fish! First cast of the day is free, then 15 RPO for 3 casts.',
-    'Bigger fish pay more (2 / 5 / 15 / 25 RPO). Keep casting — patience pays.',
+    'The lake is full of fish! First cast of the day is free, then 2 RPO for 1 cast.',
+    'Bigger fish pay more (1 / 2 / 3 / 5 / 7 RPO). Keep casting — patience pays.',
     'There is a little pond on the farm too. Same fish, quieter spot.',
     'I caught a big one yesterday. You should try your luck at the lake!',
   ],

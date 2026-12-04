@@ -23610,7 +23610,7 @@ var CROP_WITHER_AFTER = 7 * DAY;
 var ROBOT_RENT = 300;
 var ROBOT_DAYS = 10;
 var WORKER_PAY = 0;
-var FISH_PASS = { price: 15, casts: 3, odds: [{ w: "500g", p: 0.5, rpo: 2 }, { w: "1kg", p: 0.4, rpo: 5 }, { w: "3kg", p: 0.07, rpo: 15 }, { w: "7kg", p: 0.03, rpo: 25 }] };
+var FISH_PASS = { price: 2, casts: 1, odds: [{ w: "500g", p: 0.4, rpo: 1 }, { w: "1kg", p: 0.3, rpo: 2 }, { w: "3kg", p: 0.15, rpo: 3 }, { w: "5kg", p: 0.1, rpo: 5 }, { w: "7kg", p: 0.05, rpo: 7 }] };
 var MEALS = { meal: { price: 5, fedMs: 3 * DAY, name: "Meal" }, feast: { price: 10, fedMs: 7 * DAY, name: "Feast" } };
 var FED_CAP_MS = 90 * DAY;
 var FRIENDS = ["fr1", "fr2", "fr3"];
@@ -24951,11 +24951,11 @@ var EVENTS = {
 Object.assign(EVENTS, {
   // ---- fishing: server rolls the weight gacha itself; the client never sends a result ----
   buyFishPass(acct, p, now) {
-    need((acct.day.fishPasses || 0) < 3, "\u{1F3A3} Max 3 fishing passes a day. Come back tomorrow!");
-    pay(acct, M(FISH_PASS.price), "Not enough RPO. A fishing pass costs 15 RPO.");
+    need((acct.day.fishPasses || 0) < 1, "\u{1F3A3} Max 1 fishing pass a day. Come back tomorrow!");
+    pay(acct, M(FISH_PASS.price), "Not enough RPO. A fishing pass costs 2 RPO.");
     acct.day.fishCasts = (acct.day.fishCasts || 0) + FISH_PASS.casts;
     acct.day.fishPasses = (acct.day.fishPasses || 0) + 1;
-    return { message: "\u{1F3A3} Rented bait + rod (15 RPO) \u2014 +3 fishing casts! (" + acct.day.fishPasses + "/3 passes today)" };
+    return { message: "\u{1F3A3} Rented bait + rod (2 RPO) \u2014 +1 fishing cast!" };
   },
   activity(acct, p, now) {
     const k = p.k;
@@ -25202,12 +25202,12 @@ Object.assign(EVENTS, {
   }
 });
 function activityFishing(acct, now) {
-  need((acct.day.fishing || 0) < 10, "\u{1F3A3} Daily fishing limit reached (10 casts). Come back tomorrow!");
+  need((acct.day.fishing || 0) < 2, "\u{1F3A3} Daily fishing limit reached (2 casts). Come back tomorrow!");
   if ((acct.day.fishing || 0) < 1) {
   } else if ((acct.day.fishCasts || 0) > 0) {
     acct.day.fishCasts--;
   } else {
-    throw new Error("\u{1F3A3} No fishing casts left. Rent bait + rod: 15 RPO = 3 casts.");
+    throw new Error("\u{1F3A3} No fishing casts left. Rent bait + rod: 2 RPO = 1 cast.");
   }
   const roll = Math.random();
   let w, rpo, acc = 0;
