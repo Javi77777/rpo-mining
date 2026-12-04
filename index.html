@@ -1862,7 +1862,9 @@
     var sess = getGameSession();
     if (!sess) { gameBalance = 0; gamePayouts = []; bankState = null; renderBalance(); renderBankBtn(); renderCheckin(); renderRep(); return; }
     try {
-      var res = await fetch(GAME_BANK_URL + '/api/state?session=' + encodeURIComponent(sess));
+      // L6 CLOSED (REP audit 4 Des): session travels in the x-session header,
+      // never in the URL — a ?session= token leaks into history/logs/referers.
+      var res = await fetch(GAME_BANK_URL + '/api/state', { headers: { 'x-session': sess } });
       if (res.status === 401) {
         // Session expired/invalid server-side — drop it so the connect
         // button goes back to "Connect Game Bank" instead of looking

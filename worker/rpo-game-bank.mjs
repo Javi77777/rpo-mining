@@ -207,7 +207,7 @@ const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 // Worker (user 1 Des, simple concept): ONE free worker per player, no hunger,
 // no sickness, no hospital, no restaurant. They tend the whole farm.
 // WORKER_PAY = 0 (user 3 Des 20:43 REMOVED the +3 RPO/day worker pay —
-// Budi works for free now; collectWorkerPay fails closed with "no pay").
+// Jack works for free now; collectWorkerPay fails closed with "no pay").
 const WORKER_PAY = 0;
 const FISH_PASS = { price: 15, casts: 3, odds: [{ w: '500g', p: 0.50, rpo: 2 }, { w: '1kg', p: 0.40, rpo: 5 }, { w: '3kg', p: 0.07, rpo: 15 }, { w: '7kg', p: 0.03, rpo: 25 }] };
 // Quarry gacha dig deleted 2 Des (user) — mining now lives on Mining Plots
@@ -506,7 +506,7 @@ function ensureFarmShape(acct) {
   // Free worker (user 1 Des): every player gets one just by playing — no
   // hire, no food, no sickness. Old saves: clear the dead hunger/sick fields.
   for (const w of f.workers) { w.sick = false; w.hunger = 100; }
-  if (!f.workers.length) f.workers.push({ id: 'w-' + uid(), name: 'Budi', hunger: 100, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
+  if (!f.workers.length) f.workers.push({ id: 'w-' + uid(), name: 'Jack', hunger: 100, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
   if (!f.built) f.built = { cottage: false, barn: false, beds: [] };
   if (!f.animals) f.animals = {};
   Object.keys(ANIMALS).forEach((k) => {
@@ -663,7 +663,7 @@ function need(cond, msg) { if (!cond) throw new Error(msg); }
 // Sick penalty (user 4 Des, Merlin's call — the middle of the 3 options:
 // block-all / halve-yields / block-WD). A sick player (health 0) still plays,
 // but ALL activity yields are HALVED. Applies to fishing, pet care, animal /
-// tool produce and crop harvest (manual + Budi's auto-collect). NOT to mining
+// tool produce and crop harvest (manual + Jack's auto-collect). NOT to mining
 // contracts, web earn (check-in / quiz / quest), missions, worker pay, bank
 // interest or sellbacks (capital returns, not yields).
 function sickYield(acct, milli) { return acct.sick ? Math.floor(milli / 2) : milli; }
@@ -1189,17 +1189,17 @@ const EVENTS = {
     if (p.kind === 'cottage') {
       // L2 (audit, 4 Des): the cottage is sellable like the barn/bed —
       // 95% of its material value (10 wood x 50 = 500 RPO -> 475 RPO).
-      // No precondition: Budi is free and permanent and his work
+      // No precondition: Jack is free and permanent and his work
       // (workerTick) never checks for a cottage, so selling it does not
       // stop him — he just has no farmhouse. The game.html migration that
-      // used to re-grant a cottage whenever Budi exists was removed the
+      // used to re-grant a cottage whenever Jack exists was removed the
       // same day, or a sold cottage would resurrect on the next load and
       // the 475 RPO could be farmed forever.
       need(acct.farm.built.cottage, 'No cottage built.');
       const price = Math.round(matsValue(FARM_BUILD.cottage.mats) * 0.95 * 100) / 100;
       acct.farm.built.cottage = false;
       acct.balance += M(price);
-      return { message: '🏠 Sold the cottage back for +' + fmtRpo(M(price)) + ' RPO (95%). Budi keeps working — he tends the farm whether or not the cottage stands.' };
+      return { message: '🏠 Sold the cottage back for +' + fmtRpo(M(price)) + ' RPO (95%). Jack keeps working — he tends the farm whether or not the cottage stands.' };
     }
     if (p.kind === 'barn') {
       need(acct.farm.built.barn, 'No barn built.');
@@ -2029,8 +2029,12 @@ export default {
     // Session helper for the state/payout reads (point 12 fix, user 1 Des):
     // a wallet signature (via /api/auth) is required — the wallet address
     // alone is not proof of ownership.
+    // L6 CLOSED (REP audit 4 Des): the session travels ONLY in the x-session
+    // header. The ?session= fallback is removed — a token in the URL leaks into
+    // browser history, server logs and referers, and a stolen token lets anyone
+    // play (spend RPO, earn REP) as that wallet. index.html now sends the header.
     const sessionWallet = async () => {
-      const s = request.headers.get('x-session') || url.searchParams.get('session') || '';
+      const s = request.headers.get('x-session') || '';
       return getSessionWallet(kv, s);
     };
     if (path === '/api/state' && method === 'GET') {
@@ -2050,11 +2054,10 @@ export default {
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
     }
     if (path === '/api/me' && method === 'GET') {
-      // L6 (audit, 4 Des): read the session from the x-session header
-      // first, like /api/state — the ?session= query fallback stays ONLY
-      // for old cached clients (game.html now sends the header; the
-      // dashboard index.html still uses the query). TECH DEBT: remove the
-      // query fallback once index.html is moved to the header too.
+      // L6 CLOSED (REP audit, 4 Des): the session comes from the x-session
+      // header only — the ?session= query fallback was removed (it leaked
+      // the token into history/logs/referers). Both game.html and the
+      // dashboard index.html send the header now.
       const wallet = await sessionWallet();
       if (!wallet) return J({ error: 'invalid session' }, 401);
       return J({ ok: true, wallet });
@@ -2321,6 +2324,12 @@ export default {
           tickState(acct, Date.now());
           const rig = (acct.rigs || {})[tier];
           if (rig && rig.end > Date.now()) return J({ error: 'Active ' + tier + ' rental already exists.' }, 409);
+          // REP-leak fix (audit 4 Des): a backdated startAt (up to 10 days ago) on an
+          // EXPIRED rig minted +RIG_REP and ~10 days of RPO accrual per call with
+          // no on-chain backing — repeatable in a tight loop. A new activation
+          // must start AFTER the previous rental ends, so each activation is
+          // one genuine 10-day rental.
+          if (rig && start <= rig.end) return J({ error: 'New activation must start after the previous ' + tier + ' rental ends.' }, 400);
           if (!acct.rigs) acct.rigs = {};
           acct.rigs[tier] = { start, end: start + RIG_CONTRACT_MS, lastClaim: start, isFree: true, totalClaimedMilli: 0, source: 'oracle' };
           acct.rep += RIG_REP[tier];
@@ -2465,7 +2474,7 @@ export default {
           // Anti-Sybil (user 4 Des 06:59 WIB): WD needs min 50 REP — REP is
           // non-transferable, earned per wallet, so every wallet must grind
           // ~10 diligent days before it can withdraw at all.
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), dan check-in (+1/hari).' }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan) dan panen (+1).' }, 400);
           if (acct.balance < M(amt)) return J({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
           const evtKey = 'evt:' + w + ':' + eventId;
           if (await kv.get(evtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);
@@ -2475,7 +2484,8 @@ export default {
           // (replaces the old 10-min cooldown — 7 days subsumes it).
           if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < WD_COOLDOWN_MS) {
             const remainMs = WD_COOLDOWN_MS - (Date.now() - acct.lastWithdrawAt);
-            const d = Math.floor(remainMs / 86400000), h = Math.ceil((remainMs % 86400000) / 3600000);
+            let d = Math.floor(remainMs / 86400000), h = Math.ceil((remainMs % 86400000) / 3600000);
+            if (h >= 24) { d += 1; h = 0; } // rollover: '6 hari 24 jam' -> '7 hari'
             return J({ error: 'Withdraw maks 1x per 7 hari. Coba lagi dalam ' + d + ' hari' + (h ? ' ' + h + ' jam' : '') + '.' }, 400);
           }
           await kv.put(evtKey, '1', { expirationTtl: 604800 });
@@ -2491,18 +2501,35 @@ export default {
           const feeRpo = Math.floor(amt * WD_FEE_PCT); // 3% fee, whole RPO, rounded down — borne by the player
           const netRpo = amt - feeRpo;
           const id = uid();
-          const payout = { id, wallet: w, amount: netRpo, grossAmount: amt, fee: feeRpo, status: 'queued', createdAt: Date.now(), txHash: null, eventId };
+          const payout = { id, wallet: w, amount: netRpo, grossAmount: amt, fee: feeRpo, repSpent: MIN_WITHDRAW_REP, status: 'queued', createdAt: Date.now(), txHash: null, eventId };
           // Auto-WD: sign the vault claim so the player can collect on-chain
           // with no team review. Falls back to manual (no vaultClaim) if the
           // vault is not configured yet.
           const vaultClaim = await signVaultClaim(env, w, netRpo, id);
           if (vaultClaim) payout.vaultClaim = vaultClaim;
-          await kv.put('payout:' + id, JSON.stringify(payout));
-          await kv.put(wdEvtKey, id);
-          const idx = (await kv.get('payouts:index', 'json').catch(() => null)) || [];
-          idx.unshift(id);
-          await kv.put('payouts:index', JSON.stringify(idx.slice(0, 500)));
-          await saveAccount(kv, acct);
+          // Atomicity (REP audit 4 Des): the payout record, the wdEvt replay
+          // guard and the account save are separate KV writes — if the save
+          // below throws, the payout would be queued while the balance AND
+          // the 50 REP were never deducted (a free payout). Compensate: on a
+          // save failure, remove the payout + guards so nothing is payable
+          // and the client can retry with the same eventId.
+          try {
+            await kv.put('payout:' + id, JSON.stringify(payout));
+            await kv.put(wdEvtKey, id);
+            const idx = (await kv.get('payouts:index', 'json').catch(() => null)) || [];
+            idx.unshift(id);
+            await kv.put('payouts:index', JSON.stringify(idx.slice(0, 500)));
+            await saveAccount(kv, acct);
+          } catch (saveErr) {
+            try { await kv.delete('payout:' + id); } catch { /* best effort */ }
+            try { await kv.delete(wdEvtKey); } catch { /* best effort */ }
+            try { await kv.delete(evtKey); } catch { /* best effort */ }
+            try {
+              const idx2 = (await kv.get('payouts:index', 'json').catch(() => null)) || [];
+              await kv.put('payouts:index', JSON.stringify(idx2.filter((x) => x !== id).slice(0, 500)));
+            } catch { /* best effort */ }
+            throw saveErr;
+          }
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           const msg = (vaultClaim
             ? 'Withdrawal authorized: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Submit the vault claim from the dashboard to receive it on-chain — no team review needed.'
@@ -2540,6 +2567,11 @@ export default {
             if (used) return J({ error: 'Payout already paid on-chain — cannot cancel or refund. Mark it paid instead.' }, 409);
             const acct = await loadAccount(kv, fresh.wallet);
             acct.balance += M(fresh.grossAmount || fresh.amount); // refund the full gross — the fee is only kept when actually paid
+            // REP-leak fix (audit 4 Des): a cancelled WD used to keep the 50 REP
+            // it consumed — the player lost REP through no fault of their own.
+            // Refund exactly what this payout spent (old payouts have no
+            // repSpent field, so they refund 0 — they never spent REP).
+            acct.rep += (Number.isFinite(Number(fresh.repSpent)) ? Math.max(0, Math.floor(Number(fresh.repSpent))) : 0);
             await saveAccount(kv, acct);
           }
           await kv.put('payout:' + payoutId, JSON.stringify(fresh));

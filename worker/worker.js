@@ -23869,7 +23869,7 @@ function ensureFarmShape(acct) {
     w.sick = false;
     w.hunger = 100;
   }
-  if (!f2.workers.length) f2.workers.push({ id: "w-" + uid(), name: "Budi", hunger: 100, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
+  if (!f2.workers.length) f2.workers.push({ id: "w-" + uid(), name: "Jack", hunger: 100, sick: false, hungerAt: Date.now(), hiredAt: Date.now() });
   if (!f2.built) f2.built = { cottage: false, barn: false, beds: [] };
   if (!f2.animals) f2.animals = {};
   Object.keys(ANIMALS).forEach((k) => {
@@ -24569,7 +24569,7 @@ var EVENTS = {
       const price2 = Math.round(matsValue(FARM_BUILD.cottage.mats) * 0.95 * 100) / 100;
       acct.farm.built.cottage = false;
       acct.balance += M(price2);
-      return { message: "\u{1F3E0} Sold the cottage back for +" + fmtRpo(M(price2)) + " RPO (95%). Budi keeps working \u2014 he tends the farm whether or not the cottage stands." };
+      return { message: "\u{1F3E0} Sold the cottage back for +" + fmtRpo(M(price2)) + " RPO (95%). Jack keeps working \u2014 he tends the farm whether or not the cottage stands." };
     }
     if (p.kind === "barn") {
       need(acct.farm.built.barn, "No barn built.");
@@ -25338,7 +25338,7 @@ var rpo_game_bank_default = {
       });
     }
     const sessionWallet = async () => {
-      const s = request.headers.get("x-session") || url.searchParams.get("session") || "";
+      const s = request.headers.get("x-session") || "";
       return getSessionWallet(kv, s);
     };
     if (path === "/api/state" && method === "GET") {
@@ -25599,6 +25599,7 @@ var rpo_game_bank_default = {
           tickState(acct, Date.now());
           const rig = (acct.rigs || {})[tier];
           if (rig && rig.end > Date.now()) return J({ error: "Active " + tier + " rental already exists." }, 409);
+          if (rig && start <= rig.end) return J({ error: "New activation must start after the previous " + tier + " rental ends." }, 400);
           if (!acct.rigs) acct.rigs = {};
           acct.rigs[tier] = { start, end: start + RIG_CONTRACT_MS, lastClaim: start, isFree: true, totalClaimedMilli: 0, source: "oracle" };
           acct.rep += RIG_REP[tier];
@@ -25712,7 +25713,7 @@ var rpo_game_bank_default = {
           const acct = await loadAccount(kv, w);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 50 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+2/hari), misi harian (+2/hari), dan check-in (+1/hari)." }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 50 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan) dan panen (+1)." }, 400);
           if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
           if (await kv.get(evtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
@@ -25720,7 +25721,11 @@ var rpo_game_bank_default = {
           if (await kv.get(wdEvtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
           if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < WD_COOLDOWN_MS) {
             const remainMs = WD_COOLDOWN_MS - (Date.now() - acct.lastWithdrawAt);
-            const d = Math.floor(remainMs / 864e5), h = Math.ceil(remainMs % 864e5 / 36e5);
+            let d = Math.floor(remainMs / 864e5), h = Math.ceil(remainMs % 864e5 / 36e5);
+            if (h >= 24) {
+              d += 1;
+              h = 0;
+            }
             return J({ error: "Withdraw maks 1x per 7 hari. Coba lagi dalam " + d + " hari" + (h ? " " + h + " jam" : "") + "." }, 400);
           }
           await kv.put(evtKey, "1", { expirationTtl: 604800 });
@@ -25730,15 +25735,36 @@ var rpo_game_bank_default = {
           const feeRpo = Math.floor(amt * WD_FEE_PCT);
           const netRpo = amt - feeRpo;
           const id2 = uid();
-          const payout = { id: id2, wallet: w, amount: netRpo, grossAmount: amt, fee: feeRpo, status: "queued", createdAt: Date.now(), txHash: null, eventId };
+          const payout = { id: id2, wallet: w, amount: netRpo, grossAmount: amt, fee: feeRpo, repSpent: MIN_WITHDRAW_REP, status: "queued", createdAt: Date.now(), txHash: null, eventId };
           const vaultClaim = await signVaultClaim(env, w, netRpo, id2);
           if (vaultClaim) payout.vaultClaim = vaultClaim;
-          await kv.put("payout:" + id2, JSON.stringify(payout));
-          await kv.put(wdEvtKey, id2);
-          const idx = await kv.get("payouts:index", "json").catch(() => null) || [];
-          idx.unshift(id2);
-          await kv.put("payouts:index", JSON.stringify(idx.slice(0, 500)));
-          await saveAccount(kv, acct);
+          try {
+            await kv.put("payout:" + id2, JSON.stringify(payout));
+            await kv.put(wdEvtKey, id2);
+            const idx = await kv.get("payouts:index", "json").catch(() => null) || [];
+            idx.unshift(id2);
+            await kv.put("payouts:index", JSON.stringify(idx.slice(0, 500)));
+            await saveAccount(kv, acct);
+          } catch (saveErr) {
+            try {
+              await kv.delete("payout:" + id2);
+            } catch {
+            }
+            try {
+              await kv.delete(wdEvtKey);
+            } catch {
+            }
+            try {
+              await kv.delete(evtKey);
+            } catch {
+            }
+            try {
+              const idx2 = await kv.get("payouts:index", "json").catch(() => null) || [];
+              await kv.put("payouts:index", JSON.stringify(idx2.filter((x) => x !== id2).slice(0, 500)));
+            } catch {
+            }
+            throw saveErr;
+          }
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
           const msg = (vaultClaim ? "Withdrawal authorized: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Submit the vault claim from the dashboard to receive it on-chain \u2014 no team review needed." : "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card.") + " 50 REP terpakai (REP kamu sekarang " + acct.rep + " REP \u2014 earn lagi 50 REP untuk WD berikutnya).";
           return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: msg });
@@ -25771,6 +25797,7 @@ var rpo_game_bank_default = {
             if (used) return J({ error: "Payout already paid on-chain \u2014 cannot cancel or refund. Mark it paid instead." }, 409);
             const acct = await loadAccount(kv, fresh.wallet);
             acct.balance += M(fresh.grossAmount || fresh.amount);
+            acct.rep += Number.isFinite(Number(fresh.repSpent)) ? Math.max(0, Math.floor(Number(fresh.repSpent))) : 0;
             await saveAccount(kv, acct);
           }
           await kv.put("payout:" + payoutId, JSON.stringify(fresh));
