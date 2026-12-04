@@ -1331,7 +1331,7 @@ const EVENTS = {
     const credit = sickYield(acct, M(c.sell * qty));
     acct.balance += credit;
     const gotRep = grantHarvestRep(acct);
-    return { message: '🌾 Harvested ' + qty + '× ' + g.crop + ' and sold it for +' + fmtRpo(credit) + ' RPO' + (gotRep ? ' +1 REP.' : ' (batas panen +2 REP/hari tercapai).') + sickNote(acct) };
+    return { message: '🌾 Harvested ' + qty + '× ' + g.crop + ' and sold it for +' + fmtRpo(credit) + ' RPO' + (gotRep ? ' +1 REP.' : ' (harvest cap +2 REP/day reached).') + sickNote(acct) };
   },
   sellCrop(acct, p, now) {
     const bed = Number(p.bed);
@@ -2546,7 +2546,7 @@ export default {
           // Anti-Sybil (user 4 Des 06:59 WIB): WD needs min 150 REP — REP is
           // non-transferable, earned per wallet, so every wallet must grind
           // ~10 diligent days before it can withdraw at all.
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 150 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+1/hari), misi harian (+1/hari), check-in (+1/hari), quiz (+1/hari), quest (+1/hari), fishing (maks 1/hari), panen (+1, maks 2/hari) dan house (+1/hari, maks 10/hari).' }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'You need min 150 REP to withdraw. Your REP: ' + acct.rep + ' REP — earn it from login streak (+1/day), daily missions (+1/day), check-in (+1/day), quiz (+1/day), quest (+1/day), fishing (max 1/day), harvest (+1, max 2/day) and house (+1/day, max 10/day).' }, 400);
           if (acct.balance < M(amt)) return J({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
           const evtKey = 'evt:' + w + ':' + eventId;
           if (await kv.get(evtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);
@@ -2597,7 +2597,7 @@ export default {
           const msg = (vaultClaim
             ? 'Withdrawal authorized: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Submit the vault claim from the dashboard to receive it on-chain — no team review needed.'
             : 'Withdrawal queued: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Payout ID ' + id + ' — the team funds payouts manually; check status on the Bank card.')
-            + ' 150 REP terpakai (REP kamu sekarang ' + acct.rep + ' REP — earn lagi 150 REP untuk WD berikutnya).';
+            + ' 150 REP used (your REP now ' + acct.rep + ' REP — earn 150 REP again for your next WD).';
           return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: msg });
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
