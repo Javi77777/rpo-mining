@@ -24538,13 +24538,13 @@ var EVENTS = {
     }
     useMats(acct, HOUSE.mats);
     const days = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
-    const pendRpo = days > 0 ? Math.floor(plotRate(pl) * days * yieldMult(acct)) : 0;
+    const pendRpo = days > 0 ? sickYield(acct, Math.floor(plotRate(pl) * days * yieldMult(acct))) : 0;
     const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
     if (pendRpo) acct.balance += M(pendRpo);
     if (pendRep) acct.rep += pendRep;
     pl.building = "house";
     pl.lastCollect = now;
-    return { message: "\u{1F3E0} House built! Adds +" + HOUSE.baseYield + " RPO/day + " + HOUSE.baseRep + " REP/day on top of the shop (" + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + " RPO/day total)." + (pendRpo ? " Collected " + fmtRpo(M(pendRpo)) + " RPO pending first." : "") };
+    return { message: "\u{1F3E0} House built! Adds +" + HOUSE.baseYield + " RPO/day + " + HOUSE.baseRep + " REP/day on top of the shop (" + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + " RPO/day total)." + (pendRpo ? " Collected " + fmtRpo(M(pendRpo)) + " RPO pending first." : "") + sickNote(acct) };
   },
   sellPlot(acct, p, now, ctx) {
     const pl = acct.land.find((x) => x.id === p.plotId);
@@ -24552,7 +24552,7 @@ var EVENTS = {
     const base = LAND[pl.tier].price + (pl.building === "house" ? HOUSE.buildCost : 0);
     const price = Math.round(base * 0.95 * 100) / 100;
     const days = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
-    const pendRpo = days > 0 ? Math.floor(plotRate(pl) * days * yieldMult(acct)) : 0;
+    const pendRpo = days > 0 ? sickYield(acct, Math.floor(plotRate(pl) * days * yieldMult(acct))) : 0;
     const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
     let maxDays = 0;
     for (const q of acct.land) {
@@ -24568,7 +24568,7 @@ var EVENTS = {
     acct.houseRepSold = sold + grantRep;
     if (acct.land.length === 0) acct.houseRepSold = 0;
     if (ctx && ctx.stock) ctx.stock.land[pl.tier] = (ctx.stock.land[pl.tier] || 0) + 1;
-    return { message: "\u{1F3D9}\uFE0F Sold plot back to us for +" + fmtRpo(M(price)) + " RPO (95%)" + (pendRpo ? " + " + fmtRpo(M(pendRpo)) + " RPO pending earnings" : "") + "." };
+    return { message: "\u{1F3D9}\uFE0F Sold plot back to us for +" + fmtRpo(M(price)) + " RPO (95%)" + (pendRpo ? " + " + fmtRpo(M(pendRpo)) + " RPO pending earnings" : "") + "." + sickNote(acct) };
   },
   // ---- market materials ----
   buyMat(acct, p, now) {

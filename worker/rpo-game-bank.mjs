@@ -1186,21 +1186,26 @@ const EVENTS = {
     // Re-audit 1 Des (MEDIUM): building reset lastCollect without crediting
     // the pending earnings — up to 7 days wiped (kecil ~3.300, distrik
     // ~2,2jt). Credit at the OLD rate first (same pattern as sellPlot).
+    // B1 fix (audit 4 Des): pending land yield is an activity yield — halve
+    // it while sick, same as collect. REP is never halved anywhere.
     const days = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
-    const pendRpo = days > 0 ? Math.floor(plotRate(pl) * days * yieldMult(acct)) : 0;
+    const pendRpo = days > 0 ? sickYield(acct, Math.floor(plotRate(pl) * days * yieldMult(acct))) : 0;
     const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
     if (pendRpo) acct.balance += M(pendRpo);
     if (pendRep) acct.rep += pendRep;
     pl.building = 'house'; pl.lastCollect = now;
-    return { message: '🏠 House built! Adds +' + HOUSE.baseYield + ' RPO/day + ' + HOUSE.baseRep + ' REP/day on top of the shop (' + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + ' RPO/day total).' + (pendRpo ? ' Collected ' + fmtRpo(M(pendRpo)) + ' RPO pending first.' : '') };
+    return { message: '🏠 House built! Adds +' + HOUSE.baseYield + ' RPO/day + ' + HOUSE.baseRep + ' REP/day on top of the shop (' + fmtRpo(M(LAND[pl.tier].yield + HOUSE.baseYield)) + ' RPO/day total).' + (pendRpo ? ' Collected ' + fmtRpo(M(pendRpo)) + ' RPO pending first.' : '') + sickNote(acct) };
   },
   sellPlot(acct, p, now, ctx) {
     const pl = acct.land.find((x) => x.id === p.plotId);
     need(pl, 'Plot not found.');
     const base = LAND[pl.tier].price + (pl.building === 'house' ? HOUSE.buildCost : 0);
     const price = Math.round(base * 0.95 * 100) / 100;
+    // H1 fix (audit 4 Des): pending land yield is an activity yield — halve
+    // it while sick, same as collect. The 95% sell-back price is a capital
+    // return, NOT a yield, so it is never halved. REP is never halved.
     const days = Math.min(7, (now - (pl.lastCollect || now)) / DAY);
-    const pendRpo = days > 0 ? Math.floor(plotRate(pl) * days * yieldMult(acct)) : 0;
+    const pendRpo = days > 0 ? sickYield(acct, Math.floor(plotRate(pl) * days * yieldMult(acct))) : 0;
     const pendRep = days > 0 ? Math.floor(plotRepRate(pl) * days) : 0;
     // L7 fix (audit 4 Des): house REP from selling shares the same 10/day cap
     // as collect — before this, selling plots one by one credited pendRep per
@@ -1223,7 +1228,7 @@ const EVENTS = {
     if (acct.land.length === 0) acct.houseRepSold = 0; // no plots left, fresh start
     // Sold land returns to the team stock so it can be bought again.
     if (ctx && ctx.stock) ctx.stock.land[pl.tier] = (ctx.stock.land[pl.tier] || 0) + 1;
-    return { message: '🏙️ Sold plot back to us for +' + fmtRpo(M(price)) + ' RPO (95%)' + (pendRpo ? ' + ' + fmtRpo(M(pendRpo)) + ' RPO pending earnings' : '') + '.' };
+    return { message: '🏙️ Sold plot back to us for +' + fmtRpo(M(price)) + ' RPO (95%)' + (pendRpo ? ' + ' + fmtRpo(M(pendRpo)) + ' RPO pending earnings' : '') + '.' + sickNote(acct) };
   },
   // ---- market materials ----
   buyMat(acct, p, now) {
