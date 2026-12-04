@@ -23616,21 +23616,21 @@ var FED_CAP_MS = 90 * DAY;
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
-var RIG_RATES = { free: 40, h1: 11.7, h5: 60, junior: 50, mini: 88.6, lite: 168.6, pro: 278.6, max: 342.9 };
-var RIG_REP = { free: 0, h1: 1, h5: 3, junior: 10, mini: 20, lite: 35, pro: 50, max: 65 };
+var RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 55.6, max: 342.9 };
+var RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 50, max: 65 };
 var RIG_CONTRACT_MS = 10 * DAY;
 var FREE_SESSION_MS = 12 * HOUR;
-var RIG_RENT_USDT = { junior: 0.25, mini: 0.42, lite: 0.78, pro: 1.25, max: 1.5 };
+var RIG_RENT_USDT = { junior: 0.25, mini: 0.35, lite: 0.78, pro: 1.25, max: 1.5 };
 var RENT_RECEIVER_TESTNET = "0x46D874325F2009F4C10199f466e257324b6a2a09";
 var RENT_TRANSFER_SIG = "Transfer(address,address,uint256)";
 var EARN_QUESTS = ["x", "telegram"];
-var EARN_QUEST_RPO = { x: 3, telegram: 2 };
+var EARN_QUEST_RPO = { x: 1, telegram: 1 };
 var QUIZ_BANK = [
   { q: "What is RPO?", opts: ["The token your rigs mine", "A stablecoin", "A wallet app", "A blockchain"], a: 0 },
   { q: "How long does a rig rental last?", opts: ["7 days", "15 days", "10 days", "1 day"], a: 2 },
   { q: "Which rig costs $0?", opts: ["Junior", "Mini", "Free Miner", "Max"], a: 2 },
   { q: "How much is the Junior rig for 10 days?", opts: ["$0.25", "$1", "$3", "$5"], a: 0 },
-  { q: "How do you get the H5 rig for free?", opts: ["Hold 5x the Junior amounts of any holder token in one wallet", "Invite 10 friends", "Check in 10 days in a row", "Buy the Max rig"], a: 0 },
+  { q: "How do you get the H1 rig for free?", opts: ["Hold the Junior minimum amounts of any holder token in one wallet", "Invite 10 friends", "Check in 10 days in a row", "Buy the Max rig"], a: 0 },
   { q: "What is the total supply of RPO?", opts: ["100,000,000", "500,000,000", "1,000,000,000", "77,777,777"], a: 2 },
   { q: "What share of RPO goes to mining?", opts: ["10%", "30%", "50%", "70%"], a: 3 },
   { q: "What do you pay rent with?", opts: ["BNB", "USDC", "USDT on BNB Chain", "RPO"], a: 2 },
@@ -25068,7 +25068,7 @@ Object.assign(EVENTS, {
     const sameMonth = !!(acct.earnLastCheckin && acct.earnLastCheckin.slice(0, 7) === today.slice(0, 7));
     acct.earnStreak = sameMonth && acct.earnLastCheckin === yday ? (acct.earnStreak || 0) + 1 : 1;
     acct.earnLastCheckin = today;
-    const reward = acct.earnStreak;
+    const reward = 1;
     acct.balance += M(reward);
     acct.rep += 1;
     acct.day.earnCheckin = true;
@@ -25076,10 +25076,10 @@ Object.assign(EVENTS, {
   },
   earnQuiz(acct, p, now) {
     const answers = p.answers;
-    need(Array.isArray(answers) && answers.length >= 1 && answers.length <= 5, "Submit 1\u20135 answers.");
+    need(Array.isArray(answers) && answers.length === 1, "Submit 1 answer.");
     const day = acct.day;
     if (!Array.isArray(day.quizAnswered)) day.quizAnswered = [];
-    need(day.quizAnswered.length + answers.length <= 5, "\u{1F4DD} Quiz limit reached for today (5 questions). Come back tomorrow!");
+    need(day.quizAnswered.length + answers.length <= 1, "\u{1F4DD} Quiz limit reached for today (1 question). Come back tomorrow!");
     let correct = 0;
     for (const a of answers) {
       need(Number.isInteger(a.q) && a.q >= 0 && a.q < QUIZ_BANK.length, "Unknown question.");
@@ -25089,13 +25089,13 @@ Object.assign(EVENTS, {
       if (a.a === QUIZ_BANK[a.q].a) correct++;
     }
     day.quizCorrect = (day.quizCorrect || 0) + correct;
-    const credit = Math.min(correct, Math.max(0, 3 - (day.quizPaid || 0)));
+    const credit = Math.min(correct, Math.max(0, 1 - (day.quizPaid || 0)));
     day.quizPaid = (day.quizPaid || 0) + credit;
     const repPaid = !day.quizRepPaid && credit > 0 ? 1 : 0;
     if (repPaid) day.quizRepPaid = true;
     if (credit > 0) acct.balance += M(credit);
     if (repPaid) acct.rep += 1;
-    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + credit + " RPO +" + repPaid + " REP" + (credit < correct ? " (max 3 RPO/day reached)." : ".") : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
+    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + credit + " RPO +" + repPaid + " REP" + (credit < correct ? " (max 1 RPO/day reached)." : ".") : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
   },
   earnQuest(acct, p, now) {
     const questId = p.questId;
@@ -25123,7 +25123,7 @@ Object.assign(EVENTS, {
       banked = accrueRig(acct, "free", now);
     }
     acct.rigs.free = { start: now, end: now + RIG_CONTRACT_MS, until: now + FREE_SESSION_MS, lastClaim: now, isFree: true, totalClaimedMilli: old && old.totalClaimedMilli || 0 };
-    return { message: "\u26CF\uFE0F Free Miner started \u2014 mining ~40 RPO/day for 12 hours. Tap again in 12 hours to keep it going." + (banked > 0 ? " Banked " + fmtRpo(banked) + " RPO from the last session." : ""), extra: { freeAccrualMilli: banked } };
+    return { message: "\u26CF\uFE0F Free Miner started \u2014 mining ~" + RIG_RATES.free + " RPO/day for 12 hours. Tap again in 12 hours to keep it going." + (banked > 0 ? " Banked " + fmtRpo(banked) + " RPO from the last session." : ""), extra: { freeAccrualMilli: banked } };
   },
   collectMining(acct, p, now) {
     if (!acct.rigs) acct.rigs = {};
@@ -25721,7 +25721,7 @@ var rpo_game_bank_default = {
       if (!isAdmin(request, env, body)) return J({ error: "unauthorized" }, 401);
       const { wallet, tier, startAt } = body;
       if (!wallet || !/^0x[0-9a-fA-F]{40}$/.test(wallet)) return J({ error: "bad wallet" }, 400);
-      if (tier !== "h1" && tier !== "h5") return J({ error: "Only holder tiers (h1, h5) are activated here \u2014 paid rigs go through /api/rent/submit." }, 400);
+      if (tier !== "h1") return J({ error: "Only the H1 holder tier is activated here \u2014 paid rigs go through /api/rent/submit." }, 400);
       const w = wallet.toLowerCase();
       const start = Number.isFinite(Number(startAt)) ? Number(startAt) : Date.now();
       if (start > Date.now() || start < Date.now() - RIG_CONTRACT_MS) return J({ error: "bad startAt (must be within the last 10 days)" }, 400);

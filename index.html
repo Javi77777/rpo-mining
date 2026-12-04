@@ -129,7 +129,7 @@
     display: flex; flex-direction: column; position: relative;
   }
   .rig.popular { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber), 0 12px 32px rgba(255,176,58,.08); }
-  /* Slim loading-bar rows for the free / holder rigs (Free, H1, H5) — compact, full-width */
+  /* Slim loading-bar rows for the free / holder rigs (Free, H1) — compact, full-width */
   .rig.slim { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 16px; padding: 14px 20px; }
   .rig.slim h3 { white-space: nowrap; font-size: 1.05rem; }
   .rig.slim .price { margin: 0; font-size: 1.15rem; white-space: nowrap; }
@@ -470,9 +470,9 @@
     <div class="ref-banner" id="refBanner"></div>
     <h2>Choose your rig</h2>
     <p class="sub">Rent a rig for 10 days. It mines 24/7, then the contract ends — renew anytime from your dashboard. Pay with USDT on BNB Chain.</p>
-    <div class="holder-banner"><b>Hold any of these 9 tokens? Mine FREE.</b><br>UNI · ARB · OP · SHIB · BabyDoge · PEPE · WCT · SFP · ARKM — hold the minimum in one wallet and your H1 rig is free for 10 days. Hold 5× and H5 is free too. Connect your wallet to check.</div>
+    <div class="holder-banner"><b>Hold any of these 9 tokens? Mine FREE.</b><br>UNI · ARB · OP · SHIB · BabyDoge · PEPE · WCT · SFP · ARKM — hold the minimum in one wallet and your H1 rig is free for 10 days. Connect your wallet to check.</div>
     <div class="rigs" id="rigGrid"></div>
-    <p class="sub" style="margin-top:20px; font-size:.85rem;">Paid rentals open at mainnet launch — rent is paid in USDT on BNB Chain. Until then only the Free Miner and the free holder rigs (H1/H5) mine here; paid rigs cannot be rented in the demo.</p>
+    <p class="sub" style="margin-top:20px; font-size:.85rem;">Paid rentals open at mainnet launch — rent is paid in USDT on BNB Chain. Until then only the Free Miner and the free holder rig (H1) mine here; paid rigs cannot be rented in the demo.</p>
   </div>
 </section>
 
@@ -543,16 +543,16 @@
     <div class="earn-grid">
       <div class="earn-card">
         <h3>Daily check-in</h3>
-        <p>Check in every day. Streak day N pays N RPO — day 1 = 1, day 2 = 2, up to day 30 = 30 (day 31 = 31 in a 31-day month). Miss a day and the streak restarts at 1. The streak resets every month.</p>
-        <div class="earn-reward" id="checkinReward">+1 <small>RPO / streak day</small> · +1 <small>REP</small></div>
+        <p>Check in every day — 1 RPO every day, no matter the streak. Miss a day and the streak restarts at 1. The streak resets every month.</p>
+        <div class="earn-reward" id="checkinReward">+1 <small>RPO / day</small> · +1 <small>REP</small></div>
         <div class="earn-status" id="checkinStatus">Streak: <b id="checkinStreak">0</b> days</div>
         <div class="checkin-cal" id="checkinCal"></div>
         <button class="btn" id="checkinBtn">Check in</button>
       </div>
       <div class="earn-card">
         <h3>Daily Quiz</h3>
-        <p>Answer 5 questions about RPO and crypto. 1 RPO for every correct answer — up to 3 RPO a day, once per day.</p>
-        <div class="earn-reward">+1 <small>RPO / correct answer (max 3/day)</small> · +1 <small>REP (1st correct answer/day)</small></div>
+        <p>Answer 1 question about RPO and crypto. 1 RPO for a correct answer, once per day.</p>
+        <div class="earn-reward">+1 <small>RPO / day</small> · +1 <small>REP</small></div>
         <div class="earn-status" id="quizStatus">Not played today</div>
         <div id="quizBox" style="display:none;">
           <div class="quiz-progress" id="quizProgress"></div>
@@ -564,8 +564,8 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Post the team template on X (1 status a day — 3 RPO), or share it on Telegram (2 RPO). Submit your username + post link. Connect your wallet first to claim.</p>
-        <div class="earn-reward">X +3 <small>RPO</small> · Telegram +2 <small>RPO</small> · +1 <small>REP (1st quest/day)</small></div>
+        <p>Post the team template on X (1 status a day — 1 RPO), or share it on Telegram (1 RPO). Submit your username + post link. Connect your wallet first to claim.</p>
+        <div class="earn-reward">X +1 <small>RPO</small> · Telegram +1 <small>RPO</small> · +1 <small>REP (1st quest/day)</small></div>
         <div class="quote-box">
           <div class="quote-label">Team template — copy &amp; paste it in your post (do NOT add #BNBChain, #Arbitrum or #Binance):</div>
           <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM? Mine $RPO FREE — your tokens work for you. Rent a rig, farm, play and earn 24/7. Start free. #REPO #RPO $REPO</div>
@@ -698,31 +698,31 @@
       </details>
       <details>
         <summary>How is the daily RPO calculated?</summary>
-        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 400, H1 117, H5 600, Junior 500, Mini 886, Lite 1,686, Pro 2,786, Max 3,429 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
+        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 357, H1 417, Junior 417, Mini 476, Lite 1,686, Pro 556, Max 3,429 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
-        <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns 400 RPO per 10 days (~40 per day). Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+        <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns 357 RPO per 10 days (~35.7 per day). Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
       </details>
       <details>
         <summary>How does the Daily Quiz work?</summary>
-        <p>Answer 5 questions about RPO and crypto — 1 RPO for every correct answer, up to 3 RPO a day, once per day. Connect your wallet first. Rewards come from the mining allocation, the same pool as rig mining.</p>
+        <p>Answer 1 question about RPO and crypto — 1 RPO for a correct answer, once per day. Connect your wallet first. Rewards come from the mining allocation, the same pool as rig mining.</p>
       </details>
       <details>
         <summary>What is the Junior rig?</summary>
-        <p>The Junior rig costs $0.25 USDT for 10 days and mines 500 RPO per 10 days (~50 per day). It runs 24/7 in our mining farm — no tapping, no hardware. Renew anytime from your dashboard.</p>
+        <p>The Junior rig costs $0.25 USDT for 10 days and mines 417 RPO per 10 days (~41.7 per day). It runs 24/7 in our mining farm — no tapping, no hardware. Renew anytime from your dashboard.</p>
       </details>
       <details>
-        <summary>What are the H1 and H5 rigs?</summary>
-        <p>H1 and H5 are ONLY for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM on EVM. They are FREE (no rent). H1 mines 117 RPO per 10 days for holders of the Junior minimum amounts; H5 mines 600 RPO per 10 days for holders of 5x those amounts. One free H1 and one free H5 per wallet; renew free as long as you still hold. Connect your wallet to unlock them.</p>
+        <summary>What is the H1 rig?</summary>
+        <p>H1 is ONLY for holders of the airdrop tokens — UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM on EVM. It is FREE (no rent). H1 mines 417 RPO per 10 days for holders of the Junior minimum amounts. One free H1 per wallet; renew free as long as you still hold. Connect your wallet to unlock it.</p>
       </details>
       <details>
         <summary>How many holder tokens do I need?</summary>
-        <p>Junior minimum: 0.25 UNI, 10 ARB, 15 OP, 300,000 SHIB, 4,500,000,000 BabyDoge, 300,000 PEPE (fixed token amounts, set 29 Nov 2026 from live prices — about $1 each); WCT, SFP and ARKM need $1 worth each (checked against a live price feed). Free H5 needs 5x these amounts in one wallet ($5 for the new tokens). Hold any ONE of the 9 tokens — you don't need all of them. The fixed token amounts never change: for UNI, ARB, OP, SHIB, BabyDoge and PEPE the site only reads how many tokens you hold, so price dumps and pumps don't affect your eligibility. WCT, SFP and ARKM are different — they qualify by USD value ($1 for H1, $5 for H5), so their price does matter.</p>
+        <p>Junior minimum: 0.25 UNI, 10 ARB, 15 OP, 300,000 SHIB, 4,500,000,000 BabyDoge, 300,000 PEPE (fixed token amounts, set 29 Nov 2026 from live prices — about $1 each); WCT, SFP and ARKM need $1 worth each (checked against a live price feed). Hold any ONE of the 9 tokens — you don't need all of them. The fixed token amounts never change: for UNI, ARB, OP, SHIB, BabyDoge and PEPE the site only reads how many tokens you hold, so price dumps and pumps don't affect your eligibility. WCT, SFP and ARKM are different — they qualify by USD value ($1 for H1), so their price does matter.</p>
       </details>
       <details>
         <summary>How does the referral program work?</summary>
-        <p>Share your referral link from the Referral section. When a friend rents with your link, you earn 10% of their first rental only (first 25 friends; 1% after that) — renewals earn nothing. The commission is paid once, in USDT. You also earn 5% of the RPO your friends mine with the Free rig (first 25 friends; 1% after that), paid in RPO for as long as they mine. Rigs H1 and H5 don't count toward the RPO bonus.</p>
+        <p>Share your referral link from the Referral section. When a friend rents with your link, you earn 10% of their first rental only (first 25 friends; 1% after that) — renewals earn nothing. The commission is paid once, in USDT. You also earn 5% of the RPO your friends mine with the Free rig (first 25 friends; 1% after that), paid in RPO for as long as they mine. Rig H1 doesn't count toward the RPO bonus.</p>
       </details>
       <details>
         <summary>Where do check-in and quest rewards come from?</summary>
@@ -759,43 +759,39 @@
 
 <script>
   // ---- Rig catalog ----
-  // RPO per 10 days FINAL 30 Nov 2026 — dailyRPO = per-10-days / 10.
-  // Free 400, H1 117, H5 600, Junior 500, Mini 886, Lite 1686, Pro 2786, Max 3429.
+  // RPO per 10 days FINAL 4 Dec 2026 — dailyRPO = per-10-days / 10.
+  // Free 357, H1 417, Junior 417, Mini 476, Lite 1686, Pro 556, Max 3429. H5 DELETED (user 4 Des). Mini rent $0.35 (was $0.42).
   var RIGS = [
-    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 40,  tag: 'Free', rep: 0 },
-    { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 350/30,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 1 },
-    { id: 'h5',   name: 'RPO H5',   rent: 0,   hashrate: 75,    dailyRPO: 1800/30, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$5 of any holder token in one wallet (5x the Junior amounts)', rep: 3 },
-    { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 50, tag: '', rep: 10 },
-    { id: 'mini', name: 'RPO Mini', rent: 0.42, hashrate: 1400,  dailyRPO: 88.6, tag: '', rep: 20 },
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 35.7,  tag: 'Free', rep: 0 },
+    { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 41.7,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 1 },
+    { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 41.7, tag: '', rep: 10 },
+    { id: 'mini', name: 'RPO Mini', rent: 0.35, hashrate: 1400,  dailyRPO: 47.6, tag: '', rep: 20 },
     { id: 'lite', name: 'RPO Lite', rent: 0.78,   hashrate: 3600,  dailyRPO: 168.6, tag: '', rep: 35 },
-    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 278.6, tag: 'Most popular', rep: 50 },
+    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 55.6, tag: 'Most popular', rep: 50 },
     { id: 'max',  name: 'RPO Max',  rent: 1.50,   hashrate: 10000, dailyRPO: 342.9, tag: 'Best value', rep: 65 }
   ];
   var PERIOD_DAYS = 10; // every rental lasts 10 days
   var FREE_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'free') FREE_RIG = r; });
-  var H5_RIG = null;
-  RIGS.forEach(function (r) { if (r.id === 'h5') H5_RIG = r; });
   var H1_RIG = null;
   RIGS.forEach(function (r) { if (r.id === 'h1') H1_RIG = r; });
   // Holder tiers: fixed TOKEN AMOUNTS, not $ values — set 29 Nov 2026 from live prices.
   // The site only reads how many tokens a wallet holds, so dumps/pumps change nothing.
-  // Junior minimum (~$1 each at 29 Nov prices); free H5 needs 5x these amounts (~$5).
-  // WCT / SFP / ARKM qualify by USD VALUE instead ($1 H1 / $5 H5 via a live price
+  // Junior minimum (~$1 each at 29 Nov prices).
+  // WCT / SFP / ARKM qualify by USD VALUE instead ($1 H1 via a live price
   // feed). Addresses VERIFIED 4 Dec 2026 (on-chain name/symbol/decimals +
   // official docs / CoinGecko): WCT Optimism, SFP BSC, ARKM Ethereum — see
   // HOLDER_ORACLE.evm. Fail-closed: if the price feed is down, these 3 are
   // skipped (never auto-qualified).
   var HOLDER_TOKENS = ['UNI', 'ARB', 'OP', 'SHIB', 'BabyDoge', 'PEPE', 'WCT', 'SFP', 'ARKM'];
   var HOLDER_MIN = { UNI: 0.25, ARB: 10, OP: 15, SHIB: 300000, BabyDoge: 4500000000, PEPE: 300000 };
-  var HOLDER_USD_MIN = { WCT: 1, SFP: 1, ARKM: 1 }; // USD value for H1 (H5 = 5x); addresses verified, see HOLDER_ORACLE.evm
-  var HOLDER_FREE_MULT = 5; // free H5 needs 5x the Junior amounts (~$5)
+  var HOLDER_USD_MIN = { WCT: 1, SFP: 1, ARKM: 1 }; // USD value for H1; addresses verified, see HOLDER_ORACLE.evm
   function holderWalletConnected() { return !!connectedWallet; }
 
   // ---- Holder oracle (Option 3): check 9 token balances DIRECTLY on-chain, no library ----
   // All EVM contract addresses TER VERIFIKASI on-chain (eth_getCode + name/symbol/decimals):
   // 6 token lama 30 Nov 2026; WCT / SFP / ARKM 4 Dec 2026 (see below).
-  // EVM uses eth_call balanceOf via public RPC. Checked at H1/H5 activation +
+  // EVM uses eth_call balanceOf via public RPC. Checked at H1 activation +
   // repeated every 5 minutes + when wallet changes (Option 3: continuous).
   // If balance falls below the minimum, the free rig STOPS — anti-cheat.
   // WCT / SFP / ARKM: balances checked here, USD value via CoinGecko simple
@@ -834,8 +830,8 @@
       return out;
     });
   }
-  var holderStatus = null; // { tier:'none'|'h1'|'h5', qualifying:[{sym,bal,min,tier}], best:{sym,bal,min,ratio}, checkedAt, errors:[] }
-  function holderTierFrom(bal, min) { return bal >= min * 5 ? 'h5' : (bal >= min ? 'h1' : 'none'); }
+  var holderStatus = null; // { tier:'none'|'h1', qualifying:[{sym,bal,min,tier}], best:{sym,bal,min,ratio}, checkedAt, errors:[] }
+  function holderTierFrom(bal, min) { return bal >= min ? 'h1' : 'none'; }
   function evmBalanceOf(rpc, token, wallet) {
     var data = '0x70a08231' + '000000000000000000000000' + wallet.slice(2).toLowerCase();
     return fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' },
@@ -854,16 +850,16 @@
       if (!best || ratio > best.ratio) best = { sym: sym, bal: bal, min: min, ratio: ratio };
       if (tt !== 'none') {
         qualifying.push({ sym: sym, bal: bal, min: min, tier: tt });
-        if (tt === 'h5') tier = 'h5'; else if (tier !== 'h5') tier = 'h1';
+        if (tt !== 'none') tier = 'h1';
       }
     }
     function noteUsd(sym, bal, usd) {
-      var min = HOLDER_USD_MIN[sym], tt = usd >= min * 5 ? 'h5' : (usd >= min ? 'h1' : 'none');
+      var min = HOLDER_USD_MIN[sym], tt = usd >= min ? 'h1' : 'none';
       var ratio = min > 0 ? usd / min : 0;
       if (!best || ratio > best.ratio) best = { sym: sym, bal: bal, min: min, ratio: ratio };
       if (tt !== 'none') {
         qualifying.push({ sym: sym, bal: bal, min: min, tier: tt });
-        if (tt === 'h5') tier = 'h5'; else if (tier !== 'h5') tier = 'h1';
+        if (tt !== 'none') tier = 'h1';
       }
     }
     var prices = {};
@@ -891,7 +887,7 @@
     var el = document.querySelector('.holder-banner');
     if (!el || !holderStatus) return;
     if (holderStatus.tier === 'none') {
-      el.innerHTML = '<b>Holder check: no qualifying balance found.</b><br>Hold the minimum of any one of UNI · ARB · OP · SHIB · BabyDoge · PEPE · WCT · SFP · ARKM in one connected wallet to unlock free H1 (H5 at 5×). Checked on-chain just now' + (holderStatus.errors.length ? ' — ' + holderStatus.errors.length + ' chain(s) unreachable, retry shortly' : '') + '.';
+      el.innerHTML = '<b>Holder check: no qualifying balance found.</b><br>Hold the minimum of any one of UNI · ARB · OP · SHIB · BabyDoge · PEPE · WCT · SFP · ARKM in one connected wallet to unlock free H1. Checked on-chain just now' + (holderStatus.errors.length ? ' — ' + holderStatus.errors.length + ' chain(s) unreachable, retry shortly' : '') + '.';
     } else {
       var q = holderStatus.qualifying.map(function (x) { return x.sym + ' (' + x.tier.toUpperCase() + ')'; }).join(', ');
       el.innerHTML = '<b>✓ Holder verified: ' + holderStatus.tier.toUpperCase() + ' — ' + q + '.</b><br>Your free ' + holderStatus.tier.toUpperCase() + ' rig is unlocked. Balance is re-checked every 5 minutes — if it drops below the minimum, the free rig stops.';
@@ -903,16 +899,12 @@
     if (!holderWalletConnected()) return Promise.resolve(null);
     return checkHolderStatus().then(function (st) {
       if (!st) return st;
-      ['h1', 'h5'].forEach(function (id) {
-        if (freeRigActive(id)) {
-          var need = id === 'h5' ? 'h5' : 'h1';
-          var ok = st.tier === 'h5' || (need === 'h1' && st.tier === 'h1');
-          if (!ok) {
-            setFreeRigUntil(id, 0);
-            showToast('Free ' + id.toUpperCase() + ' stopped — your holder balance dropped below the minimum. Top up to restart it.');
-          }
+      if (freeRigActive('h1')) {
+        if (st.tier !== 'h1') {
+          setFreeRigUntil('h1', 0);
+          showToast('Free H1 stopped — your holder balance dropped below the minimum. Top up to restart it.');
         }
-      });
+      }
       renderDashboard();
       return st;
     }).catch(function () { return null; });
@@ -924,8 +916,8 @@
   // paid in USDT on BNB Chain and the demo cannot take payment, so a free
   // paid rig would mint RPO for nothing. Any paid rig rented while the demo
   // allowed it is purged here, so it stops earning. Free + holder-free rigs
-  // are unaffected (they live in rpo_free_until / rpo_h1_free_until /
-  // rpo_h5_free_until, not in owned).
+  // are unaffected (they live in rpo_free_until / rpo_h1_free_until,
+  // not in owned).
   var PAID_RIG_IDS = ['junior', 'mini', 'lite', 'pro', 'max'];
   function loadOwned() {
     try {
@@ -977,16 +969,13 @@
     freeSessionUntil = Date.now() + 43200000;
     localStorage.setItem('rpo_free_until', String(freeSessionUntil));
   }
-  // Free H5 for $5 holders: one per wallet, 10-day contracts, renew free while still holding
-  var freeH5Until = parseInt(localStorage.getItem('rpo_h5_free_until') || '0', 10) || 0;
-  function freeH5Active() { return freeH5Until > Date.now(); }
-  // Free H1 for $1 holders: same 10-day free contract as the free H5
+  // Free H1 for $1 holders: one per wallet, 10-day contracts, renew free while still holding
   var freeH1Until = parseInt(localStorage.getItem('rpo_h1_free_until') || '0', 10) || 0;
   function freeH1Active() { return freeH1Until > Date.now(); }
-  function freeKey(id) { return id === 'h5' ? 'rpo_h5_free_until' : 'rpo_h1_free_until'; }
-  function freeRigActive(id) { return id === 'h5' ? freeH5Active() : (id === 'h1' ? freeH1Active() : false); }
-  function freeRigUntil(id) { return id === 'h5' ? freeH5Until : (id === 'h1' ? freeH1Until : 0); }
-  function setFreeRigUntil(id, ts) { if (id === 'h5') { freeH5Until = ts; } else if (id === 'h1') { freeH1Until = ts; } localStorage.setItem(freeKey(id), String(ts)); }
+  function freeKey(id) { return 'rpo_h1_free_until'; }
+  function freeRigActive(id) { return id === 'h1' ? freeH1Active() : false; }
+  function freeRigUntil(id) { return id === 'h1' ? freeH1Until : 0; }
+  function setFreeRigUntil(id, ts) { if (id === 'h1') { freeH1Until = ts; } localStorage.setItem(freeKey(id), String(ts)); }
   function freeSessionActive() { return freeSessionUntil > Date.now(); }
   // Clock format for mining countdown: "14d 23:59:58" (>= 1 day) or "11:59:58" (< 1 day)
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -1069,7 +1058,7 @@
     return total;
   }
   function totalDailyRPO() {
-    return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0) + (freeH5Active() ? H5_RIG.dailyRPO : 0) + (freeH1Active() ? H1_RIG.dailyRPO : 0);
+    return rentedDailyRPO() + (freeSessionActive() ? FREE_RIG.dailyRPO : 0) + (freeH1Active() ? H1_RIG.dailyRPO : 0);
   }
   // AUDIT 1 Des (round 4): accrual is read-modify-write against localStorage.
   // Every tick re-reads the STORED balance + last-tick, credits only the time
@@ -1080,7 +1069,6 @@
     var now = Date.now();
     var elapsedSec = Math.max(0, (now - st.last) / 1000);
     var earned = rentedDailyRPO() / 86400 * elapsedSec;
-    if (freeH5Active()) earned += H5_RIG.dailyRPO / 86400 * elapsedSec;
     if (freeH1Active()) earned += H1_RIG.dailyRPO / 86400 * elapsedSec;
     // Free miner only earns inside its 12-hour session
     var sessStart = freeSessionUntil - 43200000;
@@ -1239,7 +1227,7 @@
     balState = s;
     renderBalance();
   }
-  // Daily check-in: 1 RPO/day, 2 RPO on every 7th consecutive day
+  // Daily check-in: 1 RPO/day flat (user 4 Des) — the streak no longer raises the reward.
   var checkinBtn = document.getElementById('checkinBtn');
   var checkinStatus = document.getElementById('checkinStatus');
   function getStreak() { return parseInt(localStorage.getItem('rpo_checkin_streak') || '0', 10) || 0; }
@@ -1254,10 +1242,10 @@
     var thisMonth = todayStr().slice(0, 7);
     if (last && last.slice(0, 7) !== thisMonth) streak = 0;
     document.getElementById('checkinStreak').textContent = streak;
-    // Next check-in pays streak+1 RPO (or 1 if the streak is broken).
-    var next = (last === todayStr()) ? streak + 1 : ((last === yesterdayStr() && last.slice(0, 7) === thisMonth) ? streak + 1 : 1);
+    // Flat 1 RPO/day (user 4 Des) — the streak is display only now.
+    var next = 1;
     var rw = document.getElementById('checkinReward');
-    if (rw) rw.innerHTML = '+' + next + ' <small>RPO / next check-in</small> · +1 <small>REP</small>';
+    if (rw) rw.innerHTML = '+' + next + ' <small>RPO / day</small> · +1 <small>REP</small>';
     if (last === todayStr()) {
       checkinBtn.disabled = true;
       checkinBtn.textContent = 'Checked in ✓';
@@ -1305,13 +1293,13 @@
     showToast(j.message || 'Checked in!');
   });
 
-  // Daily Quiz: 5 questions, 1 RPO per correct answer, once per day
+  // Daily Quiz: 1 question, 1 RPO for a correct answer, once per day (user 4 Des)
   var QUIZ_BANK = [
     { q: 'What is RPO?', opts: ['The token your rigs mine', 'A stablecoin', 'A wallet app', 'A blockchain'], a: 0 },
     { q: 'How long does a rig rental last?', opts: ['7 days', '15 days', '10 days', '1 day'], a: 2 },
     { q: 'Which rig costs $0?', opts: ['Junior', 'Mini', 'Free Miner', 'Max'], a: 2 },
     { q: 'How much is the Junior rig for 10 days?', opts: ['$0.25', '$1', '$3', '$5'], a: 0 },
-    { q: 'How do you get the H5 rig for free?', opts: ['Hold 5x the Junior amounts of any holder token in one wallet', 'Invite 10 friends', 'Check in 10 days in a row', 'Buy the Max rig'], a: 0 },
+    { q: 'How do you get the H1 rig for free?', opts: ['Hold the Junior minimum amounts of any holder token in one wallet', 'Invite 10 friends', 'Check in 10 days in a row', 'Buy the Max rig'], a: 0 },
     { q: 'What is the total supply of RPO?', opts: ['100,000,000', '500,000,000', '1,000,000,000', '77,777,777'], a: 2 },
     { q: 'What share of RPO goes to mining?', opts: ['10%', '30%', '50%', '70%'], a: 3 },
     { q: 'What do you pay rent with?', opts: ['BNB', 'USDC', 'USDT on BNB Chain', 'RPO'], a: 2 },
@@ -1328,7 +1316,7 @@
       var s = serverDone ? (bankState.day.quizCorrect || 0) : parseInt(localStorage.getItem('rpo_quiz_score') || '0', 10);
       quizBtn.disabled = true;
       quizBtn.textContent = 'Played today ✓';
-      quizStatus.innerHTML = 'Score today: <b>' + s + '/5</b> — come back tomorrow';
+      quizStatus.innerHTML = 'Score today: <b>' + s + '/1</b> — come back tomorrow';
       document.getElementById('quizBox').style.display = 'none';
     } else {
       quizBtn.disabled = false;
@@ -1342,7 +1330,7 @@
     if (!getGameSession()) { showToast('Connect your Game Bank first — quiz rewards land there.'); connectGameBank(); return; }
     var idxs = QUIZ_BANK.map(function (_, i) { return i; });
     for (var i = idxs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = idxs[i]; idxs[i] = idxs[j]; idxs[j] = tmp; }
-    quizSet = idxs.slice(0, 5);
+    quizSet = idxs.slice(0, 1);
     quizIdx = 0; quizScore = 0; quizAnswers = [];
     document.getElementById('quizBox').style.display = 'block';
     quizBtn.style.display = 'none';
@@ -1351,7 +1339,7 @@
   function showQuizQ() {
     var q = QUIZ_BANK[quizSet[quizIdx]];
     quizAnswered = false;
-    document.getElementById('quizProgress').textContent = 'Question ' + (quizIdx + 1) + ' of 5';
+    document.getElementById('quizProgress').textContent = 'Question ' + (quizIdx + 1) + ' of 1';
     document.getElementById('quizQ').textContent = q.q;
     var box = document.getElementById('quizOpts');
     box.innerHTML = '';
@@ -1373,13 +1361,13 @@
     opts.forEach(function (o, j) { o.disabled = true; if (j === q.a) o.classList.add('correct'); });
     if (i === q.a) { quizScore++; } else { btn.classList.add('wrong'); }
     var next = document.getElementById('quizNext');
-    next.textContent = quizIdx === 4 ? 'See result' : 'Next';
+    next.textContent = quizIdx === 0 ? 'See result' : 'Next';
     next.style.display = 'inline-block';
   }
   document.getElementById('quizNext').addEventListener('click', async function () {
-    if (quizIdx === 4) {
+    if (quizIdx === 0) {
       // Jalur B: the Worker grades the answers against its own bank and credits
-      // the Game Bank (max 3 RPO/day, server-side). Local score is display only.
+      // the Game Bank (max 1 RPO/day, server-side). Local score is display only.
       var j = await bankEvent('earnQuiz', { answers: quizAnswers });
       document.getElementById('quizBox').style.display = 'none';
       quizBtn.style.display = '';
@@ -1399,12 +1387,12 @@
   renderQuiz();
   renderCheckin();
 
-  // Quests: daily — X 3 RPO + Telegram 2 RPO (user 4 Des), +1 REP each. 1 X post (team template, FINAL 3 Des) + 1 Telegram share
+  // Quests: daily — X 1 RPO + Telegram 1 RPO (user 4 Des), +1 REP total (1st quest/day). 1 X post (team template, FINAL 3 Des) + 1 Telegram share
   var QUESTS = [
     { id: 'x', handle: 'X', url: 'https://x.com/intent/tweet' },
     { id: 'telegram', handle: 'Telegram', url: 'https://t.me/share/url' }
   ];
-  var QUEST_RPO = { x: 3, telegram: 2 }; // RPO per quest/day (user 4 Des)
+  var QUEST_RPO = { x: 1, telegram: 1 }; // RPO per quest/day (user 4 Des)
   var QUOTE_TEXT = 'Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM? Mine $RPO FREE — your tokens work for you. Rent a rig, farm, play and earn 24/7. Start free. #REPO #RPO $REPO';
   // Quote carries the sharer's referral link so the quote introduces the mining + credits them.
   function quoteWithRef() { return QUOTE_TEXT + ' ' + myRefLink; }
@@ -1554,7 +1542,7 @@
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
       '<h3>' + r.name + '</h3>' +
       '<div class="price">' + (isFree ? '$0 <small>forever</small>' : (r.holderOnly ? 'Free <small>for holders</small>' : '$' + r.rent + ' <small>USDT / 10 days</small>')) + '</div>' +
-      (isSlim ? '<div class="slim-info">' + r.hashrate + ' MH/s · ~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO/day' + (r.holderOnly ? ' · hold ' + (r.id === 'h5' ? '~$5' : '~$1') + ' of UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP, ARKM' : ' · 12h sessions, tap every 12h') + '</div>' : '') +
+      (isSlim ? '<div class="slim-info">' + r.hashrate + ' MH/s · ~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO/day' + (r.holderOnly ? ' · hold ~$1 of UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP, ARKM' : ' · 12h sessions, tap every 12h') + '</div>' : '') +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</b></li>' +
@@ -1562,7 +1550,7 @@
       (r.rep > 0 ? '<li>REP: <b>+' + r.rep + ' REP</b></li>' : '') +
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '10 days, hosted') + '</b></li>' +
-      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM) — hold ' + (r.id === 'h5' ? '~$5 worth (5x the Junior amounts)' : '~$1 worth (the FAQ minimum amounts)') + '. Free, no rent — tap “Free for holders” below</li>' : '') +
+      (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM) — hold ~$1 worth (the FAQ minimum amounts). Free, no rent — tap “Free for holders” below</li>' : '') +
       (r.holderFree ? '<li>' + (r.holderOnly ? 'Free for holders: <b>' : 'Or FREE: <b>') + r.freeNote + '</b> (see FAQ)</li>' : '') +
       '</ul>' +
       (r.holderOnly ? '' : '<button class="btn" data-buy="' + r.id + '"' + (isFree && freeSessionActive() ? ' disabled' : '') + '>' + (isFree ? (freeSessionActive() ? 'Mining…' : (freeSessionUntil > 0 ? 'Resume Free Mining' : 'Start Free Mining')) : 'Rent at launch') + '</button>') +
@@ -1620,17 +1608,16 @@
       checkHolderStatus().then(function (st) {
         freeBtn.disabled = false;
         freeBtn.textContent = oldLabel;
-        var need = freeId === 'h5' ? 'h5' : 'h1';
-        var ok = st.tier === 'h5' || (need === 'h1' && st.tier === 'h1');
+        var ok = st.tier === 'h1';
         if (!ok) {
           var hint = '';
           if (st.best && st.best.ratio > 0) {
-            var needAmt = (need === 'h5' ? st.best.min * 5 : st.best.min);
+            var needAmt = st.best.min;
             hint = ' Closest: ' + st.best.sym + ' ' + fmt(st.best.bal, 2) + ' / ' + needAmt.toLocaleString('en-US') + ' needed.';
           } else if (st.best) {
             hint = ' No holder tokens found in the connected wallet(s).';
           }
-          showToast('Not a holder yet — free ' + freeRig.name + ' needs ' + (need === 'h5' ? '5×' : '') + ' the minimum of any one holder token in one wallet.' + hint);
+          showToast('Not a holder yet — free ' + freeRig.name + ' needs the minimum of any one holder token in one wallet.' + hint);
           return;
         }
         // Jalur B: the holder oracle activates the rig server-side (it verifies
@@ -1696,7 +1683,6 @@
       hash += a * r.hashrate;
     });
     if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
-    if (freeH5Active()) { count += 1; hash += H5_RIG.hashrate; }
     if (freeH1Active()) { count += 1; hash += H1_RIG.hashrate; }
     var dr = document.getElementById('dashRigs');
     if (dr) dr.textContent = count;
@@ -1722,7 +1708,6 @@
       updateWheel(r, now);
     });
     if (freeSessionActive()) { count += 1; hash += FREE_RIG.hashrate; }
-    if (freeH5Active()) { count += 1; hash += H5_RIG.hashrate; }
     if (freeH1Active()) { count += 1; hash += H1_RIG.hashrate; }
     document.getElementById('dashRigs').textContent = count;
     renderRep();
@@ -1740,10 +1725,10 @@
       }
       list.appendChild(fli);
     }
-    ['h5', 'h1'].forEach(function (fid) {
+    ['h1'].forEach(function (fid) {
       var funtil = freeRigUntil(fid);
       if (funtil <= 0) return;
-      var frig = fid === 'h5' ? H5_RIG : H1_RIG;
+      var frig = H1_RIG;
       var fli2 = document.createElement('li');
       if (freeRigActive(fid)) {
         fli2.innerHTML = '<span>' + frig.name + ' (holder free) <span class="count">active</span></span><span><span class="rig-clock pct-holder" data-until="' + funtil + '">' + pct10(funtil, now) + '</span> left · ' + (Math.round(frig.dailyRPO * 100) / 100) + ' RPO / day</span>';
@@ -1774,16 +1759,15 @@
     var rfb = e.target.closest('[data-renew-free]');
     if (rfb) {
       var rfreeId = rfb.getAttribute('data-renew-free');
-      var rfreeRig = rfreeId === 'h5' ? H5_RIG : H1_RIG;
+      var rfreeRig = H1_RIG;
       if (!holderWalletConnected()) { showToast('Connect your EVM wallet to renew your free ' + rfreeRig.name + '.'); return; }
       // AUDIT 1 Des (round 4): renewal must verify on-chain like activation.
-      // Renewing without a check let anyone keep a free H1/H5 for 10 days
+      // Renewing without a check let anyone keep a free H1 for 10 days
       // without holding anything (then disconnect and it never re-checked).
       rfb.disabled = true;
       checkHolderStatus().then(function (st) {
         rfb.disabled = false;
-        var need = rfreeId === 'h5' ? 'h5' : 'h1';
-        var ok = st.tier === 'h5' || (need === 'h1' && st.tier === 'h1');
+        var ok = st.tier === 'h1';
         if (!ok) { showToast('Cannot renew free ' + rfreeRig.name + ' — your holder balance is below the minimum (checked on-chain).'); return; }
         // Jalur B: the holder oracle renews the rig server-side (same as
         // activation). It appears in the dashboard once the oracle re-checks.
@@ -1904,7 +1888,6 @@
       try { localStorage.setItem('rpo_free_until', String(freeSessionUntil)); } catch (e) {}
     }
     if (s.rigs.h1 && s.rigs.h1.end > Date.now()) setFreeRigUntil('h1', s.rigs.h1.end);
-    if (s.rigs.h5 && s.rigs.h5.end > Date.now()) setFreeRigUntil('h5', s.rigs.h5.end);
     renderMiningPending(s);
   }
   function renderMiningPending(s) {
@@ -2000,8 +1983,8 @@
   setInterval(function () { saveBalance(balState.balance); }, 10000);
   // Holder oracle: re-check balances every 5 minutes (Option 3 — continuous, anti-cheat)
   setInterval(function () { holderRecheck(); }, 300000);
-  // On load: if a free H1/H5 rig is running, verify the holder still qualifies
-  if (freeRigActive('h1') || freeRigActive('h5')) holderRecheck();
+  // On load: if a free H1 rig is running, verify the holder still qualifies
+  if (freeRigActive('h1')) holderRecheck();
   window.addEventListener('beforeunload', function () { saveBalance(balState.balance); });
 
   // ---- Vault claim (auto-WD, user 2 Des): submit a Worker-signed payout to the
