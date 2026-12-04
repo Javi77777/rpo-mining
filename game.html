@@ -783,7 +783,7 @@ function sellFarmPlot(kind){
 const FARM_PLOT_SELLBACK = 950; // 95% of the 1,000 RPO plot price (user 1 Des)
 function buyFarmPlot(kind){
   if (!S.player) return;
-  if (BANK.enabled) return bankEvent('buyFarmPlot', {kind: kind||'crop'});
+  if (BANK.enabled) return bankEvent('buyFarmPlot', {kind: kind||'crop', l1Address: NFT.keplrAddr || ''});
   ensureFarm();
   kind = kind||'crop';
   const label = plotKindLabel(kind);
@@ -1256,6 +1256,7 @@ async function bankConnect(){
     BANK.enabled = true;
     toast('🏦 Game Bank connected: ' + j.wallet.slice(0,6) + '…' + j.wallet.slice(-4) + '. Your RPO now lives on the server — editing localStorage cannot change it.');
     render();
+    nftAutoMint(); // queue NFTs for plots/land already owned (retroactive auto-mint)
   } catch(e){ toast('🏦 Bank connect failed: ' + (e.message || e), true); }
 }
 function bankDisconnect(){
@@ -1271,6 +1272,7 @@ async function bankSync(){
     const st = await bankFetch('/api/state', null, BANK.session);
     bankApplySnapshot(st);
     toast('🏦 Synced with the Game Bank.');
+    nftAutoMint(); // queue NFTs for plots/land already owned (retroactive auto-mint)
   } catch(e){ toast('🏦 Sync failed: ' + (e.message || e), true); }
   BANK.syncing = false;
 }
@@ -1300,10 +1302,10 @@ function bankCardHtml(){
     // tab and the player must sign again. Never show as fully connected.
     let sessNote = '';
     try { if (localStorage.getItem('rpo_bank_wallet')) sessNote = '<p class="small">🔒 Your wallet is still connected, but the Game Bank session ended when the tab closed — sign again to reconnect. Sessions never survive a tab close, so a bot cannot reuse one.</p>'; } catch(e){}
-    return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3>' + sessNote + '<p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it, and it cannot be withdrawn. Connect your wallet so your earnings are saved on the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance. ⚠️ Local progress does not move to the server — connect before you play to keep your earnings.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button><div class="kv mt"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div></div>' + bankDepositHtml();
+    return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3>' + sessNote + '<p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it, and it cannot be withdrawn. Connect your wallet so your earnings are saved on the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance. ⚠️ Local progress does not move to the server — connect before you play to keep your earnings.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button><div class="kv mt"><span>Your REP</span><b>' + fmt(S.rep) + ' REP</b></div></div>' + bankDepositHtml();
   }
   const queued = BANK.payouts.filter(p=>p.status==='queued');
-  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically. <b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b></p><div class="kv"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
+  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically. <b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b></p><div class="kv"><span>Your REP</span><b>' + fmt(S.rep) + ' REP</b></div><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
 }
 /* Bank Deposit panel (user 1 Des 23:01, rate 0.67% user 1 Des 23:15): 0.67%/day simple interest, min
    5,000 RPO, unlock anytime — withdrawal pays 95% (5% cut). The numbers
@@ -1335,14 +1337,14 @@ function bankDepositHtml(){
 }
 
 /* ---------- NFTs on L1 Cosmos (x/rponft) — Item 3, user 2 Des ----------
-   Every plot/land you buy can be minted as an NFT on the RPO chain (L1
-   Cosmos, Keplr wallet rpo1...). Two ways to mint:
-   (a) From your Game Bank RPO (works NOW): pay BNB/USDT/RPO via Deposit,
-       then request the mint here — the operator mints it to your L1 address
-       (no new DEX/bridge; the Worker never signs an L1 tx). The NFT always
-       lives on L1, never on BSC.
-   (b) Directly with Keplr (needs the public L1 node, Altare, + L1 RPO in
-       your Keplr wallet): sign MsgMintPlot/MsgMintLand yourself, you pay gas.
+   Every plot/land you buy is AUTOMATICALLY minted as an NFT on the RPO
+   chain (L1 Cosmos) — proof of ownership, included with the plot/land at
+   no extra cost. The NFT is never sold separately (user 4 Des). How it
+   works: buying a plot/land queues its mint in the Game Bank; the operator
+   mints it to your L1 (Keplr) address via MsgRetroactiveMintBatch (no new
+   DEX/bridge; the Worker never signs an L1 tx). The NFT always lives on
+   L1, never on BSC. Plots/land bought before this was automatic get their
+   NFT queued too, the moment Keplr is connected (autoMintNfts).
    Selling a plot/land back to the house can also transfer its NFT back
    (owner-only, Keplr sign). */
 const RPO_L1_CHAIN_ID = 'rpo-testnet-1';
@@ -1357,19 +1359,8 @@ function nftTeam(){ return l1Param('l1team', RPO_NFT_TEAM); }
 // land tiers map from the game's Indonesian names to the chain's English ones.
 const NFT_PLOT_CHAIN = { crop:'crop', livestock:'livestock', mine:'metal' };
 const NFT_LAND_CHAIN = { kecil:'small', sedang:'medium', besar:'large', prime:'prime', distrik:'district' };
-const NFT_OPTIONS = [
-  { kind:'plot', variant:'crop', label:'🌱 Crop Plot', price:1000 },
-  { kind:'plot', variant:'livestock', label:'🐄 Livestock Plot', price:1000 },
-  { kind:'plot', variant:'mine', label:'🔩 Metal Plot', price:1000 },
-  { kind:'land', variant:'kecil', label:'🌱 Small Land', price:20250 },
-  { kind:'land', variant:'sedang', label:'🌿 Medium Land', price:101250 },
-  { kind:'land', variant:'besar', label:'🌳 Large Land', price:405000 },
-  { kind:'land', variant:'prime', label:'🌴 Prime Land', price:2025000 },
-  { kind:'land', variant:'distrik', label:'🏙️ District Land', price:10125000 },
-];
 const NFT = { keplrAddr:null, owned:null, ownedAt:0, lcdOk:null, cosmjs:null };
 function nftClassId(kind, variant){ return kind === 'plot' ? 'plot-' + NFT_PLOT_CHAIN[variant] : 'land-' + NFT_LAND_CHAIN[variant]; }
-function nftPrice(kind, variant){ const o = NFT_OPTIONS.find(x=>x.kind===kind && x.variant===variant); return o ? o.price : 0; }
 function nftL1Re(){ return /^rpo1[0-9a-z]{38,44}$/; }
 // Minimal protobuf writer for the rponft messages (string fields only).
 // MsgMintPlot {creator:1, kind:2}, MsgMintLand {creator:1, tier:2},
@@ -1415,7 +1406,7 @@ function nftChainInfo(){
 }
 async function nftConnectKeplr(){
   if (!window.keplr){ toast('Keplr wallet not found — install the Keplr extension first.', true); return false; }
-  if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — Keplr minting opens with it.', true); return false; }
+  if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — NFT display opens with it.', true); return false; }
   try {
     await window.keplr.experimentalSuggestChain(nftChainInfo());
     await window.keplr.enable(RPO_L1_CHAIN_ID);
@@ -1423,6 +1414,7 @@ async function nftConnectKeplr(){
     NFT.keplrAddr = key.bech32Address;
     toast('🔑 Keplr connected: ' + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4));
     nftFetchOwned();
+    nftAutoMint(); // queue NFTs for plots/land already owned (retroactive auto-mint)
     return true;
   } catch(e){ toast('Keplr: ' + (e.message || 'connection failed'), true); return false; }
 }
@@ -1447,20 +1439,6 @@ async function nftSignAndBroadcast(msgs){
   const res = await client.signAndBroadcast(NFT.keplrAddr, msgs, { amount: [{ denom: 'urpo', amount: '2000' }], gas: '250000' });
   client.disconnect();
   return res;
-}
-async function nftMintKeplr(kind, variant){
-  if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — mint from your Game Bank RPO below instead.', true); return; }
-  const chainVariant = kind === 'plot' ? NFT_PLOT_CHAIN[variant] : NFT_LAND_CHAIN[variant];
-  if (!chainVariant){ toast('Unknown NFT variant.', true); return; }
-  try {
-    toast('🖼️ Signing the mint in Keplr — you pay the ' + fmt(nftPrice(kind, variant)) + ' RPO + gas on L1…');
-    const typeUrl = kind === 'plot' ? '/rpochain.rponft.v1.MsgMintPlot' : '/rpochain.rponft.v1.MsgMintLand';
-    const value = kind === 'plot' ? { creator: NFT.keplrAddr, kind: chainVariant } : { creator: NFT.keplrAddr, tier: chainVariant };
-    const res = await nftSignAndBroadcast([{ typeUrl, value }]);
-    if (!res || res.code !== 0){ toast('Mint failed on-chain' + (res ? ' (code ' + res.code + ')' : '') + '.', true); return; }
-    toast('🖼️ NFT minted! Tx ' + res.transactionHash.slice(0, 18) + '… — check My NFTs below.');
-    nftFetchOwned();
-  } catch(e){ toast('Keplr mint: ' + (e.message || 'failed'), true); }
 }
 async function nftTransferKeplr(classId, tokenId, receiver){
   if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — the NFT stays with you for now.', true); return false; }
@@ -1489,58 +1467,45 @@ async function nftMaybeTransferOnSale(kind, variant){
     await nftTransferKeplr(classId, tok.token_id, nftTeam());
   } catch(e){ /* transfer is best-effort — the sale already completed */ }
 }
-function nftRequestMint(){
-  if (!BANK.enabled){ toast('Connect the Game Bank first — the mint is paid from your Game Bank RPO.', true); return; }
-  const sel = document.getElementById('nft-mint-select');
-  const addrEl = document.getElementById('nft-mint-l1');
-  if (!sel || !addrEl) return;
-  const opt = NFT_OPTIONS.find((x) => (x.kind + ':' + x.variant) === sel.value);
-  if (!opt){ toast('Pick an NFT to mint.', true); return; }
-  const l1 = addrEl.value.trim().toLowerCase();
-  if (!nftL1Re().test(l1)){ toast('Give your L1 address (Keplr, rpo1…) — the NFT is minted to that address.', true); return; }
-  bankEvent('requestNftMint', { kind: opt.kind, variant: opt.variant, l1Address: l1 });
+// NFTs are minted AUTOMATICALLY as proof of ownership (user 4 Des) — no
+// button, no manual request. After the bank connects/syncs and after Keplr
+// connects, ask the Worker to queue NFTs for every plot/land owned that has
+// none yet (and to address any mint still waiting for an L1 address). The
+// Worker dedups, so a second call queues nothing new; when there is nothing
+// to do the Worker stays silent.
+async function nftAutoMint(){
+  if (!BANK.enabled || !NFT.keplrAddr) return;
+  if (!nftL1Re().test(NFT.keplrAddr)) return;
+  await bankEvent('autoMintNfts', { l1Address: NFT.keplrAddr });
+}
+function repConvertCardHtml(){
+  return '<div class="card"><h3>🔄 REP CONVERT RPO <span class="tag">Coming Soon</span></h3><p class="small">Turn your REP into RPO. The conversion opens soon — your REP balance stays yours in the meantime, shown in the Game Bank card above and the ⭐ REP chip in the header.</p><div class="kv"><span>Status</span><b>COMING SOON</b></div></div>';
 }
 function nftCardHtml(){
   let h = '<div class="card"><h3>🖼️ My NFTs <span class="tag">L1 Cosmos</span></h3>';
-  h += '<p class="small">Every plot and land you own can be an NFT on the RPO chain (L1 Cosmos) — the same price as in the game, 3% fee already included. The NFT always lives on L1, never on BSC.</p>';
+  h += '<p class="small">Every plot and land you buy is automatically minted as an NFT on the RPO chain (L1 Cosmos) — proof of ownership, included with your plot or land at no extra cost. The NFT always lives on L1, never on BSC.</p>';
   if (!BANK.enabled){
-    h += '<p class="small">Connect the Game Bank first — NFTs are minted from your Game Bank RPO (deposit BNB, USDT or RPO, then request the mint below).</p></div>';
+    h += '<p class="small">Connect the Game Bank first — when you buy a plot or land, its NFT is minted automatically as proof of ownership.</p></div>';
     return h;
   }
-  // --- mint from Game Bank RPO (works now, via the operator queue) ---
+  // --- automatic mints (no action needed) ---
   const reqs = S.nftMintRequests || [];
-  h += '<h4 class="mt">Mint from Game Bank RPO</h4><p class="small">Pay from your Game Bank balance — the operator mints the NFT to your L1 (Keplr) address. No Keplr signing needed for this path.</p>' +
-    '<div class="kv"><span>🖼️ NFT</span><b><select id="nft-mint-select">' +
-    NFT_OPTIONS.map((o) => '<option value="' + o.kind + ':' + o.variant + '">' + o.label + ' — ' + fmt(o.price) + ' RPO</option>').join('') +
-    '</select></b></div>' +
-    '<div class="kv"><span>🔑 Your L1 address (rpo1…)</span><b><input id="nft-mint-l1" type="text" placeholder="rpo1…" value="' + (NFT.keplrAddr || '') + '" style="width:220px"></b></div>' +
-    '<button class="btn btn-sm mt" onclick="nftRequestMint()">🖼️ Request Mint</button>';
   if (reqs.length){
-    h += '<div class="mt">' + reqs.slice(-3).reverse().map((q) => '<div class="kv"><span>🖼️ ' + q.classId + ' → ' + String(q.l1Address || '').slice(0, 10) + '…</span><b>' + (q.status === 'minted' ? '✅ Minted' + (q.tokenId ? ' (' + q.tokenId + ')' : '') : '⏳ Queued — the operator mints it') + '</b></div>').join('') + '</div>';
+    h += '<h4 class="mt">Automatic mints</h4><p class="small">Your plots and land are minted automatically — no action needed. The operator mints each NFT to your L1 (Keplr) address once it is known.</p><div class="mt">' + reqs.slice(-3).reverse().map((q) => '<div class="kv"><span>🖼️ ' + q.classId + ' → ' + (q.l1Address ? String(q.l1Address).slice(0, 10) + '…' : 'no L1 address yet') + '</span><b>' + (q.status === 'minted' ? '✅ Minted' + (q.tokenId ? ' (' + q.tokenId + ')' : '') : q.status === 'awaiting-address' ? '⏳ Waiting for your L1 address — connect Keplr' : '⏳ Queued — the operator mints it') + '</b></div>').join('') + '</div>';
   }
   // --- owned NFTs (needs the L1 node) ---
   h += '<h4 class="mt">My NFTs on L1</h4>';
   if (!nftLcd()){
-    h += '<p class="small">⏳ Minting and NFT display open when the public RPO node is live (Altare). Your plots and land are safe in the game meanwhile — you can already request an NFT mint from your Game Bank RPO above.</p>';
+    h += '<p class="small">⏳ Minting and NFT display open when the public RPO node is live (Altare). Your plots and land are safe in the game meanwhile — their NFTs will be minted automatically once the node is live.</p>';
   } else if (!NFT.keplrAddr){
     h += '<button class="btn btn-sm" onclick="nftConnectKeplr()">🔑 Connect Keplr to see your NFTs</button>';
   } else if (NFT.owned === null){
     h += '<p class="small">Loading your NFTs…</p>';
     setTimeout(nftFetchOwned, 0);
   } else if (NFT.owned.length === 0){
-    h += '<p class="small">No NFTs yet on ' + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4) + ' — request a mint above or mint with Keplr below.</p>';
+    h += '<p class="small">No NFTs yet on ' + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4) + ' — buy a plot or land and its NFT will be minted automatically as proof of ownership.</p>';
   } else {
     h += NFT.owned.map((t) => '<div class="kv"><span>🖼️ ' + t.class_id + '-' + t.token_id + ' <span class="tag">' + (t.origin || '') + '</span></span><b>' + fmt(Number(t.price_urpo || 0) / 1000000) + ' RPO</b></div>').join('');
-  }
-  // --- direct Keplr mint (needs the public node + L1 RPO) ---
-  if (nftLcd() && nftRpc()){
-    h += '<h4 class="mt">Mint directly with Keplr</h4><p class="small">Pay L1 RPO from your Keplr wallet — you sign MsgMintPlot / MsgMintLand and pay the gas.</p><div class="row-flex">' +
-      '<button class="btn btn-sm" onclick="nftMintKeplr(\'plot\',\'crop\')">🌱 Mint Crop Plot</button>' +
-      '<button class="btn btn-sm" onclick="nftMintKeplr(\'plot\',\'livestock\')">🐄 Mint Livestock Plot</button>' +
-      '<button class="btn btn-sm" onclick="nftMintKeplr(\'plot\',\'mine\')">🔩 Mint Metal Plot</button></div>' +
-      '<div class="row-flex mt"><button class="btn btn-sm" onclick="nftMintKeplr(\'land\',\'kecil\')">🌱 Mint Small Land</button>' +
-      '<button class="btn btn-sm" onclick="nftMintKeplr(\'land\',\'sedang\')">🌿 Mint Medium Land</button>' +
-      '<button class="btn btn-sm" onclick="nftMintKeplr(\'land\',\'besar\')">🌳 Mint Large Land</button></div>';
   }
   return h + '</div>';
 }
@@ -2087,7 +2052,7 @@ function renderFacilities(){
 
 /* ---------- render: game bank ---------- */
 function renderBank(){
-  $('#bank-grid').innerHTML = bankCardHtml() + nftCardHtml();
+  $('#bank-grid').innerHTML = bankCardHtml() + repConvertCardHtml() + nftCardHtml();
 }
 
 /* ---------- render: farm ---------- */
@@ -2821,7 +2786,7 @@ function collectAll(){
   toast('💰 Collected '+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+'!');
 }
 function buyLand(tier){
-  if (BANK.enabled) return bankEvent('buyLand', {tier});
+  if (BANK.enabled) return bankEvent('buyLand', {tier, l1Address: NFT.keplrAddr || ''});
   // Level does NOT gate land (user 1 Des) — the only requirement is enough RPO.
   const L = LAND[tier];
   // Team land stock (local demo): land is finite, 100 units per tier.

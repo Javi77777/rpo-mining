@@ -23560,8 +23560,41 @@ var FARM_PLOT_SELLBACK = 950;
 var NFT_PLOT_VARIANT_MAP = { crop: "crop", livestock: "livestock", mine: "metal" };
 var NFT_LAND_TIER_MAP = { kecil: "small", sedang: "medium", besar: "large", prime: "prime", distrik: "district" };
 var NFT_CLASS = (kind, variant) => kind === "plot" ? "plot-" + NFT_PLOT_VARIANT_MAP[variant] : "land-" + NFT_LAND_TIER_MAP[variant];
-var NFT_PRICE = (kind, variant) => kind === "plot" ? FARM_PLOT_PRICE : LAND[variant] ? LAND[variant].price : 0;
 var NFT_L1_RE = /^rpo1[0-9a-z]{38,44}$/;
+function ownedNftCount(acct, kind, variant) {
+  if (kind === "plot") {
+    if (variant === "crop") return cropPlots(acct);
+    if (variant === "livestock") return livestockPlots(acct);
+    if (variant === "mine") return minePlots(acct);
+    return 0;
+  }
+  return (acct.land || []).filter((x) => x.tier === variant).length;
+}
+function seedNftMintCounts(acct) {
+  if (!acct.nftMintCounts) {
+    acct.nftMintCounts = {};
+    for (const r of acct.nftMintRequests || []) {
+      if (r && r.classId) acct.nftMintCounts[r.classId] = (acct.nftMintCounts[r.classId] || 0) + 1;
+    }
+  }
+  return acct.nftMintCounts;
+}
+function queueNftMintAuto(acct, kind, variant, l1Address, source, now) {
+  const okKind = kind === "plot" ? !!NFT_PLOT_VARIANT_MAP[variant] : kind === "land" ? !!NFT_LAND_TIER_MAP[variant] : false;
+  if (!okKind) return null;
+  const classId = NFT_CLASS(kind, variant);
+  const counts = seedNftMintCounts(acct);
+  if ((counts[classId] || 0) >= ownedNftCount(acct, kind, variant)) return null;
+  const l1 = String(l1Address || "").trim().toLowerCase();
+  const okAddr = NFT_L1_RE.test(l1);
+  if (!acct.nftMintRequests) acct.nftMintRequests = [];
+  const id2 = "nft" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const req = { id: id2, wallet: acct.wallet, kind, variant, classId, l1Address: okAddr ? l1 : null, price: 0, auto: true, source: source || "purchase", ref: "gamebank-" + id2, status: okAddr ? "queued" : "awaiting-address", createdAt: now };
+  acct.nftMintRequests.push(req);
+  if (acct.nftMintRequests.length > 10) acct.nftMintRequests = acct.nftMintRequests.slice(-10);
+  counts[classId] = (counts[classId] || 0) + 1;
+  return req;
+}
 var LIVESTOCK_VALUE_CAP_PER_PLOT = 33e3;
 var CROP_VALUE_CAP_PER_PLOT = 33e3;
 var TOOL_VALUE_CAP_PER_PLOT = 33e3;
@@ -23843,6 +23876,10 @@ function freshAccount(wallet) {
     // daily-resetting counter would leak across midnight: sell 10 REP today,
     // collect the full 70 tomorrow = 80 for one 7-day window).
     houseRepSold: 0,
+    // NFT auto-mint dedup (user 4 Des): classId -> total NFT mint requests
+    // queued for this wallet. Never shrinks; seeded from nftMintRequests
+    // for old saves (see seedNftMintCounts). One NFT per plot/land owned.
+    nftMintCounts: {},
     petLastCare: 0,
     petSick: false,
     petSickSince: 0,
@@ -24478,7 +24515,9 @@ var EVENTS = {
     }
     pay(acct, M(L.price), "Land costs " + fmtRpo(M(L.price)) + " RPO.");
     acct.land.push({ id: "land-" + uid(), tier: p.tier, building: "shop", lastCollect: now });
-    return { message: "\u{1F331} Bought land + shop package for " + fmtRpo(M(L.price)) + " RPO! It earns " + L.yield + " RPO/day." };
+    const mint = queueNftMintAuto(acct, "land", p.tier, p.l1Address, "purchase", now);
+    const mintNote = mint ? mint.status === "queued" ? " Its NFT is minted automatically as proof of ownership." : " Connect Keplr so its NFT can be minted automatically as proof of ownership." : "";
+    return { message: "\u{1F331} Bought land + shop package for " + fmtRpo(M(L.price)) + " RPO! It earns " + L.yield + " RPO/day." + mintNote, ...mint ? { extra: { nftMintRequest: mint } } : {} };
   },
   buildHouse(acct, p, now) {
     const pl = acct.land.find((x) => x.id === p.plotId);
@@ -24550,7 +24589,10 @@ var EVENTS = {
     else acct.farm.cropPlots = cropPlots(acct) + 1;
     acct.farm.owned = true;
     ensureFarmShape(acct);
-    return { message: kind === "livestock" ? "\u{1F404} Livestock plot #" + acct.farm.livestockPlots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." : kind === "mine" ? "\u{1F529} Metal plot #" + acct.farm.minePlots + " bought! Tool capacity is now " + fmtRpo(M(mineCap(acct))) + " RPO." : "\u{1F331} Crop plot #" + acct.farm.cropPlots + " bought! You can build up to " + cropPlots(acct) * FARM_BEDS_PER_PLOT + " garden beds." };
+    const mint = queueNftMintAuto(acct, "plot", kind, p.l1Address, "purchase", now);
+    const mintNote = mint ? mint.status === "queued" ? " Its NFT is minted automatically as proof of ownership." : " Connect Keplr so its NFT can be minted automatically as proof of ownership." : "";
+    const base = kind === "livestock" ? "\u{1F404} Livestock plot #" + acct.farm.livestockPlots + " bought! Livestock capacity is now " + fmtRpo(M(livestockCap(acct))) + " RPO." : kind === "mine" ? "\u{1F529} Metal plot #" + acct.farm.minePlots + " bought! Tool capacity is now " + fmtRpo(M(mineCap(acct))) + " RPO." : "\u{1F331} Crop plot #" + acct.farm.cropPlots + " bought! You can build up to " + cropPlots(acct) * FARM_BEDS_PER_PLOT + " garden beds.";
+    return { message: base + mintNote, ...mint ? { extra: { nftMintRequest: mint } } : {} };
   },
   sellFarmPlot(acct, p, now) {
     const kind = p.kind === "livestock" ? "livestock" : p.kind === "mine" ? "mine" : "crop";
@@ -24948,6 +24990,11 @@ Object.assign(EVENTS, {
   // and the Worker never signs an L1 tx. The NFT always lives on L1 Cosmos.
   // The game shows the NFT once it appears in TokensByOwner (the chain is
   // the source of truth); the queued request is visible in /api/state.
+  // NFT mint (user 4 Des): the NFT is PROOF of ownership, never a product
+  // for sale. This event is kept for backward compatibility (old clients)
+  // — it queues the automatic mint for a plot/land the player ALREADY owns,
+  // free of charge, and dedups against mints already queued. There is no
+  // manual mint UI anymore: buying a plot/land queues its NFT automatically.
   requestNftMint(acct, p, now) {
     const kind = p.kind === "land" ? "land" : p.kind === "plot" ? "plot" : null;
     need(kind, "Unknown NFT kind (plot or land).");
@@ -24956,15 +25003,45 @@ Object.assign(EVENTS, {
     need(okVariant, "Unknown NFT variant.");
     const l1 = String(p.l1Address || "").trim().toLowerCase();
     need(NFT_L1_RE.test(l1), "Give your L1 address (Keplr, rpo1\u2026) \u2014 the NFT is minted to that address on the RPO chain.");
-    const price = NFT_PRICE(kind, variant);
-    need(price > 0, "Unknown NFT price.");
-    pay(acct, M(price), "An NFT " + (kind === "plot" ? "plot (" + variant + ")" : "land (" + variant + ")") + " costs " + fmtRpo(M(price)) + " RPO \u2014 deposit BNB, USDT or RPO first.");
-    const id2 = "nft" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const req = { id: id2, wallet: acct.wallet, kind, variant, classId: NFT_CLASS(kind, variant), l1Address: l1, price, ref: "gamebank-" + id2, status: "queued", createdAt: now };
-    if (!acct.nftMintRequests) acct.nftMintRequests = [];
-    acct.nftMintRequests.push(req);
-    if (acct.nftMintRequests.length > 10) acct.nftMintRequests = acct.nftMintRequests.slice(-10);
-    return { message: "\u{1F5BC}\uFE0F NFT mint requested! " + req.classId + " (" + fmtRpo(M(price)) + " RPO) \u2014 the operator mints it to " + l1.slice(0, 10) + "\u2026" + l1.slice(-4) + " (ref " + req.ref + "). Check your NFTs in the Game Bank tab.", extra: { nftMintRequest: req } };
+    need(ownedNftCount(acct, kind, variant) > 0, "You do not own that " + (kind === "plot" ? "plot" : "land") + " yet \u2014 buy it first; its NFT is then minted automatically as proof of ownership.");
+    const req = queueNftMintAuto(acct, kind, variant, l1, "request", now);
+    if (!req) return { message: "\u{1F5BC}\uFE0F That NFT is already queued \u2014 it will be minted automatically as proof of ownership. Check your NFTs in the Game Bank tab." };
+    return { message: "\u{1F5BC}\uFE0F NFT queued automatically as proof of ownership: " + req.classId + " \u2014 the operator mints it to " + l1.slice(0, 10) + "\u2026" + l1.slice(-4) + " (ref " + req.ref + "). Check your NFTs in the Game Bank tab.", extra: { nftMintRequest: req } };
+  },
+  // Retroactive auto-mint (user 4 Des): queue NFTs for every plot/land the
+  // player already owns that has none queued yet, and fill in the L1 address
+  // for requests still waiting for one. Called automatically by the game
+  // when the bank connects/syncs and when Keplr connects — never charged,
+  // idempotent (a second call queues nothing new). Silent (empty message)
+  // when there is nothing to do, so a plain sync stays quiet.
+  autoMintNfts(acct, p, now) {
+    const l1 = String(p.l1Address || "").trim().toLowerCase();
+    need(NFT_L1_RE.test(l1), "Connect Keplr so your NFTs can be minted automatically \u2014 the NFT is minted to your L1 (rpo1\u2026) address as proof of ownership.");
+    seedNftMintCounts(acct);
+    const updated = [];
+    for (const r of acct.nftMintRequests || []) {
+      if (r && r.status === "awaiting-address") {
+        r.l1Address = l1;
+        r.status = "queued";
+        updated.push(r);
+      }
+    }
+    const queued = [];
+    const combos = [["plot", "crop"], ["plot", "livestock"], ["plot", "mine"], ["land", "kecil"], ["land", "sedang"], ["land", "besar"], ["land", "prime"], ["land", "distrik"]];
+    for (const [kind, variant] of combos) {
+      let guard = 0;
+      while (guard++ < 100) {
+        const req = queueNftMintAuto(acct, kind, variant, l1, "retroactive", now);
+        if (!req) break;
+        queued.push(req);
+      }
+    }
+    const all = updated.concat(queued);
+    if (!all.length) return { message: "" };
+    return {
+      message: "\u{1F5BC}\uFE0F " + queued.length + " NFT(s) queued automatically as proof of ownership" + (updated.length ? " \u2014 " + updated.length + " now addressed to your L1 wallet" : "") + ". Check your NFTs in the Game Bank tab.",
+      extra: { nftMintRequests: all }
+    };
   },
   // ---- daily missions (2 only, FINAL user 1 Des): collect 3 RPO, buyMat 2 RPO; REP max 1/day TOTAL across both (user 4 Des: max 1 REP/source/day) ----
   claimMission(acct, p, now) {
@@ -25488,19 +25565,30 @@ var rpo_game_bank_default = {
               await kv.delete(evtKey);
               return J({ error: e.message || "event rejected" }, 400);
             }
-            const nftReq = out.extra && out.extra.nftMintRequest || null;
-            if (nftReq) {
+            const nftReqs = [];
+            if (out.extra && out.extra.nftMintRequest) nftReqs.push(out.extra.nftMintRequest);
+            if (out.extra && Array.isArray(out.extra.nftMintRequests)) nftReqs.push(...out.extra.nftMintRequests);
+            if (nftReqs.length) {
               try {
                 await saveAccount(kv, acct);
               } catch {
                 await kv.delete(evtKey);
                 return J({ error: "Wallet is busy \u2014 try again in a few seconds (nothing was charged)." }, 503);
               }
-              try {
-                await kv.put("nftmint:" + nftReq.id, JSON.stringify(nftReq));
-              } catch {
-                acct.balance += M(nftReq.price);
-                if (Array.isArray(acct.nftMintRequests)) acct.nftMintRequests = acct.nftMintRequests.filter((x) => x.id !== nftReq.id);
+              const failedReqs = [];
+              for (const r of nftReqs) {
+                try {
+                  await kv.put("nftmint:" + r.id, JSON.stringify(r));
+                } catch {
+                  failedReqs.push(r);
+                }
+              }
+              if (failedReqs.length) {
+                for (const r of failedReqs) {
+                  acct.balance += M(r.price || 0);
+                  if (Array.isArray(acct.nftMintRequests)) acct.nftMintRequests = acct.nftMintRequests.filter((x) => x.id !== r.id);
+                  if (acct.nftMintCounts && r.classId) acct.nftMintCounts[r.classId] = Math.max(0, (acct.nftMintCounts[r.classId] || 0) - 1);
+                }
                 let refunded = false;
                 try {
                   await saveAccount(kv, acct);
@@ -25513,8 +25601,11 @@ var rpo_game_bank_default = {
                   } catch {
                   }
                 }
-                await kv.delete(evtKey);
-                return J({ error: "Mint queue unavailable \u2014 try again in a few seconds (nothing was charged)." }, 503);
+                if (failedReqs.length === nftReqs.length) {
+                  await kv.delete(evtKey);
+                  return J({ error: "Mint queue unavailable \u2014 try again in a few seconds (nothing was charged)." }, 503);
+                }
+                refQ.keys.length = 0;
               }
             } else {
               await saveAccount(kv, acct);
