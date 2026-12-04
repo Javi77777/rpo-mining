@@ -71,7 +71,7 @@ const R = (milli) => milli / 1000;                   // milli-RPO int -> RPO flo
 const MIN_WITHDRAW_RPO = 1000;
 const MAX_WITHDRAW_NET_RPO = 50000; // M1 (audit 2 Des): net WD may not exceed the vault's per-payout cap — a bigger net would sign fine but the vault always reverts, stranding the player's funds. Max gross ≈ 51,546 RPO.
 const WD_FEE_PCT = 0.03; // 3% WD fee, borne by the player (user 2 Des) — keeps RPO circulating to the house
-const MIN_WITHDRAW_REP = 50; // anti-Sybil (user 4 Des 06:59 WIB): WD needs min 50 REP — REP is non-transferable and earned per wallet (streak +2/day, missions +2/day, check-in +1/day), so a farmer must grind every wallet; ~10 diligent days to reach 50
+const MIN_WITHDRAW_REP = 150; // anti-Sybil (user 4 Des 15:15 WIB): WD needs min 150 REP and consumes 150 REP — REP is non-transferable and earned per wallet (max 1 REP/source/day, 6/day free), so a farmer must grind every wallet; ~25 diligent days for a free player to reach 150
 
 /* ---------- static economy (mirrors game.html — FINAL, user 1 Des) ---------- */
 const LAND = {
@@ -240,8 +240,9 @@ const FREE_SESSION_MS = 12 * HOUR;
 const RIG_RENT_USDT = { junior: 0.25, mini: 0.42, lite: 0.78, pro: 1.25, max: 1.50 };
 const RENT_RECEIVER_TESTNET = '0x46D874325F2009F4C10199f466e257324b6a2a09'; // testnet deployer; mainnet MUST set env RPO_RENT_RECEIVER
 const RENT_TRANSFER_SIG = 'Transfer(address,address,uint256)';
-// Earn (web): check-in +1/day (streak day 7 -> +2), quiz max 5/day, quests 4x5/day.
+// Earn (web): check-in +1/day (streak day 7 -> +2), quiz max 5/day, quests X 3/day + Telegram 2/day (user 4 Des).
 const EARN_QUESTS = ['x', 'telegram']; // X quest = team template, 1/day (FINAL 3 Des); Telegram share stays
+const EARN_QUEST_RPO = { x: 3, telegram: 2 }; // RPO per quest/day (user 4 Des); REP max 1/day TOTAL across both quests (first quest only, user 4 Des)
 // Quiz bank — mirrors index.html QUIZ_BANK exactly (same order, same answers).
 // The Worker grades server-side; the client only submits (question, choice).
 const QUIZ_BANK = [
@@ -467,7 +468,7 @@ function freshDay(date) {
     // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
     // quizPaid tracks the RPO already paid for the quiz today (cap 3/day,
     // enforced across calls — audit 4 Des leak fix).
-    earnCheckin: false, quizAnswered: [], quizCorrect: 0, quizPaid: 0, quests: {} };
+    earnCheckin: false, quizAnswered: [], quizCorrect: 0, quizPaid: 0, quizRepPaid: false, quests: {} };
 }
 function freshFarm() {
   const animals = {};
@@ -893,7 +894,7 @@ function tickState(acct, now) {
   }
   acct.lastSeen = now;
   // day rollover (WIB): new day -> streak count, fresh counters + missions.
-  // Streak REP is NOT auto-paid here — the player claims +2 REP manually
+  // Streak REP is NOT auto-paid here — the player claims +1 REP manually
   // once a day via claimStreak (user 2 Des).
   const today = gameDate(now);
   if (acct.day.date !== today) {
@@ -1544,12 +1545,12 @@ Object.assign(EVENTS, {
     throw new Error('Unknown activity.');
   },
 
-  // ---- login streak: +2 REP claimed manually once a day (user 2 Des) ----
+  // ---- login streak: +1 REP claimed manually once a day (user 4 Des: max 1 REP/source/day) ----
   claimStreak(acct, p, now) {
     need(!acct.day.streakClaimed, '🔥 Streak already claimed today. Come back tomorrow!');
-    acct.rep += 2;
+    acct.rep += 1;
     acct.day.streakClaimed = true;
-    return { message: '🔥 Login streak claimed! +2 REP.' };
+    return { message: '🔥 Login streak claimed! +1 REP.' };
   },
 
   // ---- NFT mint from Game Bank RPO (Item 3, user 2 Des) ----
@@ -1580,7 +1581,7 @@ Object.assign(EVENTS, {
     return { message: '🖼️ NFT mint requested! ' + req.classId + ' (' + fmtRpo(M(price)) + ' RPO) — the operator mints it to ' + l1.slice(0, 10) + '…' + l1.slice(-4) + ' (ref ' + req.ref + '). Check your NFTs in the Game Bank tab.', extra: { nftMintRequest: req } };
   },
 
-  // ---- daily missions (2 only, FINAL user 1 Des): collect 3+1, buyMat 2+1 flat ----
+  // ---- daily missions (2 only, FINAL user 1 Des): collect 3 RPO, buyMat 2 RPO; REP max 1/day TOTAL across both (user 4 Des: max 1 REP/source/day) ----
   claimMission(acct, p, now) {
     const m = acct.missions;
     const done = p.id === 'collect' ? m.collect : p.id === 'buyMat' ? m.buyMat : null;
@@ -1588,10 +1589,12 @@ Object.assign(EVENTS, {
     need(done, 'Mission not done yet.');
     need(!m.claimed[p.id], 'Mission already claimed today.');
     const rw = { collect: [3, 1], buyMat: [2, 1] }[p.id];
+    // REP: only the FIRST mission claimed today pays +1 REP (max 1 REP/day from missions).
+    const repPaid = (m.claimed.collect || m.claimed.buyMat) ? 0 : 1;
     acct.balance += M(rw[0]);
-    acct.rep += rw[1];
+    acct.rep += repPaid;
     m.claimed[p.id] = true;
-    return { message: '🎯 Mission complete! +' + rw[0] + ' RPO, +' + rw[1] + ' REP.' };
+    return { message: '🎯 Mission complete! +' + rw[0] + ' RPO, +' + repPaid + ' REP.' };
   },
 
   // ---- Jalur B: web earn (check-in / quiz / quests) — caps enforced server-side ----
@@ -1635,8 +1638,12 @@ Object.assign(EVENTS, {
     // is left of the cap (3 - quizPaid). quizPaid resets in freshDay().
     const credit = Math.min(correct, Math.max(0, 3 - (day.quizPaid || 0)));
     day.quizPaid = (day.quizPaid || 0) + credit;
-    if (credit > 0) { acct.balance += M(credit); acct.rep += credit; }
-    return { message: correct > 0 ? '🧠 Quiz done! ' + correct + '/' + answers.length + ' correct — +' + credit + ' RPO +' + credit + ' REP' + (credit < correct ? ' (max 3/day reached).' : '.') : '🧠 Quiz done! 0/' + answers.length + ' — no RPO this time. Try again tomorrow.', extra: { correct, total: answers.length } };
+    // REP: max 1/day from the quiz (user 4 Des) — only the first correct answer paid today gives +1 REP; RPO still pays up to 3/day.
+    const repPaid = (!day.quizRepPaid && credit > 0) ? 1 : 0;
+    if (repPaid) day.quizRepPaid = true;
+    if (credit > 0) acct.balance += M(credit);
+    if (repPaid) acct.rep += 1;
+    return { message: correct > 0 ? '🧠 Quiz done! ' + correct + '/' + answers.length + ' correct — +' + credit + ' RPO +' + repPaid + ' REP' + (credit < correct ? ' (max 3 RPO/day reached).' : '.') : '🧠 Quiz done! 0/' + answers.length + ' — no RPO this time. Try again tomorrow.', extra: { correct, total: answers.length } };
   },
   earnQuest(acct, p, now) {
     const questId = p.questId;
@@ -1650,9 +1657,11 @@ Object.assign(EVENTS, {
       need(day.quests[k].statusKey !== statusKey, 'That post was already used for another quest — each quest needs its own post.');
     }
     day.quests[questId] = { xName: String(p.xName).trim(), link: String(p.link).trim(), statusKey, at: now };
-    acct.balance += M(5);
-    acct.rep += 1;
-    return { message: '📣 Quest submitted! +5 RPO +1 REP.' };
+    acct.balance += M(EARN_QUEST_RPO[questId]);
+    // REP: max 1/day TOTAL across both quests (user 4 Des) — only the first quest done today pays +1 REP.
+    const repPaid = Object.keys(day.quests).length <= 1 ? 1 : 0;
+    acct.rep += repPaid;
+    return { message: '📣 Quest submitted! +' + EARN_QUEST_RPO[questId] + ' RPO +' + repPaid + ' REP.' };
   },
 
   // ---- Jalur B: mining rigs — server-side accrual, collectable into the Game Bank ----
@@ -1765,9 +1774,9 @@ function activityFishing(acct, now) {
   for (const o of FISH_PASS.odds) { acc += o.p; if (roll < acc) { w = o.w; rpo = o.rpo; break; } }
   const credit = sickYield(acct, M(rpo));
   acct.balance += credit;
-  // REP cap (user 4 Des): only the first 2 fishing casts/day pay +1 REP
-  // (max 2 REP/day from fishing); casts 3-10 still pay RPO, 0 REP.
-  const repPaid = (acct.day.fishing || 0) < 2 ? 1 : 0;
+  // REP cap (user 4 Des): only the FIRST fishing cast/day pays +1 REP
+  // (max 1 REP/day from fishing); casts 2-10 still pay RPO, 0 REP.
+  const repPaid = (acct.day.fishing || 0) < 1 ? 1 : 0;
   acct.rep += repPaid;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
@@ -2472,13 +2481,13 @@ export default {
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
     }
-    // ---- withdrawal: fresh per-action signature, min 1,000 RPO + min 50 REP, payout RECORD only ----
+    // ---- withdrawal: fresh per-action signature, min 1,000 RPO + min 150 REP, payout RECORD only ----
     // Race protection: the whole handler runs under the wallet's Durable
     // Object lock (see withWalletLock) + permanent wdEvt replay guard.
     // Parallel WDs for one wallet are serialized, so a burst can no
     // longer drain the balance more than once. (User 4 Des 07:13 WIB:
-    // no 7-day cooldown — REP is the only gate: each WD consumes 50 REP,
-    // so the player must re-earn 50 REP before the next WD.)
+    // no 7-day cooldown — REP is the only gate: each WD consumes 150 REP,
+    // so the player must re-earn 150 REP before the next WD.)
     if (path === '/api/withdraw' && method === 'POST') {
       const { wallet, amount, message, signature, eventId } = body;
       if (!wallet || !amount || !message || !signature || !eventId) return J({ error: 'missing fields' }, 400);
@@ -2498,10 +2507,10 @@ export default {
           const acct = await loadAccount(kv, w);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
-          // Anti-Sybil (user 4 Des 06:59 WIB): WD needs min 50 REP — REP is
+          // Anti-Sybil (user 4 Des 06:59 WIB): WD needs min 150 REP — REP is
           // non-transferable, earned per wallet, so every wallet must grind
           // ~10 diligent days before it can withdraw at all.
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 2/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari).' }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 150 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+1/hari), misi harian (+1/hari), check-in (+1/hari), quiz (+1/hari), quest (+1/hari), fishing (maks 1/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari).' }, 400);
           if (acct.balance < M(amt)) return J({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
           const evtKey = 'evt:' + w + ':' + eventId;
           if (await kv.get(evtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);
@@ -2509,11 +2518,11 @@ export default {
           if (await kv.get(wdEvtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);
           await kv.put(evtKey, '1', { expirationTtl: 604800 });
           acct.balance -= M(amt);
-          // Anti-Sybil (user 4 Des 07:02 WIB): 50 REP is CONSUMED per WD —
-          // the player must re-earn 50 REP before the next WD. This runs in
+          // Anti-Sybil (user 4 Des 07:02 WIB): 150 REP is CONSUMED per WD —
+          // the player must re-earn 150 REP before the next WD. This runs in
           // the same DO-locked section as the balance deduction and is saved
           // by the same saveAccount() call, so the RPO + REP deductions are
-          // atomic: two parallel WDs can never spend the same 50 REP twice
+          // atomic: two parallel WDs can never spend the same 150 REP twice
           // (the second one hits the REP gate).
           acct.rep -= MIN_WITHDRAW_REP;
           const feeRpo = Math.floor(amt * WD_FEE_PCT); // 3% fee, whole RPO, rounded down — borne by the player
@@ -2528,7 +2537,7 @@ export default {
           // Atomicity (REP audit 4 Des): the payout record, the wdEvt replay
           // guard and the account save are separate KV writes — if the save
           // below throws, the payout would be queued while the balance AND
-          // the 50 REP were never deducted (a free payout). Compensate: on a
+          // the 150 REP were never deducted (a free payout). Compensate: on a
           // save failure, remove the payout + guards so nothing is payable
           // and the client can retry with the same eventId.
           try {
@@ -2552,7 +2561,7 @@ export default {
           const msg = (vaultClaim
             ? 'Withdrawal authorized: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Submit the vault claim from the dashboard to receive it on-chain — no team review needed.'
             : 'Withdrawal queued: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Payout ID ' + id + ' — the team funds payouts manually; check status on the Bank card.')
-            + ' 50 REP terpakai (REP kamu sekarang ' + acct.rep + ' REP — earn lagi 50 REP untuk WD berikutnya).';
+            + ' 150 REP terpakai (REP kamu sekarang ' + acct.rep + ' REP — earn lagi 150 REP untuk WD berikutnya).';
           return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: msg });
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
@@ -2608,7 +2617,7 @@ export default {
             if (used) return J({ error: 'Payout already paid on-chain — cannot cancel or refund. Mark it paid instead.' }, 409);
             const acct = await loadAccount(kv, fresh.wallet);
             acct.balance += M(fresh.grossAmount || fresh.amount); // refund the full gross — the fee is only kept when actually paid
-            // REP-leak fix (audit 4 Des): a cancelled WD used to keep the 50 REP
+            // REP-leak fix (audit 4 Des): a cancelled WD used to keep the 150 REP
             // it consumed — the player lost REP through no fault of their own.
             // Refund exactly what this payout spent (old payouts have no
             // repSpent field, so they refund 0 — they never spent REP).

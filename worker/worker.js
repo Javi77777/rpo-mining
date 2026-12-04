@@ -23471,7 +23471,7 @@ var R = (milli) => milli / 1e3;
 var MIN_WITHDRAW_RPO = 1e3;
 var MAX_WITHDRAW_NET_RPO = 5e4;
 var WD_FEE_PCT = 0.03;
-var MIN_WITHDRAW_REP = 50;
+var MIN_WITHDRAW_REP = 150;
 var LAND = {
   kecil: { level: 1, price: 20250, yield: 135 },
   sedang: { level: 5, price: 101250, yield: 720 },
@@ -23590,6 +23590,7 @@ var RIG_RENT_USDT = { junior: 0.25, mini: 0.42, lite: 0.78, pro: 1.25, max: 1.5 
 var RENT_RECEIVER_TESTNET = "0x46D874325F2009F4C10199f466e257324b6a2a09";
 var RENT_TRANSFER_SIG = "Transfer(address,address,uint256)";
 var EARN_QUESTS = ["x", "telegram"];
+var EARN_QUEST_RPO = { x: 3, telegram: 2 };
 var QUIZ_BANK = [
   { q: "What is RPO?", opts: ["The token your rigs mine", "A stablecoin", "A wallet app", "A blockchain"], a: 0 },
   { q: "How long does a rig rental last?", opts: ["7 days", "15 days", "10 days", "1 day"], a: 2 },
@@ -23793,6 +23794,7 @@ function freshDay(date) {
     quizAnswered: [],
     quizCorrect: 0,
     quizPaid: 0,
+    quizRepPaid: false,
     quests: {}
   };
 }
@@ -24909,12 +24911,12 @@ Object.assign(EVENTS, {
     }
     throw new Error("Unknown activity.");
   },
-  // ---- login streak: +2 REP claimed manually once a day (user 2 Des) ----
+  // ---- login streak: +1 REP claimed manually once a day (user 4 Des: max 1 REP/source/day) ----
   claimStreak(acct, p, now) {
     need(!acct.day.streakClaimed, "\u{1F525} Streak already claimed today. Come back tomorrow!");
-    acct.rep += 2;
+    acct.rep += 1;
     acct.day.streakClaimed = true;
-    return { message: "\u{1F525} Login streak claimed! +2 REP." };
+    return { message: "\u{1F525} Login streak claimed! +1 REP." };
   },
   // ---- NFT mint from Game Bank RPO (Item 3, user 2 Des) ----
   // The player pays BNB/USDT/RPO via the deposit contract (already live) so
@@ -24943,7 +24945,7 @@ Object.assign(EVENTS, {
     if (acct.nftMintRequests.length > 10) acct.nftMintRequests = acct.nftMintRequests.slice(-10);
     return { message: "\u{1F5BC}\uFE0F NFT mint requested! " + req.classId + " (" + fmtRpo(M(price)) + " RPO) \u2014 the operator mints it to " + l1.slice(0, 10) + "\u2026" + l1.slice(-4) + " (ref " + req.ref + "). Check your NFTs in the Game Bank tab.", extra: { nftMintRequest: req } };
   },
-  // ---- daily missions (2 only, FINAL user 1 Des): collect 3+1, buyMat 2+1 flat ----
+  // ---- daily missions (2 only, FINAL user 1 Des): collect 3 RPO, buyMat 2 RPO; REP max 1/day TOTAL across both (user 4 Des: max 1 REP/source/day) ----
   claimMission(acct, p, now) {
     const m = acct.missions;
     const done = p.id === "collect" ? m.collect : p.id === "buyMat" ? m.buyMat : null;
@@ -24951,10 +24953,11 @@ Object.assign(EVENTS, {
     need(done, "Mission not done yet.");
     need(!m.claimed[p.id], "Mission already claimed today.");
     const rw = { collect: [3, 1], buyMat: [2, 1] }[p.id];
+    const repPaid = m.claimed.collect || m.claimed.buyMat ? 0 : 1;
     acct.balance += M(rw[0]);
-    acct.rep += rw[1];
+    acct.rep += repPaid;
     m.claimed[p.id] = true;
-    return { message: "\u{1F3AF} Mission complete! +" + rw[0] + " RPO, +" + rw[1] + " REP." };
+    return { message: "\u{1F3AF} Mission complete! +" + rw[0] + " RPO, +" + repPaid + " REP." };
   },
   // ---- Jalur B: web earn (check-in / quiz / quests) — caps enforced server-side ----
   earnCheckin(acct, p, now) {
@@ -24987,11 +24990,11 @@ Object.assign(EVENTS, {
     day.quizCorrect = (day.quizCorrect || 0) + correct;
     const credit = Math.min(correct, Math.max(0, 3 - (day.quizPaid || 0)));
     day.quizPaid = (day.quizPaid || 0) + credit;
-    if (credit > 0) {
-      acct.balance += M(credit);
-      acct.rep += credit;
-    }
-    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + credit + " RPO +" + credit + " REP" + (credit < correct ? " (max 3/day reached)." : ".") : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
+    const repPaid = !day.quizRepPaid && credit > 0 ? 1 : 0;
+    if (repPaid) day.quizRepPaid = true;
+    if (credit > 0) acct.balance += M(credit);
+    if (repPaid) acct.rep += 1;
+    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + credit + " RPO +" + repPaid + " REP" + (credit < correct ? " (max 3 RPO/day reached)." : ".") : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
   },
   earnQuest(acct, p, now) {
     const questId = p.questId;
@@ -25004,9 +25007,10 @@ Object.assign(EVENTS, {
       need(day.quests[k].statusKey !== statusKey, "That post was already used for another quest \u2014 each quest needs its own post.");
     }
     day.quests[questId] = { xName: String(p.xName).trim(), link: String(p.link).trim(), statusKey, at: now };
-    acct.balance += M(5);
-    acct.rep += 1;
-    return { message: "\u{1F4E3} Quest submitted! +5 RPO +1 REP." };
+    acct.balance += M(EARN_QUEST_RPO[questId]);
+    const repPaid = Object.keys(day.quests).length <= 1 ? 1 : 0;
+    acct.rep += repPaid;
+    return { message: "\u{1F4E3} Quest submitted! +" + EARN_QUEST_RPO[questId] + " RPO +" + repPaid + " REP." };
   },
   // ---- Jalur B: mining rigs — server-side accrual, collectable into the Game Bank ----
   startFreeRig(acct, p, now) {
@@ -25115,7 +25119,7 @@ function activityFishing(acct, now) {
   }
   const credit = sickYield(acct, M(rpo));
   acct.balance += credit;
-  const repPaid = (acct.day.fishing || 0) < 2 ? 1 : 0;
+  const repPaid = (acct.day.fishing || 0) < 1 ? 1 : 0;
   acct.rep += repPaid;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
@@ -25725,7 +25729,7 @@ var rpo_game_bank_default = {
           const acct = await loadAccount(kv, w);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
-          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 50 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+2/hari), misi harian (+2/hari), check-in (+1/hari), quiz (+3/hari), quest (+2/hari), fishing (+1/lemparan, maks 2/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari)." }, 400);
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: "Butuh min 150 REP untuk withdraw. REP kamu: " + acct.rep + " REP \u2014 kumpulkan dari login streak (+1/hari), misi harian (+1/hari), check-in (+1/hari), quiz (+1/hari), quest (+1/hari), fishing (maks 1/hari), panen (+1, maks 5/hari) dan house (+2/hari, maks 10/hari)." }, 400);
           if (acct.balance < M(amt)) return J({ error: "Not enough RPO in the Game Bank. Balance: " + fmtRpo(acct.balance) + " RPO." }, 400);
           const evtKey = "evt:" + w + ":" + eventId;
           if (await kv.get(evtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
@@ -25768,7 +25772,7 @@ var rpo_game_bank_default = {
             throw saveErr;
           }
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
-          const msg = (vaultClaim ? "Withdrawal authorized: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Submit the vault claim from the dashboard to receive it on-chain \u2014 no team review needed." : "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card.") + " 50 REP terpakai (REP kamu sekarang " + acct.rep + " REP \u2014 earn lagi 50 REP untuk WD berikutnya).";
+          const msg = (vaultClaim ? "Withdrawal authorized: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Submit the vault claim from the dashboard to receive it on-chain \u2014 no team review needed." : "Withdrawal queued: " + fmtRpo(M(amt)) + " RPO (3% fee " + fmtRpo(M(feeRpo)) + " RPO, you receive " + fmtRpo(M(netRpo)) + " RPO). Payout ID " + id2 + " \u2014 the team funds payouts manually; check status on the Bank card.") + " 150 REP terpakai (REP kamu sekarang " + acct.rep + " REP \u2014 earn lagi 150 REP untuk WD berikutnya).";
           return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: msg });
         });
       } catch {

@@ -375,11 +375,11 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>💰 8️⃣ Withdraw — on the web dashboard</h3>
-          <p class="small">There is no withdrawal inside the game — cash out from the <b>web dashboard</b> (mining page) once your <b>Game Bank balance</b> reaches <b>1,000 RPO</b> and you have at least <b>50 REP</b> (each withdrawal uses up 50 REP — earn it again for the next one). The vault pays you RPO directly on BNB Smart Chain — no bridge step needed. Bridge and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in the <b>🏦 Game Bank</b> tab — your balance then lives on the server (localStorage cannot be edited to fake it).</p>
+          <p class="small">There is no withdrawal inside the game — cash out from the <b>web dashboard</b> (mining page) once your <b>Game Bank balance</b> reaches <b>1,000 RPO</b> and you have at least <b>150 REP</b> (each withdrawal uses up 150 REP — earn it again for the next one). The vault pays you RPO directly on BNB Smart Chain — no bridge step needed. Bridge and Swap also need a minimum of 1,000 RPO per order. <b>Game Bank:</b> connect your wallet in the <b>🏦 Game Bank</b> tab — your balance then lives on the server (localStorage cannot be edited to fake it).</p>
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
-          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 5 RPO), and 4 daily quests (5 RPO each). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
+          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO, +2 on day 7 of your streak), daily quiz (up to 3 RPO), and 2 daily quests (X 3 RPO + Telegram 2 RPO). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 15 RPO for 3 casts), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
@@ -472,7 +472,7 @@ const CHARS = [
   {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
-  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%). +1 REP on the first 2 casts/day only (max 2 REP/day from fishing).', cost:0, costText:'15 RPO / 3 casts (1st free)', rpo:2, rep:1, cd:1*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 15 RPO = 3 casts. First cast of the day free. Weight gacha: 500g 2 RPO (50%), 1kg 5 RPO (40%), 3kg 15 RPO (7%), 7kg 25 RPO (3%). +1 REP on the first cast/day only (max 1 REP/day from fishing).', cost:0, costText:'15 RPO / 3 casts (1st free)', rpo:2, rep:1, cd:1*MIN},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed both pets at once (1x a day). Food costs 1 RPO, pays 3 RPO. Pets never get sick.', cost:1, costText:'1 RPO', rpo:3, rep:0, cd:2*MIN, needsPet:true},
 };
 // Metal left ACTIVITIES on 2 Des (user): the Quarry gacha dig is deleted —
@@ -1302,7 +1302,7 @@ function bankCardHtml(){
     return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3>' + sessNote + '<p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it, and it cannot be withdrawn. Connect your wallet so your earnings are saved on the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance. ⚠️ Local progress does not move to the server — connect before you play to keep your earnings.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button><div class="kv mt"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div></div>' + bankDepositHtml();
   }
   const queued = BANK.payouts.filter(p=>p.status==='queued');
-  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically. <b>Withdraw min 1,000 RPO · min 50 REP (50 REP terpakai per WD).</b></p><div class="kv"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
+  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically. <b>Withdraw min 1,000 RPO · min 150 REP (150 REP terpakai per WD).</b></p><div class="kv"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
 }
 /* Bank Deposit panel (user 1 Des 23:01, rate 0.67% user 1 Des 23:15): 0.67%/day simple interest, min
    5,000 RPO, unlock anytime — withdrawal pays 95% (5% cut). The numbers
@@ -1727,14 +1727,14 @@ function tick(){
   }
   // daily login streak + missions reset — local only. When the Game Bank is
   // connected the server does this (streak count + mission reset, WIB day).
-  // Streak REP is claimed manually (claimStreak) — no auto +2 REP (user 2 Des).
+  // Streak REP is claimed manually (claimStreak) — no auto +1 REP (user 2 Des).
   const t = todayStr();
   if (!BANK.enabled){
     if (S.lastLogin !== t){
       const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
       S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
       S.lastLogin = t;
-      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! Claim +2 REP in the Missions tab.'), 600);
+      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! Claim +1 REP in the Missions tab.'), 600);
     }
     // missions reset
     if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
@@ -1997,7 +1997,7 @@ function renderMissions(){
     const needPet = a.needsPet && !S.pets.length;
     const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
     let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
-    if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO · +1 REP first 2 casts/day (weight gacha)';
+    if (k==='fishing') reward = '500g 2 · 1kg 5 · 3kg 15 · 7kg 25 RPO · +1 REP first cast/day only (weight gacha)';
     if (k==='petcare'){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       // One click feeds BOTH pets at once: food 1 RPO, pays 3 RPO (net +2/day).
@@ -2041,9 +2041,9 @@ function renderMissions(){
   $('#missions-daily').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
     mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
   $('#missions-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
-    '<p class="small">Come back every day. Claim your streak once a day for +2 REP.</p>' +
-    (streakClaimedToday() ? '<div class="kv"><span>Today</span><b>✅ Claimed (+2 REP)</b></div>'
-      : '<button class="btn btn-sm mt" onclick="claimStreak()">🔥 Claim +2 REP</button>');
+    '<p class="small">Come back every day. Claim your streak once a day for +1 REP.</p>' +
+    (streakClaimedToday() ? '<div class="kv"><span>Today</span><b>✅ Claimed (+1 REP)</b></div>'
+      : '<button class="btn btn-sm mt" onclick="claimStreak()">🔥 Claim +1 REP</button>');
   $('#missions-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3><p class="small">🚧 Coming soon — build the city together with your guild.</p>';
   $('#missions-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">🚧 Coming soon — visit other players’ cities and earn REP.</p>';
 }
@@ -2924,8 +2924,8 @@ function doActivity(k){
   let rpo = a.rpo, rep = a.rep; // petcare is flat 3 RPO / 0 REP (one click, both pets)
   let extra = '';
   if (k==='fishing'){
-    // REP cap (user 4 Des): only the first 2 casts/day pay +1 REP (max 2 REP/day from fishing); casts 3+ pay RPO only.
-    if ((S.actDaily.fishing||0) >= 2) rep = 0;
+    // REP cap (user 4 Des): only the first cast/day pays +1 REP (max 1 REP/day from fishing); casts 2+ pay RPO only.
+    if ((S.actDaily.fishing||0) >= 1) rep = 0;
     // fish by WEIGHT (one gacha for everyone): 500g 50% (2 RPO), 1kg 40% (5), 3kg 7% (15), 7kg 3% (25) — EV 4.8/cast
     const T = FISH_PASS;
     const roll = Math.random();
@@ -2988,9 +2988,9 @@ function claimStreak(){
   // local demo: claim once per day (server is the truth when connected)
   if (!S.actDaily || S.actDaily.date !== todayStr()) S.actDaily = { date: todayStr() };
   if (S.actDaily.streakClaimed) return;
-  S.rep += 2; S.actDaily.streakClaimed = true;
+  S.rep += 1; S.actDaily.streakClaimed = true;
   save(); render();
-  toast('🔥 Login streak claimed! +2 REP.');
+  toast('🔥 Login streak claimed! +1 REP.');
 }
 function claimMission(id){
   if (BANK.enabled) return bankEvent('claimMission', {id});
@@ -2998,9 +2998,11 @@ function claimMission(id){
   const done = id==='collect' ? m.collect : m.buyMat;
   if (!done || m.claimed[id]) return;
   const rw = {collect:[3,1], buyMat:[2,1]}[id];
-  S.rpo += rw[0]; S.rep += rw[1]; m.claimed[id] = true;
+  // REP: only the FIRST mission claimed today pays +1 REP (max 1 REP/day from missions, user 4 Des).
+  const repPaid = (m.claimed.collect || m.claimed.buyMat) ? 0 : 1;
+  S.rpo += rw[0]; S.rep += repPaid; m.claimed[id] = true;
   save(); render();
-  toast('🎯 Mission complete! +'+rw[0]+' RPO, +'+rw[1]+' REP.');
+  toast('🎯 Mission complete! +'+rw[0]+' RPO, +'+repPaid+' REP.');
 }
 function joinGuild(id){
   if (BANK.enabled) return bankEvent('joinGuild', {id});

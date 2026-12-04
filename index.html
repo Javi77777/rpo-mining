@@ -459,7 +459,7 @@
       <div class="step">
         <div class="num">3</div>
         <h3>Withdraw RPO</h3>
-        <p>Withdraw your mined RPO once you reach 1,000 RPO and 50 REP. No lock-up — just a 1,000 RPO minimum, a 50 REP minimum (50 REP is used up per withdrawal — earn it again for the next one), and a 3% fee, so you receive 97%.</p>
+        <p>Withdraw your mined RPO once you reach 1,000 RPO and 150 REP. No lock-up — just a 1,000 RPO minimum, a 150 REP minimum (150 REP is used up per withdrawal — earn it again for the next one), and a 3% fee, so you receive 97%.</p>
       </div>
     </div>
   </div>
@@ -495,7 +495,7 @@
         <button class="btn btn-ghost" id="collectMiningBtn">Collect Mining</button>
         <button class="btn btn-ghost" id="depositBtn">Deposit BNB / USDT / RPO</button>
         <button class="btn btn-ghost" id="connectBankBtn">Connect Game Bank</button>
-        <span class="dash-note"><b>Withdraw min 1,000 RPO · min 50 REP (50 REP terpakai per WD).</b> Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet. Deposit: send BNB, USDT or RPO to the deposit contract and it is credited to your Game Bank in RPO (min 100 RPO credited) — spend it on plots, land, livestock and seeds.</span>
+        <span class="dash-note"><b>Withdraw min 1,000 RPO · min 150 REP (150 REP terpakai per WD).</b> Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet. Deposit: send BNB, USDT or RPO to the deposit contract and it is credited to your Game Bank in RPO (min 100 RPO credited) — spend it on plots, land, livestock and seeds.</span>
       </div>
       <p class="dash-note" id="miningPendingNote"></p>
       <div class="bank-form" id="withdrawForm" hidden>
@@ -507,7 +507,7 @@
           <button class="btn" id="withdrawConfirmBtn" type="button">Confirm Withdraw</button>
           <button class="btn btn-ghost" id="withdrawCancelBtn" type="button">Cancel</button>
         </div>
-        <p class="bank-hint">Withdraw min 1,000 RPO · min 50 REP (50 REP terpakai per WD — earn lagi 50 REP untuk WD berikutnya) · 3% fee (you receive 97%) · maximum 50,000 RPO net per withdrawal. The payout is signed by the Worker and claimed on-chain from the vault — you pay the gas.</p>
+        <p class="bank-hint">Withdraw min 1,000 RPO · min 150 REP (150 REP terpakai per WD — earn lagi 150 REP untuk WD berikutnya) · 3% fee (you receive 97%) · maximum 50,000 RPO net per withdrawal. The payout is signed by the Worker and claimed on-chain from the vault — you pay the gas.</p>
       </div>
       <div class="bank-form" id="depositForm" hidden>
         <div class="token-pick" id="depositTokenPick">
@@ -552,7 +552,7 @@
       <div class="earn-card">
         <h3>Daily Quiz</h3>
         <p>Answer 5 questions about RPO and crypto. 1 RPO for every correct answer — up to 3 RPO a day, once per day.</p>
-        <div class="earn-reward">+1 <small>RPO / correct answer</small> · +1 <small>REP</small></div>
+        <div class="earn-reward">+1 <small>RPO / correct answer (max 3/day)</small> · +1 <small>REP (1st correct answer/day)</small></div>
         <div class="earn-status" id="quizStatus">Not played today</div>
         <div id="quizBox" style="display:none;">
           <div class="quiz-progress" id="quizProgress"></div>
@@ -564,8 +564,8 @@
       </div>
       <div class="earn-card">
         <h3>Quests</h3>
-        <p>Post the team template on X (1 status a day — 5 RPO), or share it on Telegram. Submit your username + post link. Connect your wallet first to claim.</p>
-        <div class="earn-reward">+5 <small>RPO / quest / day</small> · +1 <small>REP</small></div>
+        <p>Post the team template on X (1 status a day — 3 RPO), or share it on Telegram (2 RPO). Submit your username + post link. Connect your wallet first to claim.</p>
+        <div class="earn-reward">X +3 <small>RPO</small> · Telegram +2 <small>RPO</small> · +1 <small>REP (1st quest/day)</small></div>
         <div class="quote-box">
           <div class="quote-label">Team template — copy &amp; paste it in your post (do NOT add #BNBChain, #Arbitrum or #Binance):</div>
           <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM? Mine $RPO FREE — your tokens work for you. Rent a rig, farm, play and earn 24/7. Start free. #REPO #RPO $REPO</div>
@@ -733,7 +733,7 @@
       </details>
       <details>
         <summary>Can I withdraw anytime?</summary>
-        <p>Yes, once your Game Bank balance reaches 1,000 RPO and you have at least 50 REP. There is no lock-up — just a 1,000 RPO minimum, a 50 REP minimum, a 3% fee (you receive 97%), up to 50,000 RPO net per withdrawal. Each successful withdrawal uses up 50 REP — earn 50 REP again before your next withdrawal. Withdraw from the dashboard whenever you meet the requirements (your game balance merges here automatically).</p>
+        <p>Yes, once your Game Bank balance reaches 1,000 RPO and you have at least 150 REP. There is no lock-up — just a 1,000 RPO minimum, a 150 REP minimum, a 3% fee (you receive 97%), up to 50,000 RPO net per withdrawal. Each successful withdrawal uses up 150 REP — earn 150 REP again before your next withdrawal. Withdraw from the dashboard whenever you meet the requirements (your game balance merges here automatically).</p>
       </details>
       <details>
         <summary>Is this live yet?</summary>
@@ -1394,11 +1394,12 @@
   renderQuiz();
   renderCheckin();
 
-  // Quests: daily, 5 RPO each — 1 X post (team template, FINAL 3 Des) + 1 Telegram share
+  // Quests: daily — X 3 RPO + Telegram 2 RPO (user 4 Des), +1 REP each. 1 X post (team template, FINAL 3 Des) + 1 Telegram share
   var QUESTS = [
     { id: 'x', handle: 'X', url: 'https://x.com/intent/tweet' },
     { id: 'telegram', handle: 'Telegram', url: 'https://t.me/share/url' }
   ];
+  var QUEST_RPO = { x: 3, telegram: 2 }; // RPO per quest/day (user 4 Des)
   var QUOTE_TEXT = 'Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM? Mine $RPO FREE — your tokens work for you. Rent a rig, farm, play and earn 24/7. Start free. #REPO #RPO $REPO';
   // Quote carries the sharer's referral link so the quote introduces the mining + credits them.
   function quoteWithRef() { return QUOTE_TEXT + ' ' + myRefLink; }
@@ -1442,12 +1443,12 @@
       var sub = subs[quest.id];
       // Jalur B: the server is authoritative when a Game Bank session exists.
       if (bankState && bankState.day && bankState.day.quests && bankState.day.quests[quest.id]) {
-        status.textContent = 'Done today ✓ — +5 RPO (come back tomorrow)';
+        status.textContent = 'Done today ✓ — +' + QUEST_RPO[quest.id] + ' RPO (come back tomorrow)';
         form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = true; });
         return;
       }
       if (sub && isToday(sub.submittedAt)) {
-        status.textContent = 'Done today ✓ ' + sub.xName + ' — +5 RPO (come back tomorrow)';
+        status.textContent = 'Done today ✓ ' + sub.xName + ' — +' + QUEST_RPO[quest.id] + ' RPO (come back tomorrow)';
         form.querySelectorAll('input, button[data-submit]').forEach(function (el) { el.disabled = true; });
         return;
       }
@@ -1532,7 +1533,7 @@
     saveSubmissions(subs);
     renderQuests();
     syncGameBalance();
-    showToast(j.message || 'Quest submitted! +5 RPO +1 REP.');
+    showToast(j.message || ('Quest submitted! +' + QUEST_RPO[questId] + ' RPO +1 REP.'));
   });
   renderQuests();
 
@@ -2136,7 +2137,7 @@
     // use bankState.rep (server value), NEVER the localStorage display rep.
     var serverRep = (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') ? bankState.rep : null;
     if (serverRep !== null && serverRep < 50) {
-      showToast('Butuh min 50 REP untuk withdraw. REP kamu: ' + serverRep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), dan check-in (+1/hari).');
+      showToast('Butuh min 150 REP untuk withdraw. REP kamu: ' + serverRep + ' REP — kumpulkan dari login streak (+1/hari), misi harian (+1/hari), dan check-in (+1/hari).');
       return;
     }
     if (!withdrawForm.hidden) { hideBankForms(); return; } // toggle: click again closes
@@ -2154,7 +2155,7 @@
     // use bankState.rep (server value), NEVER the localStorage display rep.
     var serverRep2 = (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') ? bankState.rep : null;
     if (serverRep2 !== null && serverRep2 < 50) {
-      showToast('Butuh min 50 REP untuk withdraw. REP kamu: ' + serverRep2 + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), dan check-in (+1/hari).');
+      showToast('Butuh min 150 REP untuk withdraw. REP kamu: ' + serverRep2 + ' REP — kumpulkan dari login streak (+1/hari), misi harian (+1/hari), dan check-in (+1/hari).');
       return;
     }
     var amount = Math.floor(Number(document.getElementById('withdrawAmount').value));
