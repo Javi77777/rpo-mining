@@ -281,7 +281,7 @@ const ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
 // the Worker cannot reach the local L1 node, and the product's rent is USDT on
 // BSC, not urpo on L1 — the L1 module stays the on-chain rate authority + pool).
 // Rates mirror Gov #1 (live on L1, 2 Des): RPO/day per tier.
-const RIG_RATES = { free: 6.7, h1: 11.7, h5: 60, junior: 50, mini: 88.6, lite: 168.6, pro: 278.6, max: 342.9 };
+const RIG_RATES = { free: 40, h1: 11.7, h5: 60, junior: 50, mini: 88.6, lite: 168.6, pro: 278.6, max: 342.9 }; // RPO/day — Free 40/day = 400/10 days (user 4 Des: mining-only WD in 25 days)
 const RIG_REP = { free: 0, h1: 1, h5: 3, junior: 10, mini: 20, lite: 35, pro: 50, max: 65 }; // REP per 10-day rental — CUT 4 Des 07:08 WIB (user "ok gas"): old Max 170 = 3+ WDs from one rental, undermining the 50-REP WD gate; renters must still grind daily REP (5/day) to reach 50
 const RIG_CONTRACT_MS = 10 * DAY;
 const FREE_SESSION_MS = 12 * HOUR;
@@ -1811,7 +1811,7 @@ Object.assign(EVENTS, {
       banked = accrueRig(acct, 'free', now);
     }
     acct.rigs.free = { start: now, end: now + RIG_CONTRACT_MS, until: now + FREE_SESSION_MS, lastClaim: now, isFree: true, totalClaimedMilli: (old && old.totalClaimedMilli) || 0 };
-    return { message: '⛏️ Free Miner started — mining ~6.7 RPO/day for 12 hours. Tap again in 12 hours to keep it going.' + (banked > 0 ? ' Banked ' + fmtRpo(banked) + ' RPO from the last session.' : ''), extra: { freeAccrualMilli: banked } };
+    return { message: '⛏️ Free Miner started — mining ~40 RPO/day for 12 hours. Tap again in 12 hours to keep it going.' + (banked > 0 ? ' Banked ' + fmtRpo(banked) + ' RPO from the last session.' : ''), extra: { freeAccrualMilli: banked } };
   },
   collectMining(acct, p, now) {
     // Accrue every rig from its own server clock. Calling twice in a row

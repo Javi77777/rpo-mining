@@ -698,11 +698,11 @@
       </details>
       <details>
         <summary>How is the daily RPO calculated?</summary>
-        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 67, H1 117, H5 600, Junior 500, Mini 886, Lite 1,686, Pro 2,786, Max 3,429 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
+        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 400, H1 117, H5 600, Junior 500, Mini 886, Lite 1,686, Pro 2,786, Max 3,429 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
-        <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns 67 RPO per 10 days (~6.7 per day). Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
+        <p>Yes. The Free Miner costs $0, runs at 20 MH/s and earns 400 RPO per 10 days (~40 per day). Tap Start once every 12 hours — each tap runs the miner for 12 hours, then it pauses until you tap again. One Free Miner per user. Rent a rig anytime for mining that runs 24/7 without tapping.</p>
       </details>
       <details>
         <summary>How does the Daily Quiz work?</summary>
@@ -760,9 +760,9 @@
 <script>
   // ---- Rig catalog ----
   // RPO per 10 days FINAL 30 Nov 2026 — dailyRPO = per-10-days / 10.
-  // Free 67, H1 117, H5 600, Junior 500, Mini 886, Lite 1686, Pro 2786, Max 3429.
+  // Free 400, H1 117, H5 600, Junior 500, Mini 886, Lite 1686, Pro 2786, Max 3429.
   var RIGS = [
-    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 200/30,  tag: 'Free', rep: 0 },
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 40,  tag: 'Free', rep: 0 },
     { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 350/30,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 1 },
     { id: 'h5',   name: 'RPO H5',   rent: 0,   hashrate: 75,    dailyRPO: 1800/30, tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$5 of any holder token in one wallet (5x the Junior amounts)', rep: 3 },
     { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 50, tag: '', rep: 10 },

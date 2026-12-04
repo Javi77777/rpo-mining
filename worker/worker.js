@@ -23616,7 +23616,7 @@ var FED_CAP_MS = 90 * DAY;
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
-var RIG_RATES = { free: 6.7, h1: 11.7, h5: 60, junior: 50, mini: 88.6, lite: 168.6, pro: 278.6, max: 342.9 };
+var RIG_RATES = { free: 40, h1: 11.7, h5: 60, junior: 50, mini: 88.6, lite: 168.6, pro: 278.6, max: 342.9 };
 var RIG_REP = { free: 0, h1: 1, h5: 3, junior: 10, mini: 20, lite: 35, pro: 50, max: 65 };
 var RIG_CONTRACT_MS = 10 * DAY;
 var FREE_SESSION_MS = 12 * HOUR;
@@ -25123,7 +25123,7 @@ Object.assign(EVENTS, {
       banked = accrueRig(acct, "free", now);
     }
     acct.rigs.free = { start: now, end: now + RIG_CONTRACT_MS, until: now + FREE_SESSION_MS, lastClaim: now, isFree: true, totalClaimedMilli: old && old.totalClaimedMilli || 0 };
-    return { message: "\u26CF\uFE0F Free Miner started \u2014 mining ~6.7 RPO/day for 12 hours. Tap again in 12 hours to keep it going." + (banked > 0 ? " Banked " + fmtRpo(banked) + " RPO from the last session." : ""), extra: { freeAccrualMilli: banked } };
+    return { message: "\u26CF\uFE0F Free Miner started \u2014 mining ~40 RPO/day for 12 hours. Tap again in 12 hours to keep it going." + (banked > 0 ? " Banked " + fmtRpo(banked) + " RPO from the last session." : ""), extra: { freeAccrualMilli: banked } };
   },
   collectMining(acct, p, now) {
     if (!acct.rigs) acct.rigs = {};
