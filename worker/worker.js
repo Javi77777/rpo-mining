@@ -23618,6 +23618,7 @@ var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
 var RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 55.6, max: 342.9 };
 var RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 30, max: 65 };
+var FREE_SESSION_REP = 3;
 var RIG_CONTRACT_MS = 10 * DAY;
 var FREE_SESSION_MS = 12 * HOUR;
 var RIG_RENT_USDT = { junior: 0.25, mini: 0.28, lite: 0.78, pro: 0.33, max: 1.5 };
@@ -23828,7 +23829,6 @@ function freshDay(date) {
     quizAnswered: [],
     quizCorrect: 0,
     quizPaid: 0,
-    quizRepPaid: false,
     quests: {}
   };
 }
@@ -24349,6 +24349,10 @@ function accrueRig(acct, tier, now) {
     rig.totalClaimedMilli = (rig.totalClaimedMilli || 0) + milli;
   }
   rig.lastClaim = to;
+  if (tier === "free" && rig.until && rig.lastClaim >= rig.until && rig.repPaidUntil !== rig.until) {
+    rig.repPaidUntil = rig.until;
+    acct.rep += FREE_SESSION_REP;
+  }
   return milli;
 }
 async function readRefQueue(kv, wallet) {
@@ -24977,12 +24981,14 @@ Object.assign(EVENTS, {
     }
     throw new Error("Unknown activity.");
   },
-  // ---- login streak: +1 REP claimed manually once a day (user 4 Des: max 1 REP/source/day) ----
+  // ---- login streak: claimed manually once a day (user 4 Des 18:15 WIB) ----
+  // The streak is display-only now — it pays 0 REP. Free game REP comes
+  // from fishing only (+1 REP first cast/day); REP also comes from Free
+  // Miner sessions (+3 REP per finished 12h session) and game capital.
   claimStreak(acct, p, now) {
     need(!acct.day.streakClaimed, "\u{1F525} Streak already claimed today. Come back tomorrow!");
-    acct.rep += 1;
     acct.day.streakClaimed = true;
-    return { message: "\u{1F525} Login streak claimed! +1 REP." };
+    return { message: "\u{1F525} Login streak claimed!" };
   },
   // ---- NFT mint from Game Bank RPO (Item 3, user 2 Des) ----
   // The player pays BNB/USDT/RPO via the deposit contract (already live) so
@@ -25053,12 +25059,10 @@ Object.assign(EVENTS, {
     need(done !== null, "Unknown mission.");
     need(done, "Mission not done yet.");
     need(!m.claimed[p.id], "Mission already claimed today.");
-    const rw = { collect: [3, 1], buyMat: [2, 1] }[p.id];
-    const repPaid = m.claimed.collect || m.claimed.buyMat ? 0 : 1;
-    acct.balance += M(rw[0]);
-    acct.rep += repPaid;
+    const rw = { collect: 3, buyMat: 2 }[p.id];
+    acct.balance += M(rw);
     m.claimed[p.id] = true;
-    return { message: "\u{1F3AF} Mission complete! +" + rw[0] + " RPO, +" + repPaid + " REP." };
+    return { message: "\u{1F3AF} Mission complete! +" + rw + " RPO." };
   },
   // ---- Jalur B: web earn (check-in / quiz / quests) — caps enforced server-side ----
   earnCheckin(acct, p, now) {
@@ -25070,9 +25074,8 @@ Object.assign(EVENTS, {
     acct.earnLastCheckin = today;
     const reward = 1;
     acct.balance += M(reward);
-    acct.rep += 1;
     acct.day.earnCheckin = true;
-    return { message: "\u2705 Checked in! +" + reward + " RPO +1 REP. Streak: " + acct.earnStreak + " day" + (acct.earnStreak > 1 ? "s" : "") + "." };
+    return { message: "\u2705 Checked in! +" + reward + " RPO. Streak: " + acct.earnStreak + " day" + (acct.earnStreak > 1 ? "s" : "") + "." };
   },
   earnQuiz(acct, p, now) {
     const answers = p.answers;
@@ -25091,11 +25094,8 @@ Object.assign(EVENTS, {
     day.quizCorrect = (day.quizCorrect || 0) + correct;
     const credit = Math.min(correct, Math.max(0, 1 - (day.quizPaid || 0)));
     day.quizPaid = (day.quizPaid || 0) + credit;
-    const repPaid = !day.quizRepPaid && credit > 0 ? 1 : 0;
-    if (repPaid) day.quizRepPaid = true;
     if (credit > 0) acct.balance += M(credit);
-    if (repPaid) acct.rep += 1;
-    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + credit + " RPO +" + repPaid + " REP" + (credit < correct ? " (max 1 RPO/day reached)." : ".") : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
+    return { message: correct > 0 ? "\u{1F9E0} Quiz done! " + correct + "/" + answers.length + " correct \u2014 +" + credit + " RPO" + (credit < correct ? " (max 1 RPO/day reached)." : ".") : "\u{1F9E0} Quiz done! 0/" + answers.length + " \u2014 no RPO this time. Try again tomorrow.", extra: { correct, total: answers.length } };
   },
   earnQuest(acct, p, now) {
     const questId = p.questId;
@@ -25109,9 +25109,7 @@ Object.assign(EVENTS, {
     }
     day.quests[questId] = { xName: String(p.xName).trim(), link: String(p.link).trim(), statusKey, at: now };
     acct.balance += M(EARN_QUEST_RPO[questId]);
-    const repPaid = 1;
-    acct.rep += repPaid;
-    return { message: "\u{1F4E3} Quest submitted! +" + EARN_QUEST_RPO[questId] + " RPO +" + repPaid + " REP." };
+    return { message: "\u{1F4E3} Quest submitted! +" + EARN_QUEST_RPO[questId] + " RPO." };
   },
   // ---- Jalur B: mining rigs — server-side accrual, collectable into the Game Bank ----
   startFreeRig(acct, p, now) {
@@ -25123,7 +25121,7 @@ Object.assign(EVENTS, {
       banked = accrueRig(acct, "free", now);
     }
     acct.rigs.free = { start: now, end: now + RIG_CONTRACT_MS, until: now + FREE_SESSION_MS, lastClaim: now, isFree: true, totalClaimedMilli: old && old.totalClaimedMilli || 0 };
-    return { message: "\u26CF\uFE0F Free Miner started \u2014 mining ~" + RIG_RATES.free + " RPO/day for 12 hours. Tap again in 12 hours to keep it going." + (banked > 0 ? " Banked " + fmtRpo(banked) + " RPO from the last session." : ""), extra: { freeAccrualMilli: banked } };
+    return { message: "\u26CF\uFE0F Free Miner started \u2014 mining ~" + RIG_RATES.free + " RPO/day for 12 hours + " + FREE_SESSION_REP + " REP when the session finishes. Tap again in 12 hours to keep it going." + (banked > 0 ? " Banked " + fmtRpo(banked) + " RPO from the last session." : ""), extra: { freeAccrualMilli: banked } };
   },
   collectMining(acct, p, now) {
     if (!acct.rigs) acct.rigs = {};

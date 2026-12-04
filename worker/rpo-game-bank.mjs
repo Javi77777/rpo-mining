@@ -71,7 +71,7 @@ const R = (milli) => milli / 1000;                   // milli-RPO int -> RPO flo
 const MIN_WITHDRAW_RPO = 1000;
 const MAX_WITHDRAW_NET_RPO = 50000; // M1 (audit 2 Des): net WD may not exceed the vault's per-payout cap — a bigger net would sign fine but the vault always reverts, stranding the player's funds. Max gross ≈ 51,546 RPO.
 const WD_FEE_PCT = 0.03; // 3% WD fee, borne by the player (user 2 Des) — keeps RPO circulating to the house
-const MIN_WITHDRAW_REP = 150; // anti-Sybil (user 4 Des 15:15 WIB): WD needs min 150 REP and consumes 150 REP — REP is non-transferable and earned per wallet (max 1 REP/source/day, 6/day free), so a farmer must grind every wallet; ~25 diligent days for a free player to reach 150
+const MIN_WITHDRAW_REP = 150; // anti-Sybil (user 4 Des 15:15 WIB): WD needs min 150 REP and consumes 150 REP — REP is non-transferable and earned per wallet. Free REP/day (user 4 Des 18:15 WIB, Merlin's call): 1 from game (fishing only) + 6 from Free Miner sessions (2 x 3 REP/12h) = 7/day, so a free player reaches 150 REP in ~22 days; web tasks pay RPO only, 0 REP.
 
 /* ---------- static economy (mirrors game.html — FINAL, user 1 Des) ---------- */
 const LAND = {
@@ -285,7 +285,8 @@ const ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
 // BSC, not urpo on L1 — the L1 module stays the on-chain rate authority + pool).
 // Rates mirror Gov #1 (live on L1, 2 Des): RPO/day per tier.
 const RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 55.6, max: 342.9 }; // RPO/day — Free 35.7/day = 357/10 days (user 4 Des: mining-only WD in 28 days); H1 41.7/day = 417/10 days (24 days); Junior 41.7/day = 417/10 days (24 days); Mini 47.6/day = 476/10 days (21 days); Pro 55.6/day = 556/10 days (18 days); H5 DELETED (user 4 Des)
-const RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 30, max: 65 }; // REP per 10-day rental — Pro 30 (3/day, user 4 Des: only 1 REP/day more than Mini's 2/day); CUT 4 Des 07:08 WIB (user "ok gas"): old Max 170 = 3+ WDs from one rental, undermining the 50-REP WD gate; renters must still grind daily REP (5/day) to reach 50. H5 DELETED (user 4 Des) — was 3 REP.
+const RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 30, max: 65 }; // REP per 10-day rental — Pro 30 (3/day, user 4 Des: only 1 REP/day more than Mini's 2/day); CUT 4 Des 07:08 WIB (user "ok gas"): old Max 170 = 3+ WDs from one rental, undermining the 50-REP WD gate; renters must still grind daily REP (5/day) to reach 50. H5 DELETED (user 4 Des) — was 3 REP. NOTE: `free` stays 0 here — the Free Miner pays REP per 12h session via FREE_SESSION_REP below, not per 10-day rental.
+const FREE_SESSION_REP = 3; // REP per completed 12h Free Miner session (user 4 Des 18:13 WIB) — 2 sessions/day = 6 REP/day, 150 REP in 25 days = WD-ready. Paid once per session in accrueRig (see repPaidUntil guard).
 const RIG_CONTRACT_MS = 10 * DAY;
 const FREE_SESSION_MS = 12 * HOUR;
 // Paid rent in USDT (BSC). Exact amount only — a wrong amount is rejected.
@@ -520,7 +521,7 @@ function freshDay(date) {
     // Jalur B (earn, web): reset daily at WIB midnight with the rest of the day.
     // quizPaid tracks the RPO already paid for the quiz today (cap 3/day,
     // enforced across calls — audit 4 Des leak fix).
-    earnCheckin: false, quizAnswered: [], quizCorrect: 0, quizPaid: 0, quizRepPaid: false, quests: {} };
+    earnCheckin: false, quizAnswered: [], quizCorrect: 0, quizPaid: 0, quests: {} };
 }
 function freshFarm() {
   const animals = {};
@@ -959,8 +960,8 @@ function tickState(acct, now) {
   }
   acct.lastSeen = now;
   // day rollover (WIB): new day -> streak count, fresh counters + missions.
-  // Streak REP is NOT auto-paid here — the player claims +1 REP manually
-  // once a day via claimStreak (user 2 Des).
+  // Streak claims pay 0 REP (user 4 Des 18:15 WIB) — the streak is
+  // display-only; free game REP comes from fishing only.
   const today = gameDate(now);
   if (acct.day.date !== today) {
     const yday = gameDate(now - DAY);
@@ -996,6 +997,14 @@ function accrueRig(acct, tier, now) {
     rig.totalClaimedMilli = (rig.totalClaimedMilli || 0) + milli;
   }
   rig.lastClaim = to;
+  // Free Miner: +FREE_SESSION_REP once per completed 12h session (user 4 Des
+  // 18:13 WIB). A session is complete once accrual reached its `until`;
+  // repPaidUntil records the session already paid, so a later collect or a
+  // new-session start cannot double-pay the same session.
+  if (tier === 'free' && rig.until && rig.lastClaim >= rig.until && rig.repPaidUntil !== rig.until) {
+    rig.repPaidUntil = rig.until;
+    acct.rep += FREE_SESSION_REP;
+  }
   return milli;
 }
 // Referral queue (Jalur B): the referrer's bonus is written as one KV key per
@@ -1651,12 +1660,14 @@ Object.assign(EVENTS, {
     throw new Error('Unknown activity.');
   },
 
-  // ---- login streak: +1 REP claimed manually once a day (user 4 Des: max 1 REP/source/day) ----
+  // ---- login streak: claimed manually once a day (user 4 Des 18:15 WIB) ----
+  // The streak is display-only now — it pays 0 REP. Free game REP comes
+  // from fishing only (+1 REP first cast/day); REP also comes from Free
+  // Miner sessions (+3 REP per finished 12h session) and game capital.
   claimStreak(acct, p, now) {
     need(!acct.day.streakClaimed, '🔥 Streak already claimed today. Come back tomorrow!');
-    acct.rep += 1;
     acct.day.streakClaimed = true;
-    return { message: '🔥 Login streak claimed! +1 REP.' };
+    return { message: '🔥 Login streak claimed!' };
   },
 
   // ---- NFT mint from Game Bank RPO (Item 3, user 2 Des) ----
@@ -1726,13 +1737,12 @@ Object.assign(EVENTS, {
     need(done !== null, 'Unknown mission.');
     need(done, 'Mission not done yet.');
     need(!m.claimed[p.id], 'Mission already claimed today.');
-    const rw = { collect: [3, 1], buyMat: [2, 1] }[p.id];
-    // REP: only the FIRST mission claimed today pays +1 REP (max 1 REP/day from missions).
-    const repPaid = (m.claimed.collect || m.claimed.buyMat) ? 0 : 1;
-    acct.balance += M(rw[0]);
-    acct.rep += repPaid;
+    const rw = { collect: 3, buyMat: 2 }[p.id];
+    // REP: 0 from daily missions (user 4 Des 18:15 WIB, Merlin's call) —
+    // free game REP comes from fishing only (+1 REP first cast/day).
+    acct.balance += M(rw);
     m.claimed[p.id] = true;
-    return { message: '🎯 Mission complete! +' + rw[0] + ' RPO, +' + repPaid + ' REP.' };
+    return { message: '🎯 Mission complete! +' + rw + ' RPO.' };
   },
 
   // ---- Jalur B: web earn (check-in / quiz / quests) — caps enforced server-side ----
@@ -1749,11 +1759,10 @@ Object.assign(EVENTS, {
     acct.earnLastCheckin = today;
     const reward = 1; // flat 1 RPO/day
     acct.balance += M(reward);
-    // REP stays +1/day (decision, audit 4 Des): +N REP would pay 465 REP/month
-    // from check-in alone and swamp the REP economy; the site text says +1 REP.
-    acct.rep += 1;
+    // REP: 0 from web check-in (user 4 Des 18:13 WIB) — web tasks pay RPO
+    // only now; REP comes from mining sessions + game capital.
     acct.day.earnCheckin = true;
-    return { message: '✅ Checked in! +' + reward + ' RPO +1 REP. Streak: ' + acct.earnStreak + ' day' + (acct.earnStreak > 1 ? 's' : '') + '.' };
+    return { message: '✅ Checked in! +' + reward + ' RPO. Streak: ' + acct.earnStreak + ' day' + (acct.earnStreak > 1 ? 's' : '') + '.' };
   },
   earnQuiz(acct, p, now) {
     // Client submits its answers; the Worker grades against its own QUIZ_BANK.
@@ -1777,12 +1786,9 @@ Object.assign(EVENTS, {
     // is left of the cap (1 - quizPaid). quizPaid resets in freshDay().
     const credit = Math.min(correct, Math.max(0, 1 - (day.quizPaid || 0)));
     day.quizPaid = (day.quizPaid || 0) + credit;
-    // REP: max 1/day from the quiz (user 4 Des) — only the first correct answer paid today gives +1 REP; RPO pays up to 1/day.
-    const repPaid = (!day.quizRepPaid && credit > 0) ? 1 : 0;
-    if (repPaid) day.quizRepPaid = true;
+    // REP: 0 from web quiz (user 4 Des 18:13 WIB) — RPO only, max 1/day.
     if (credit > 0) acct.balance += M(credit);
-    if (repPaid) acct.rep += 1;
-    return { message: correct > 0 ? '🧠 Quiz done! ' + correct + '/' + answers.length + ' correct — +' + credit + ' RPO +' + repPaid + ' REP' + (credit < correct ? ' (max 1 RPO/day reached).' : '.') : '🧠 Quiz done! 0/' + answers.length + ' — no RPO this time. Try again tomorrow.', extra: { correct, total: answers.length } };
+    return { message: correct > 0 ? '🧠 Quiz done! ' + correct + '/' + answers.length + ' correct — +' + credit + ' RPO' + (credit < correct ? ' (max 1 RPO/day reached).' : '.') : '🧠 Quiz done! 0/' + answers.length + ' — no RPO this time. Try again tomorrow.', extra: { correct, total: answers.length } };
   },
   earnQuest(acct, p, now) {
     const questId = p.questId;
@@ -1797,10 +1803,8 @@ Object.assign(EVENTS, {
     }
     day.quests[questId] = { xName: String(p.xName).trim(), link: String(p.link).trim(), statusKey, at: now };
     acct.balance += M(EARN_QUEST_RPO[questId]);
-    // REP: 1/day PER QUEST (user 4 Des) — X and Telegram each pay +1 REP/day (not shared).
-    const repPaid = 1;
-    acct.rep += repPaid;
-    return { message: '📣 Quest submitted! +' + EARN_QUEST_RPO[questId] + ' RPO +' + repPaid + ' REP.' };
+    // REP: 0 from web quests (user 4 Des 18:13 WIB) — RPO only now.
+    return { message: '📣 Quest submitted! +' + EARN_QUEST_RPO[questId] + ' RPO.' };
   },
 
   // ---- Jalur B: mining rigs — server-side accrual, collectable into the Game Bank ----
@@ -1815,7 +1819,7 @@ Object.assign(EVENTS, {
       banked = accrueRig(acct, 'free', now);
     }
     acct.rigs.free = { start: now, end: now + RIG_CONTRACT_MS, until: now + FREE_SESSION_MS, lastClaim: now, isFree: true, totalClaimedMilli: (old && old.totalClaimedMilli) || 0 };
-    return { message: '⛏️ Free Miner started — mining ~' + RIG_RATES.free + ' RPO/day for 12 hours. Tap again in 12 hours to keep it going.' + (banked > 0 ? ' Banked ' + fmtRpo(banked) + ' RPO from the last session.' : ''), extra: { freeAccrualMilli: banked } };
+    return { message: '⛏️ Free Miner started — mining ~' + RIG_RATES.free + ' RPO/day for 12 hours + ' + FREE_SESSION_REP + ' REP when the session finishes. Tap again in 12 hours to keep it going.' + (banked > 0 ? ' Banked ' + fmtRpo(banked) + ' RPO from the last session.' : ''), extra: { freeAccrualMilli: banked } };
   },
   collectMining(acct, p, now) {
     // Accrue every rig from its own server clock. Calling twice in a row

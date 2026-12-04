@@ -379,7 +379,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
-          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO), daily quiz (1 RPO), and 2 daily quests (X 1 RPO + Telegram 1 RPO). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 2 RPO for 1 cast), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
+          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO), daily quiz (1 RPO), and 2 daily quests (X 1 RPO + Telegram 1 RPO) — web tasks pay RPO only, no REP. REP comes from the Free Miner (+3 REP per finished 12h session) and fishing (+1 REP first cast/day). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 2 RPO for 1 cast), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
@@ -1694,14 +1694,15 @@ function tick(){
   }
   // daily login streak + missions reset — local only. When the Game Bank is
   // connected the server does this (streak count + mission reset, WIB day).
-  // Streak REP is claimed manually (claimStreak) — no auto +1 REP (user 2 Des).
+  // Streak is display-only now (0 REP, user 4 Des 18:15 WIB) — claimed
+  // manually via claimStreak, no auto REP.
   const t = todayStr();
   if (!BANK.enabled){
     if (S.lastLogin !== t){
       const y = new Date(Date.now()-DAY).toISOString().slice(0,10);
       S.streak = (S.lastLogin === y) ? S.streak + 1 : 1;
       S.lastLogin = t;
-      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak! Claim +1 REP in the Missions tab.'), 600);
+      setTimeout(()=>toast('🔥 Day '+S.streak+' login streak!'), 600);
     }
     // missions reset
     if (S.missions.date !== t) S.missions = {date:t, collect:false, activities:0, buyMat:false, claimed:{}};
@@ -2002,15 +2003,15 @@ function renderMissions(){
   const t = todayStr();
   const m = S.missions;
   const mis = [
-    {id:'collect', label:'Collect earnings once', done:m.collect, reward:'+1 REP, +3 RPO'},
-    {id:'buyMat', label:'Buy 1 material', done:m.buyMat, reward:'+1 REP, +2 RPO'},
+    {id:'collect', label:'Collect earnings once', done:m.collect, reward:'+3 RPO'},
+    {id:'buyMat', label:'Buy 1 material', done:m.buyMat, reward:'+2 RPO'},
   ];
   $('#missions-daily').innerHTML = '<h3>🎯 Daily Missions <span class="tag">'+t+'</span></h3>' +
     mis.map(x=>'<div class="kv"><span>'+(x.done?'✅ ':'')+x.label+'</span><b>'+(x.done?(m.claimed[x.id]?'Claimed':'<button class="btn btn-sm" onclick="claimMission(\''+x.id+'\')">Claim '+x.reward+'</button>'):x.reward)+'</b></div>').join('');
   $('#missions-streak').innerHTML = '<h3>🔥 Login Streak</h3><div class="kv"><span>Current streak</span><b>'+S.streak+' day'+(S.streak>1?'s':'')+'</b></div>' +
-    '<p class="small">Come back every day. Claim your streak once a day for +1 REP.</p>' +
-    (streakClaimedToday() ? '<div class="kv"><span>Today</span><b>✅ Claimed (+1 REP)</b></div>'
-      : '<button class="btn btn-sm mt" onclick="claimStreak()">🔥 Claim +1 REP</button>');
+    '<p class="small">Come back every day to keep it going. Streaks pay no REP — free game REP comes from fishing only (+1 REP first cast/day).</p>' +
+    (streakClaimedToday() ? '<div class="kv"><span>Today</span><b>✅ Claimed</b></div>'
+      : '<button class="btn btn-sm mt" onclick="claimStreak()">🔥 Claim streak</button>');
   $('#missions-guild').innerHTML = '<h3>🛡️ Guild / Alliance</h3><p class="small">🚧 Coming soon — build the city together with your guild.</p>';
   $('#missions-friends').innerHTML = '<h3>🏘️ Visit a Friend’s City</h3><p class="small">🚧 Coming soon — visit other players’ cities and earn REP.</p>';
 }
@@ -2952,24 +2953,25 @@ function streakClaimedToday(){
 }
 function claimStreak(){
   if (BANK.enabled) return bankEvent('claimStreak', {});
-  // local demo: claim once per day (server is the truth when connected)
+  // local demo: claim once per day (server is the truth when connected).
+  // 0 REP (user 4 Des 18:15 WIB) — streaks are display-only now.
   if (!S.actDaily || S.actDaily.date !== todayStr()) S.actDaily = { date: todayStr() };
   if (S.actDaily.streakClaimed) return;
-  S.rep += 1; S.actDaily.streakClaimed = true;
+  S.actDaily.streakClaimed = true;
   save(); render();
-  toast('🔥 Login streak claimed! +1 REP.');
+  toast('🔥 Login streak claimed!');
 }
 function claimMission(id){
   if (BANK.enabled) return bankEvent('claimMission', {id});
   const m = S.missions;
   const done = id==='collect' ? m.collect : m.buyMat;
   if (!done || m.claimed[id]) return;
-  const rw = {collect:[3,1], buyMat:[2,1]}[id];
-  // REP: only the FIRST mission claimed today pays +1 REP (max 1 REP/day from missions, user 4 Des).
-  const repPaid = (m.claimed.collect || m.claimed.buyMat) ? 0 : 1;
-  S.rpo += rw[0]; S.rep += repPaid; m.claimed[id] = true;
+  const rw = {collect:3, buyMat:2}[id];
+  // REP: 0 from daily missions (user 4 Des 18:15 WIB) — free game REP
+  // comes from fishing only (+1 REP first cast/day).
+  S.rpo += rw; m.claimed[id] = true;
   save(); render();
-  toast('🎯 Mission complete! +'+rw[0]+' RPO, +'+repPaid+' REP.');
+  toast('🎯 Mission complete! +'+rw+' RPO.');
 }
 function joinGuild(id){
   if (BANK.enabled) return bankEvent('joinGuild', {id});

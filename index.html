@@ -544,7 +544,7 @@
       <div class="earn-card">
         <h3>Daily check-in</h3>
         <p>Check in every day — 1 RPO every day, no matter the streak. Miss a day and the streak restarts at 1. The streak resets every month.</p>
-        <div class="earn-reward" id="checkinReward">+1 <small>RPO / day</small> · +1 <small>REP</small></div>
+        <div class="earn-reward" id="checkinReward">+1 <small>RPO / day</small></div>
         <div class="earn-status" id="checkinStatus">Streak: <b id="checkinStreak">0</b> days</div>
         <div class="checkin-cal" id="checkinCal"></div>
         <button class="btn" id="checkinBtn">Check in</button>
@@ -552,7 +552,7 @@
       <div class="earn-card">
         <h3>Daily Quiz</h3>
         <p>Answer 1 question about RPO and crypto. 1 RPO for a correct answer, once per day.</p>
-        <div class="earn-reward">+1 <small>RPO / day</small> · +1 <small>REP</small></div>
+        <div class="earn-reward">+1 <small>RPO / day</small></div>
         <div class="earn-status" id="quizStatus">Not played today</div>
         <div id="quizBox" style="display:none;">
           <div class="quiz-progress" id="quizProgress"></div>
@@ -565,7 +565,7 @@
       <div class="earn-card">
         <h3>Quests</h3>
         <p>Post the team template on X (1 status a day — 1 RPO), or share it on Telegram (1 RPO). Submit your username + post link. Connect your wallet first to claim.</p>
-        <div class="earn-reward">X +1 <small>RPO</small> · Telegram +1 <small>RPO</small> · +1 <small>REP each/day</small></div>
+        <div class="earn-reward">X +1 <small>RPO</small> · Telegram +1 <small>RPO</small></div>
         <div class="quote-box">
           <div class="quote-label">Team template — copy &amp; paste it in your post (do NOT add #BNBChain, #Arbitrum or #Binance):</div>
           <div class="quote-text" id="quoteText">Hold UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP or ARKM? Mine $RPO FREE — your tokens work for you. Rent a rig, farm, play and earn 24/7. Start free. #REPO #RPO $REPO</div>
@@ -762,7 +762,7 @@
   // RPO per 10 days FINAL 4 Dec 2026 — dailyRPO = per-10-days / 10.
   // Free 357, H1 417, Junior 417, Mini 476, Lite 1686, Pro 556, Max 3429. H5 DELETED (user 4 Des). Mini rent $0.28, Pro rent $0.33 (user 4 Des FINAL).
   var RIGS = [
-    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 35.7,  tag: 'Free', rep: 0 },
+    { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 35.7,  tag: 'Free', rep: 3, repNote: 'per 12h session' },
     { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 41.7,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 1 },
     { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 41.7, tag: '', rep: 10 },
     { id: 'mini', name: 'RPO Mini', rent: 0.28, hashrate: 1400,  dailyRPO: 47.6, tag: '', rep: 20 },
@@ -1245,7 +1245,7 @@
     // Flat 1 RPO/day (user 4 Des) — the streak is display only now.
     var next = 1;
     var rw = document.getElementById('checkinReward');
-    if (rw) rw.innerHTML = '+' + next + ' <small>RPO / day</small> · +1 <small>REP</small>';
+    if (rw) rw.innerHTML = '+' + next + ' <small>RPO / day</small>';
     if (last === todayStr()) {
       checkinBtn.disabled = true;
       checkinBtn.textContent = 'Checked in ✓';
@@ -1387,7 +1387,7 @@
   renderQuiz();
   renderCheckin();
 
-  // Quests: daily — X 1 RPO + Telegram 1 RPO (user 4 Des), +1 REP each (1st quest/day). 1 X post (team template, FINAL 3 Des) + 1 Telegram share
+  // Quests: daily — X 1 RPO + Telegram 1 RPO (user 4 Des), 0 REP (user 4 Des 18:13 WIB — web tasks pay RPO only). 1 X post (team template, FINAL 3 Des) + 1 Telegram share
   var QUESTS = [
     { id: 'x', handle: 'X', url: 'https://x.com/intent/tweet' },
     { id: 'telegram', handle: 'Telegram', url: 'https://t.me/share/url' }
@@ -1526,7 +1526,7 @@
     saveSubmissions(subs);
     renderQuests();
     syncGameBalance();
-    showToast(j.message || ('Quest submitted! +' + QUEST_RPO[questId] + ' RPO +1 REP.'));
+    showToast(j.message || ('Quest submitted! +' + QUEST_RPO[questId] + ' RPO.'));
   });
   renderQuests();
 
@@ -1547,7 +1547,7 @@
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</b></li>' +
       '<li>Per 10 days: <b>~' + Math.round(weekly).toLocaleString() + ' RPO</b></li>' +
-      (r.rep > 0 ? '<li>REP: <b>+' + r.rep + ' REP</b></li>' : '') +
+      (r.rep > 0 ? '<li>REP: <b>+' + r.rep + ' REP</b>' + (r.repNote ? ' <small>(' + r.repNote + ')</small>' : '') + '</li>' : '') +
       (isFree ? '<li>Cost: <b>$0 — no rent, ever</b></li>' : '') +
       '<li>Contract: <b>' + (isFree ? 'Free, 12h sessions (tap every 12h)' : '10 days, hosted') + '</b></li>' +
       (r.holderOnly ? '<li>For holders of: <b>' + HOLDER_TOKENS.join(', ') + '</b> (EVM) — hold ~$1 worth (the FAQ minimum amounts). Free, no rent — tap “Free for holders” below</li>' : '') +
@@ -2125,7 +2125,7 @@
     // use bankState.rep (server value), NEVER the localStorage display rep.
     var serverRep = (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') ? bankState.rep : null;
     if (serverRep !== null && serverRep < 50) {
-      showToast('You need min 150 REP to withdraw. Your REP: ' + serverRep + ' REP — earn it from login streak (+1/day), daily missions (+1/day), and check-in (+1/day).');
+      showToast('You need min 150 REP to withdraw. Your REP: ' + serverRep + ' REP — earn it from Free Miner sessions (+3 REP per 12h session) and fishing (+1 REP/day).');
       return;
     }
     if (!withdrawForm.hidden) { hideBankForms(); return; } // toggle: click again closes
@@ -2143,7 +2143,7 @@
     // use bankState.rep (server value), NEVER the localStorage display rep.
     var serverRep2 = (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') ? bankState.rep : null;
     if (serverRep2 !== null && serverRep2 < 50) {
-      showToast('You need min 150 REP to withdraw. Your REP: ' + serverRep2 + ' REP — earn it from login streak (+1/day), daily missions (+1/day), and check-in (+1/day).');
+      showToast('You need min 150 REP to withdraw. Your REP: ' + serverRep2 + ' REP — earn it from Free Miner sessions (+3 REP per 12h session) and fishing (+1 REP/day).');
       return;
     }
     var amount = Math.floor(Number(document.getElementById('withdrawAmount').value));
