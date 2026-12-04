@@ -71,6 +71,8 @@ const R = (milli) => milli / 1000;                   // milli-RPO int -> RPO flo
 const MIN_WITHDRAW_RPO = 1000;
 const MAX_WITHDRAW_NET_RPO = 50000; // M1 (audit 2 Des): net WD may not exceed the vault's per-payout cap — a bigger net would sign fine but the vault always reverts, stranding the player's funds. Max gross ≈ 51,546 RPO.
 const WD_FEE_PCT = 0.03; // 3% WD fee, borne by the player (user 2 Des) — keeps RPO circulating to the house
+const MIN_WITHDRAW_REP = 50; // anti-Sybil (user 4 Des 06:59 WIB): WD needs min 50 REP — REP is non-transferable and earned per wallet (streak +2/day, missions +2/day, check-in +1/day), so a farmer must grind every wallet; ~10 diligent days to reach 50
+const WD_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // anti-Sybil (user 4 Des 06:59 WIB): max 1 WD per 7 days per wallet (replaces the old 10-min cooldown, which it subsumes)
 
 /* ---------- static economy (mirrors game.html — FINAL, user 1 Des) ---------- */
 const LAND = {
@@ -232,7 +234,7 @@ const ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
 // BSC, not urpo on L1 — the L1 module stays the on-chain rate authority + pool).
 // Rates mirror Gov #1 (live on L1, 2 Des): RPO/day per tier.
 const RIG_RATES = { free: 6.7, h1: 11.7, h5: 60, junior: 50, mini: 88.6, lite: 168.6, pro: 278.6, max: 342.9 };
-const RIG_REP = { free: 0, h1: 3, h5: 7, junior: 25, mini: 50, lite: 90, pro: 135, max: 170 };
+const RIG_REP = { free: 0, h1: 1, h5: 3, junior: 10, mini: 20, lite: 35, pro: 50, max: 65 }; // REP per 10-day rental — CUT 4 Des 07:08 WIB (user "ok gas"): old Max 170 = 3+ WDs from one rental, undermining the 50-REP WD gate; renters must still grind daily REP (5/day) to reach 50
 const RIG_CONTRACT_MS = 10 * DAY;
 const FREE_SESSION_MS = 12 * HOUR;
 // Paid rent in USDT (BSC). Exact amount only — a wrong amount is rejected.
@@ -999,6 +1001,7 @@ function snapshot(acct) {
     petLastCare: acct.petLastCare || 0, petSick: !!acct.petSick, petSickSince: acct.petSickSince || 0,
     visited: acct.visited || {}, parkAt: acct.parkAt || 0,
     day: acct.day, missions: acct.missions, act: acct.act,
+    lastWithdrawAt: acct.lastWithdrawAt || 0, // anti-Sybil: UI shows the 7-day WD cooldown remaining from this
     tradeOrder: acct.tradeOrder, deliveryJob: acct.deliveryJob,
     farm: acct.farm, streak: acct.streak, lastLogin: acct.lastLogin,
     migrated: acct.migrated || null,
@@ -2010,6 +2013,8 @@ export default {
       return J({
         game: 'REPO City — Game Bank',
         minWithdrawRpo: MIN_WITHDRAW_RPO,
+        minWithdrawRep: MIN_WITHDRAW_REP,
+        wdCooldownDays: WD_COOLDOWN_MS / 86400000,
         wdFeePct: WD_FEE_PCT,
         vault: vc ? { address: vc.vault, chainId: vc.chainId } : null,
         deposit: dc ? { address: dc.deposit, chainId: dc.chainId, minCreditRpo: MIN_DEPOSIT_CREDIT_RPO } : null,
@@ -2433,9 +2438,9 @@ export default {
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
     }
-    // ---- withdrawal: fresh per-action signature, min 1,000 RPO, payout RECORD only ----
+    // ---- withdrawal: fresh per-action signature, min 1,000 RPO + min 50 REP, max 1x/7 days, payout RECORD only ----
     // Race protection: the whole handler runs under the wallet's Durable
-    // Object lock (see withWalletLock) + 1 WD per 10 min + permanent
+    // Object lock (see withWalletLock) + 7-day WD cooldown + permanent
     // wdEvt replay guard. Parallel WDs for one wallet are serialized,
     // so a burst can no longer drain the balance more than once.
     if (path === '/api/withdraw' && method === 'POST') {
@@ -2457,15 +2462,32 @@ export default {
           const acct = await loadAccount(kv, w);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
+          // Anti-Sybil (user 4 Des 06:59 WIB): WD needs min 50 REP — REP is
+          // non-transferable, earned per wallet, so every wallet must grind
+          // ~10 diligent days before it can withdraw at all.
+          if (acct.rep < MIN_WITHDRAW_REP) return J({ error: 'Butuh min 50 REP untuk withdraw. REP kamu: ' + acct.rep + ' REP — kumpulkan dari login streak (+2/hari), misi harian (+2/hari), dan check-in (+1/hari).' }, 400);
           if (acct.balance < M(amt)) return J({ error: 'Not enough RPO in the Game Bank. Balance: ' + fmtRpo(acct.balance) + ' RPO.' }, 400);
           const evtKey = 'evt:' + w + ':' + eventId;
           if (await kv.get(evtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);
           const wdEvtKey = 'wdEvt:' + w + ':' + eventId;
           if (await kv.get(wdEvtKey)) return J({ error: 'withdrawal already processed (replay rejected)' }, 409);
-          if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < 600000) return J({ error: 'Withdrawals are limited to 1 per 10 minutes. Try again in ' + Math.ceil((600000 - (Date.now() - acct.lastWithdrawAt)) / 60000) + ' minute(s).' }, 400);
+          // Anti-Sybil (user 4 Des 06:59 WIB): max 1 WD per 7 days per wallet
+          // (replaces the old 10-min cooldown — 7 days subsumes it).
+          if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < WD_COOLDOWN_MS) {
+            const remainMs = WD_COOLDOWN_MS - (Date.now() - acct.lastWithdrawAt);
+            const d = Math.floor(remainMs / 86400000), h = Math.ceil((remainMs % 86400000) / 3600000);
+            return J({ error: 'Withdraw maks 1x per 7 hari. Coba lagi dalam ' + d + ' hari' + (h ? ' ' + h + ' jam' : '') + '.' }, 400);
+          }
           await kv.put(evtKey, '1', { expirationTtl: 604800 });
           acct.balance -= M(amt);
           acct.lastWithdrawAt = Date.now();
+          // Anti-Sybil (user 4 Des 07:02 WIB): 50 REP is CONSUMED per WD —
+          // the player must re-earn 50 REP before the next WD. This runs in
+          // the same DO-locked section as the balance deduction and is saved
+          // by the same saveAccount() call, so the RPO + REP deductions are
+          // atomic: two parallel WDs can never spend the same 50 REP twice
+          // (the second one hits the REP gate or the 7-day cooldown).
+          acct.rep -= MIN_WITHDRAW_REP;
           const feeRpo = Math.floor(amt * WD_FEE_PCT); // 3% fee, whole RPO, rounded down — borne by the player
           const netRpo = amt - feeRpo;
           const id = uid();
@@ -2482,9 +2504,10 @@ export default {
           await kv.put('payouts:index', JSON.stringify(idx.slice(0, 500)));
           await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);
-          const msg = vaultClaim
+          const msg = (vaultClaim
             ? 'Withdrawal authorized: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Submit the vault claim from the dashboard to receive it on-chain — no team review needed.'
-            : 'Withdrawal queued: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Payout ID ' + id + ' — the team funds payouts manually; check status on the Bank card.';
+            : 'Withdrawal queued: ' + fmtRpo(M(amt)) + ' RPO (3% fee ' + fmtRpo(M(feeRpo)) + ' RPO, you receive ' + fmtRpo(M(netRpo)) + ' RPO). Payout ID ' + id + ' — the team funds payouts manually; check status on the Bank card.')
+            + ' 50 REP terpakai (REP kamu sekarang ' + acct.rep + ' REP — earn lagi 50 REP untuk WD berikutnya).';
           return J({ ok: true, payout, balance: R(acct.balance), state: snapshot(acct), message: msg });
         });
       } catch { return J({ error: 'Wallet is busy — try again in a few seconds.' }, 503); }
