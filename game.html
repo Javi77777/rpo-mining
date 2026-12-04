@@ -1245,7 +1245,10 @@ async function bankConnect(){
     }
     const j = await bankFetch('/api/auth', { wallet, message, signature });
     BANK.wallet = j.wallet; BANK.session = j.session;
-    try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch(e){}
+    // DOW-style session (user 4 Des): token in sessionStorage — it dies with
+    // the tab, so a new tab must sign again. Wallet stays in localStorage
+    // (display only, authorizes nothing).
+    try { sessionStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch(e){}
     const st = await bankFetch('/api/state', null, j.session);
     // Migration REMOVED 2026-12-01 (user decision): local saves are client-forgable, so the Bank never adopts them. Bank starts at 0; local demo progress stays local-only.
     bankApplySnapshot(st);
@@ -1256,7 +1259,7 @@ async function bankConnect(){
 }
 function bankDisconnect(){
   BANK.enabled = false; BANK.session = null; BANK.wallet = null; BANK.payouts = []; BANK.stock = null;
-  try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e){}
+  try { sessionStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e){}
   toast('🏦 Disconnected from the Game Bank. Connect your wallet again to keep playing.');
   render();
 }
@@ -1276,7 +1279,7 @@ async function bankSync(){
 // on withdrawal) — it is a game deposit, NOT the dashboard WD payout.
 async function bankRestoreSession(){
   let sess = null, wall = null;
-  try { sess = localStorage.getItem('rpo_bank_session'); wall = localStorage.getItem('rpo_bank_wallet'); } catch(e){}
+  try { sess = sessionStorage.getItem('rpo_bank_session'); wall = localStorage.getItem('rpo_bank_wallet'); } catch(e){}
   if (!sess || !wall) return false;
   try {
     const me = await bankFetch('/api/me', null, sess);
@@ -1285,12 +1288,19 @@ async function bankRestoreSession(){
     bankApplySnapshot(st);
     return true;
   } catch(e){
-    try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e2){}
+    try { sessionStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch(e2){}
     return false;
   }
 }
 function bankCardHtml(){
-  if (!BANK.enabled) return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3><p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it, and it cannot be withdrawn. Connect your wallet so your earnings are saved on the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance. ⚠️ Local progress does not move to the server — connect before you play to keep your earnings.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button><div class="kv mt"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div></div>' + bankDepositHtml();
+  if (!BANK.enabled) {
+    // DOW-style session (user 4 Des): if the wallet is known from a previous
+    // tab but there is no session, say so plainly — the session died with the
+    // tab and the player must sign again. Never show as fully connected.
+    let sessNote = '';
+    try { if (localStorage.getItem('rpo_bank_wallet')) sessNote = '<p class="small">🔒 Your wallet is still connected, but the Game Bank session ended when the tab closed — sign again to reconnect. Sessions never survive a tab close, so a bot cannot reuse one.</p>'; } catch(e){}
+    return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3>' + sessNote + '<p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it, and it cannot be withdrawn. Connect your wallet so your earnings are saved on the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance. ⚠️ Local progress does not move to the server — connect before you play to keep your earnings.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button><div class="kv mt"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div></div>' + bankDepositHtml();
+  }
   const queued = BANK.payouts.filter(p=>p.status==='queued');
   return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically. <b>Withdraw min 1,000 RPO · min 50 REP (50 REP terpakai per WD).</b></p><div class="kv"><span>⭐ REP → RPO</span><b>' + fmt(S.rep) + ' REP · Coming Soon</b></div><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
 }

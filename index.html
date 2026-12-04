@@ -1822,7 +1822,10 @@
   // origin, shared localStorage) — or one obtained here via connectGameBank.
   function getGameSession() {
     try {
-      var s = localStorage.getItem('rpo_bank_session');
+      // DOW-style session (user 4 Des): token in sessionStorage — it dies
+      // with the tab, so a new tab must sign again. The wallet in
+      // localStorage is display only and authorizes nothing.
+      var s = sessionStorage.getItem('rpo_bank_session');
       var w = localStorage.getItem('rpo_bank_wallet');
       if (s && w && connectedWallet && w.toLowerCase() === connectedWallet.toLowerCase()) return s;
     } catch (e) {}
@@ -1850,7 +1853,7 @@
       var res = await fetch(GAME_BANK_URL + '/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, message: message, signature: signature }) });
       var j = await res.json();
       if (!res.ok) { showToast('Game Bank connect failed: ' + (j.error || res.status)); return; }
-      try { localStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch (e) {}
+      try { sessionStorage.setItem('rpo_bank_session', j.session); localStorage.setItem('rpo_bank_wallet', j.wallet); } catch (e) {}
       showToast('Game Bank connected');
       renderBankBtn();
       syncGameBalance();
@@ -1869,7 +1872,7 @@
         // Session expired/invalid server-side — drop it so the connect
         // button goes back to "Connect Game Bank" instead of looking
         // connected while the balance can no longer be read.
-        try { localStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
+        try { sessionStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
         gameBalance = 0; gamePayouts = []; bankState = null;
         renderBalance(); renderBankBtn(); renderCheckin(); renderRep(); return;
       }
