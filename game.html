@@ -256,7 +256,6 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
     <div class="panel" id="panel-market">
       <h2>🛒 Market</h2>
       <p class="small">Everything is paid in RPO. Buy land, materials, livestock, seeds and metal tools from the team, and sell your land back to the team anytime — you get 95% of the price back (5% cut). There is no trading between players.</p>
-      <div class="row-flex" style="margin:0 0 12px"><span class="small">💰 No RPO yet? Top up with <b>BNB, USDT or RPO</b> — it is credited to your Game Bank, then you can spend it here.</span><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button></div>
       <div class="tabs" id="market-tabs">
         <button class="tab active" data-mtab="land" onclick="setMarketTab('land')">🏝️ Land Market</button>
         <button class="tab" data-mtab="mats" onclick="setMarketTab('mats')">🧱 Material Market</button>
@@ -279,7 +278,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       </div>
       <div id="market-seeds-wrap" style="display:none">
         <h3 class="mt">Seeds <span class="pill">sold by the team</span></h3>
-        <p class="small">Seeds are bought when you plant — pick a crop below and plant it in an empty garden bed in the My Farm tab. Each plant also needs 1 Fertilizer (200 RPO) + 1 Water (100 RPO) from your inventory.</p>
+        <p class="small">Seeds are bought when you plant — pick a crop below and plant it in an empty garden bed in the My Farm tab. Each plant also needs 1 Fertilizer (200 RPO) + 1 Water (100 RPO) from your inventory — unless the bed's plot has an active robot, which waters + fertilizes automatically (you still pay 300 RPO/plant from your balance).</p>
         <div class="grid" id="market-seeds"></div>
       </div>
       <div id="market-tools-wrap" style="display:none">
@@ -331,7 +330,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 
     <div class="panel" id="panel-bank">
       <h2>🏦 Game Bank</h2>
-      <p class="small">Your RPO lives on the Game Bank server — it can be withdrawn. Deposit BNB, USDT or RPO, or save RPO for 0.67%/day.</p>
+      <p class="small">Your RPO lives on the Game Bank server — it can be withdrawn. Save RPO for 0.67%/day.</p>
       <div class="grid2" id="bank-grid"></div>
     </div>
     </div>
@@ -355,7 +354,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>3️⃣ Plant, grow, sell back to us</h3>
-          <p class="small">Buy seeds from us in the <b>🌾 My Farm</b> tab when you plant (you pay only the seed price), add <b>1 Fertilizer (200 RPO) + 1 Water (100 RPO) per plant</b> from the Market, plant a batch in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. Corn 50 → sell 367.5, Carrot 100 → 420, Tomato 150 → 472.5, Strawberry 400 → 735, Pumpkin 1,000 → 1,365 RPO. Profit is 5% of your cost per 7-day cycle (about 0.7% a day). Growing crops are capped at 33,000 RPO of cost per farm plot. Break-even (earn your capital back in profit) is about 140 days.</p>
+          <p class="small">Buy seeds from us in the <b>🌾 My Farm</b> tab when you plant (you pay only the seed price), add <b>1 Fertilizer (200 RPO) + 1 Water (100 RPO) per plant</b> from the Market, plant a batch in a bed, then wait <b>7 days</b> for it to grow — then <b>Harvest &amp; Sell</b>, we buy the harvest back. On a plot with an active robot, the robot waters + fertilizes automatically (300 RPO/plant from your balance, no inventory needed). Corn 50 → sell 367.5, Carrot 100 → 420, Tomato 150 → 472.5, Strawberry 400 → 735, Pumpkin 1,000 → 1,365 RPO. Profit is 5% of your cost per 7-day cycle (about 0.7% a day). Growing crops are capped at 33,000 RPO of cost per farm plot. Break-even (earn your capital back in profit) is about 140 days.</p>
         </div>
         <div class="card">
           <h3>4️⃣ Raise animals — daily produce</h3>
@@ -371,7 +370,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>⛏️ 7️⃣ Mine with rigs — passive income</h3>
-          <p class="small">On the <b>⛏️ Mining</b> page, rent a rig for 10 days — it mines RPO 24/7 while you play (or don't). Hold one of the 11 listed tokens and the H1 rig is free. All your rigs run at the same time and their earnings add up. Note: the Free Miner pauses after 12 hours until you tap it again.</p>
+          <p class="small">On the <b>⛏️ Mining</b> page, rent a rig for 10 days — it mines RPO 24/7 while you play (or don't). Hold one of the 9 listed tokens and the H1 rig is free. All your rigs run at the same time and their earnings add up. Note: the Free Miner pauses after 12 hours until you tap it again.</p>
         </div>
         <div class="card">
           <h3>💰 8️⃣ Withdraw — on the web dashboard</h3>
@@ -387,7 +386,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🤖 1️⃣1️⃣ Rent a Robot — 300 RPO / 10 days per plot</h3>
-          <p class="small">1. Open the <b>🌾 My Farm</b> tab. 2. Pick the plot for the robot (in the plot cards in My Farm). 3. Tap <b>🤖 Rent Robot</b> and pay 300 RPO. 4. The robot works for 10 days: it feeds your animals and harvests on time — no need to log in every day. (Fertilizer + water are paid once when you plant, not by the robot.) 5. Animal feed costs are still deducted automatically from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again. 6. When the rental ends, tap <b>🔄 Renew Robot</b> for 300 RPO or take care of the farm yourself. One robot per plot — at full 33,000 RPO capacity a plot earns 330 RPO/day, so after the 300 RPO rent that is 300 RPO/day net.</p>
+          <p class="small">1. Open the <b>🌾 My Farm</b> tab. 2. Pick the plot for the robot (in the plot cards in My Farm). 3. Tap <b>🤖 Rent Robot</b> and pay 300 RPO. 4. The robot works for 10 days: it feeds your animals, harvests on time, and waters + fertilizes the crops on its plot automatically (you still pay 200 Fertilizer + 100 Water per plant from your balance — the robot just does the work, so no Fertilizer/Water in inventory is needed for that plot; Jack cannot do this) — no need to log in every day. 5. Animal feed costs are still deducted automatically from your balance. If your balance runs out, the robot stops and the normal sick/death/wilt rules apply again. 6. When the rental ends, tap <b>🔄 Renew Robot</b> for 300 RPO or take care of the farm yourself. One robot per plot — at full 33,000 RPO capacity a plot earns 330 RPO/day, so after the 300 RPO rent that is 300 RPO/day net.</p>
         </div>
       </div>
       <div class="notice" style="margin-top:14px">💡 <b>Golden rule:</b> RPO you spend on your farm comes back as harvest, produce and worker earnings — the farm pays for itself. RPO you leave idle earns nothing. Build early, check daily, withdraw at 1,000+.</div>
@@ -400,6 +399,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
   </footer>
 </div>
 <div id="toast"></div>
+<script src="./rpo-chain.js"></script>
 <script>
 'use strict';
 /* ================= REPO CITY — single-file demo game =================
@@ -643,14 +643,17 @@ function freshFarm(){
 /* ---------- robots: 300 RPO per 10 days per plot, 1 robot per plot (user 1 Des) ----------
    A robot does the plot's daily chores: it feeds the livestock (feed cost is
    still deducted from your balance — the robot does NOT make it free) and
-   harvests ready crops on time so they never wither. Crops take fertilizer +
-   water once, at planting (already paid) — the robot's crop work is the
-   on-time harvest. Livestock live in one shared barn, so any active robot
-   tends them. If the balance cannot cover the day's feed cost the robot
-   stops working (duties skipped, normal sick/death/wilt rules apply) and
-   resumes automatically once the balance covers it again, while the rental
-   still has days left. At full 33,000 RPO capacity a plot earns 330 RPO/day
-   (3,300/10 days); minus the 300 RPO rent that is 300 RPO/day net. */
+   harvests ready crops on time so they never wither. UNIQUE ABILITY (user
+   5 Des 03:44 WIB): the robot also waters + fertilizes the crops on its plot
+   automatically at planting — the player still pays the materials (200
+   fertilizer + 100 water per plant, from balance) but needs NO
+   Fertilizer/Water in inventory for that plot. Jack does NOT do this.
+   Livestock live in one shared barn, so any active robot tends them. If the
+   balance cannot cover the day's feed cost the robot stops working (duties
+   skipped, normal sick/death/wilt rules apply) and resumes automatically once
+   the balance covers it again, while the rental still has days left. At full
+   33,000 RPO capacity a plot earns 330 RPO/day (3,300/10 days); minus the 300
+   RPO rent that is 300 RPO/day net. */
 const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 function activeRobots(){ return (S.farm.robots||[]).filter(r=>r.until > Date.now()); }
 function robotOnPlot(p, kind){ return activeRobots().find(r=>r.plot===p && (r.kind||'crop')===(kind||'crop')) || null; }
@@ -1055,7 +1058,7 @@ function toast(msg, err){
 let S = null;
 function freshState(){
   return {
-    player:null, rpo:0, rep:0,
+    player:null, rpo:0, rep:0, repConvertRate:0, // REP->RPO rate, SERVER-ONLY: set from /api/state snapshot; 0 = not loaded yet
     hunger:500, health:100, happiness:50, sick:false, hungrySince:0, sickSince:0, fedKind:'meal',
     // Fed clock (user 4 Des): fedUntil = the moment the fed time runs out.
     // New players start fed for 3 days (one free Meal's worth of grace).
@@ -1081,6 +1084,7 @@ function load(){
     // migrate old saves: team stock + bank deposit did not exist yet
     if (!S.stock) S.stock = freshStock();
     if (!S.bank) S.bank = {deposited:0, depositedAt:0};
+    if (S.repConvertRate === undefined) S.repConvertRate = 0;
     return; } }catch(e){}
   S = freshState();
 }
@@ -1208,6 +1212,9 @@ function bankApplySnapshot(s){
   // milli-RPO — convert to RPO float for the local mirror).
   if (s.stock) BANK.stock = s.stock;
   if (s.bank) S.bank = { deposited: (s.bank.deposited||0)/1000, depositedAt: s.bank.depositedAt||0 };
+  // REP convert rate comes ONLY from the server (/api/state + /api/event
+  // snapshots) — the client never hardcodes it. 0 means not loaded yet.
+  if (typeof s.repConvertRate === 'number') S.repConvertRate = s.repConvertRate;
   save(); render();
 }
 function bankEvent(type, params){
@@ -1306,7 +1313,7 @@ function bankCardHtml(){
     return '<div class="card"><h3>🏦 Game Bank <span class="tag">Server</span></h3>' + sessNote + '<p class="small">Right now your RPO lives in this browser (localStorage) — anyone can edit it, and it cannot be withdrawn. Connect your wallet so your earnings are saved on the <b>Game Bank</b> server: every earning is validated there, and withdrawals (min 1,000 RPO) pay only the server balance. ⚠️ Local progress does not move to the server — connect before you play to keep your earnings.</p><button class="btn mt" onclick="bankConnect()">🔗 Connect Wallet</button><div class="kv mt"><span>Your REP</span><b>' + fmt(S.rep) + ' REP</b></div></div>' + bankDepositHtml();
   }
   const queued = BANK.payouts.filter(p=>p.status==='queued');
-  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically. <b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b></p><div class="kv"><span>Your REP</span><b>' + fmt(S.rep) + ' REP</b></div><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-sm" onclick="gameDeposit()">💰 Deposit BNB / USDT / RPO</button><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
+  return '<div class="card"><h3>🏦 Game Bank <span class="tag">Connected</span></h3><p class="small">Wallet <b>' + BANK.wallet.slice(0,6) + '…' + BANK.wallet.slice(-4) + '</b> · balance on the server: <b>' + fmt(S.rpo) + ' RPO</b>. localStorage is only a display cache now — editing it cannot change your balance. Withdrawals live on the web dashboard — your game balance merges there automatically. <b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b></p><div class="kv"><span>Your REP</span><b>' + fmt(S.rep) + ' REP</b></div><div class="kv"><span>⏳ Queued payouts</span><b>' + queued.length + ' (' + fmt(queued.reduce((s,p)=>s+p.amount,0)) + ' RPO)</b></div><div class="row-flex mt"><a class="btn btn-sm" href="./index.html#dashboard">💸 Withdraw on the web dashboard</a><button class="btn btn-ghost btn-sm" onclick="bankSync()">🔄 Sync</button><button class="btn btn-ghost btn-sm" onclick="bankDisconnect()">🔌 Disconnect</button></div></div>' + bankDepositHtml();
 }
 /* Bank Deposit panel (user 1 Des 23:01, rate 0.67% user 1 Des 23:15): 0.67%/day simple interest, min
    5,000 RPO, unlock anytime — withdrawal pays 95% (5% cut). The numbers
@@ -1348,9 +1355,13 @@ function bankDepositHtml(){
    NFT queued too, the moment Keplr is connected (autoMintNfts).
    Selling a plot/land back to the house can also transfer its NFT back
    (owner-only, Keplr sign). */
-const RPO_L1_CHAIN_ID = 'rpo-testnet-1';
-const RPO_L1_LCD = '';   // public L1 REST endpoint — empty until Altare is live
-const RPO_L1_RPC = '';   // public L1 RPC endpoint — empty until Altare is live
+/* L1 chain config lives in ONE place: rpo-chain.js (loaded via <script src>
+   above). Switching to mainnet = change chainId + endpoints there only.
+   The fallbacks below keep the game working if that file fails to load
+   (chainId testnet, endpoints empty = the old "node not live yet" state). */
+const RPO_L1_CHAIN_ID = (typeof RPO_CHAIN !== 'undefined' && RPO_CHAIN.chainId) || 'rpo-testnet-1';
+const RPO_L1_LCD = (typeof RPO_CHAIN !== 'undefined' && RPO_CHAIN.rest) || '';   // public L1 REST endpoint — empty until Altare is live
+const RPO_L1_RPC = (typeof RPO_CHAIN !== 'undefined' && RPO_CHAIN.rpc) || '';   // public L1 RPC endpoint — empty until Altare is live
 const RPO_NFT_TEAM = ''; // L1 address the NFT goes to on a sell-back (empty = skip)
 function l1Param(name, def){ try { const u = new URLSearchParams(location.search); return u.get(name) || def; } catch(e){ return def; } }
 function nftLcd(){ return l1Param('l1lcd', RPO_L1_LCD); }
@@ -1360,7 +1371,7 @@ function nftTeam(){ return l1Param('l1team', RPO_NFT_TEAM); }
 // land tiers map from the game's Indonesian names to the chain's English ones.
 const NFT_PLOT_CHAIN = { crop:'crop', livestock:'livestock', mine:'metal' };
 const NFT_LAND_CHAIN = { kecil:'small', sedang:'medium', besar:'large', prime:'prime', distrik:'district' };
-const NFT = { keplrAddr:null, owned:null, ownedAt:0, lcdOk:null, cosmjs:null };
+const NFT = { keplrAddr:null, wallet:null, owned:null, ownedAt:0, lcdOk:null, cosmjs:null };
 function nftClassId(kind, variant){ return kind === 'plot' ? 'plot-' + NFT_PLOT_CHAIN[variant] : 'land-' + NFT_LAND_CHAIN[variant]; }
 function nftL1Re(){ return /^rpo1[0-9a-z]{38,44}$/; }
 // Minimal protobuf writer for the rponft messages (string fields only).
@@ -1395,6 +1406,10 @@ async function nftLoadCosmjs(){
   return NFT.cosmjs;
 }
 function nftChainInfo(){
+  // Central config (rpo-chain.js) with the ?l1lcd= / ?l1rpc= overrides kept
+  // for testing against another node. Falls back to the inline object if
+  // rpo-chain.js failed to load.
+  if (typeof rpoChainInfo === 'function') return rpoChainInfo({ rpc: nftRpc(), rest: nftLcd() });
   return {
     chainId: RPO_L1_CHAIN_ID, chainName: 'RPO Testnet',
     rpc: nftRpc(), rest: nftLcd(),
@@ -1405,19 +1420,41 @@ function nftChainInfo(){
     stakeCurrency: { coinDenom: 'RPO', coinMinimalDenom: 'urpo', coinDecimals: 6 },
   };
 }
-async function nftConnectKeplr(){
-  if (!window.keplr){ toast('Keplr wallet not found — install the Keplr extension first.', true); return false; }
+// Connect a Cosmos wallet for the L1 NFTs (Keplr, Leap, OKX — user 5 Des).
+// Shared logic lives in rpo-chain.js (connectCosmosWallet); the Keplr-only
+// path below is only the fallback if that file failed to load.
+async function nftConnectWallet(key){
+  key = key || 'keplr';
+  if (typeof connectCosmosWallet === 'function'){
+    const res = await connectCosmosWallet(key, window);
+    if (!res.ok){
+      if (res.installed === false) toast(res.name + ' wallet not found — install it first: ' + res.installUrl, true);
+      else toast(res.name + ': ' + (res.error || 'connection failed'), true);
+      return false;
+    }
+    NFT.keplrAddr = res.address;
+    NFT.wallet = res.wallet;
+    toast('🔑 ' + res.name + ' connected: ' + res.address.slice(0, 10) + '…' + res.address.slice(-4));
+    nftFetchOwned();
+    nftAutoMint(); // queue NFTs for plots/land already owned (retroactive auto-mint)
+    return true;
+  }
+  if (key !== 'keplr' || !window.keplr){ toast('Keplr wallet not found — install the Keplr extension first.', true); return false; }
   if (!nftRpc() || !nftLcd()){ toast('The public RPO node is not live yet — NFT display opens with it.', true); return false; }
   try {
     await window.keplr.experimentalSuggestChain(nftChainInfo());
     await window.keplr.enable(RPO_L1_CHAIN_ID);
-    const key = await window.keplr.getKey(RPO_L1_CHAIN_ID);
-    NFT.keplrAddr = key.bech32Address;
+    const k = await window.keplr.getKey(RPO_L1_CHAIN_ID);
+    NFT.keplrAddr = k.bech32Address;
+    NFT.wallet = 'keplr';
     toast('🔑 Keplr connected: ' + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4));
     nftFetchOwned();
     nftAutoMint(); // queue NFTs for plots/land already owned (retroactive auto-mint)
     return true;
   } catch(e){ toast('Keplr: ' + (e.message || 'connection failed'), true); return false; }
+}
+async function nftConnectKeplr(){
+  return nftConnectWallet('keplr');
 }
 async function nftFetchOwned(){
   const lcd = nftLcd();
@@ -1480,7 +1517,21 @@ async function nftAutoMint(){
   await bankEvent('autoMintNfts', { l1Address: NFT.keplrAddr });
 }
 function repConvertCardHtml(){
-  return '<div class="card"><h3>🔄 REP CONVERT RPO <span class="tag">Coming Soon</span></h3><p class="small">Turn your REP into RPO. The conversion opens soon — your REP balance stays yours in the meantime, shown in the Game Bank card above and the ⭐ REP chip in the header.</p><div class="kv"><span>Status</span><b>COMING SOON</b></div></div>';
+  const rate = (typeof S.repConvertRate === 'number' && S.repConvertRate > 0) ? S.repConvertRate : 0;
+  const rateTxt = rate ? ('1 REP = ' + fmt(rate) + ' RPO') : '…';
+  return '<div class="card"><h3>🔄 REP CONVERT RPO</h3><p class="small">Turn your REP into RPO. The rate comes from the Game Bank server — your REP balance is shown in the Game Bank card above and the ⭐ REP chip in the header.</p>' +
+    '<div class="kv"><span>Rate</span><b>' + rateTxt + '</b></div>' +
+    '<div class="kv"><span>Your REP</span><b>' + fmt(S.rep) + ' REP</b></div>' +
+    '<div class="kv"><span>REP to convert</span><b><input id="rep-convert-amount" type="number" min="1" step="1" value="1" style="width:120px"></b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" onclick="repConvert()">🔄 Convert</button>' + (rate ? '<span class="small">You receive ' + fmt(rate) + ' RPO per REP.</span>' : '<span class="small">Rate loading — sync the Game Bank first.</span>') + '</div></div>';
+}
+function repConvert(){
+  const n = Math.floor(Number(document.getElementById('rep-convert-amount').value) || 0);
+  if (!S.repConvertRate || S.repConvertRate <= 0){ toast('Conversion rate is not loaded yet — sync the Game Bank and try again.', true); return; }
+  if (!n || n < 1){ toast('Enter at least 1 REP to convert.', true); return; }
+  if (n > (S.rep || 0)){ toast('Not enough REP. You have ' + fmt(S.rep) + ' REP.', true); return; }
+  if (!BANK.enabled){ toast('Connect the Game Bank to convert REP.', true); return; }
+  bankEvent('repConvert', {rep: n});
 }
 function nftCardHtml(){
   let h = '<div class="card"><h3>🖼️ My NFTs <span class="tag">L1 Cosmos</span></h3>';
@@ -1499,29 +1550,31 @@ function nftCardHtml(){
   if (!nftLcd()){
     h += '<p class="small">⏳ Minting and NFT display open when the public RPO node is live (Altare). Your plots and land are safe in the game meanwhile — their NFTs will be minted automatically once the node is live.</p>';
   } else if (!NFT.keplrAddr){
-    h += '<button class="btn btn-sm" onclick="nftConnectKeplr()">🔑 Connect Keplr to see your NFTs</button>';
+    h += '<p class="small">Connect a Cosmos wallet to see your NFTs (your Plot &amp; Land NFTs are minted to your rpo1... address).</p><div class="row-flex mt"><button class="btn btn-sm" onclick="nftConnectWallet(\'keplr\')">🔑 Keplr</button><button class="btn btn-sm" onclick="nftConnectWallet(\'leap\')">🌙 Leap</button><button class="btn btn-sm" onclick="nftConnectWallet(\'okx\')">⬢ OKX Wallet</button></div>';
   } else if (NFT.owned === null){
     h += '<p class="small">Loading your NFTs…</p>';
     setTimeout(nftFetchOwned, 0);
   } else if (NFT.owned.length === 0){
-    h += '<p class="small">No NFTs yet on ' + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4) + ' — buy a plot or land and its NFT will be minted automatically as proof of ownership.</p>';
+    h += '<p class="small">No NFTs yet on ' + (NFT.wallet ? NFT.wallet + ' ' : '') + NFT.keplrAddr.slice(0, 10) + '…' + NFT.keplrAddr.slice(-4) + ' — buy a plot or land and its NFT will be minted automatically as proof of ownership.</p>';
   } else {
     h += NFT.owned.map((t) => '<div class="kv"><span>🖼️ ' + t.class_id + '-' + t.token_id + ' <span class="tag">' + (t.origin || '') + '</span></span><b>' + fmt(Number(t.price_urpo || 0) / 1000000) + ' RPO</b></div>').join('');
   }
   return h + '</div>';
 }
 
-/* ---------- external deposit (user 2 Des): BNB / USDT / RPO -> Game Bank ----------
-   Same flow as the web dashboard (index.html): send to the deposit contract on
-   BSC, the Worker verifies the Deposit event on-chain and credits the Game
-   Bank in RPO (RPO 1:1, USDT 1 = 1,428 RPO, BNB at market price / $0.0007).
-   Min credit 100 RPO, 1 tx credits exactly once. Deposit once, spend many
-   times in the game. */
-const DEPOSIT_SELECTOR_BNB = '0x42220f34';
-const DEPOSIT_SELECTOR_TOKEN = '0x338b5dea';
-const APPROVE_SELECTOR = '0x095ea7b3';
+/* ---------- direct pay for plots / land (user 4 Des): pay RPO on BSC ----------
+   The external deposit (BNB / USDT / RPO -> Game Bank) was CANCELLED by the
+   user 4 Des — its code is deleted. What replaces it
+   for players short on Game Bank balance: pay the plot/land price DIRECTLY
+   in RPO on BSC (ERC20 transfer, NO approve) to the receiver from
+   GET /api/pay/info, then POST /api/pay/submit with the tx hash + signature.
+   The Worker verifies the transfer on-chain and credits the plot/land to
+   the Game Bank. Prices ALWAYS come from /api/pay/info (never hardcoded
+   here) — the game constants (FARM_PLOT_PRICE / LAND prices) are only the
+   display copy. Same wallet/chain/receipt pattern as rentRig (index.html). */
+const TRANSFER_SELECTOR = '0xa9059cbb'; // transfer(address,uint256)
 function hexPad32(h){ return String(h).replace(/^0x/, '').padStart(64, '0'); }
-async function gameDepositWaitForReceipt(txHash){
+async function gamePayWaitForReceipt(txHash){
   for (let i=0;i<20;i++){
     await new Promise(r=>setTimeout(r, 3000));
     try {
@@ -1531,7 +1584,7 @@ async function gameDepositWaitForReceipt(txHash){
   }
   return null;
 }
-async function gameDepositEnsureChain(chainId){
+async function gamePayEnsureChain(chainId){
   const want = '0x' + Number(chainId).toString(16);
   try {
     const cur = await window.ethereum.request({ method:'eth_chainId' });
@@ -1539,54 +1592,59 @@ async function gameDepositEnsureChain(chainId){
     await window.ethereum.request({ method:'wallet_switchEthereumChain', params:[{chainId:want}] });
     return true;
   } catch(e){
-    toast('Switch your wallet to chain ' + chainId + ' (BSC testnet) to deposit.', true);
+    toast('Switch your wallet to chain ' + chainId + ' (BSC testnet) to pay.', true);
     return false;
   }
 }
-async function gameDeposit(){
+// kind: 'plot-crop' | 'plot-livestock' | 'plot-mine' | 'land-kecil' |
+// 'land-sedang' | 'land-besar' | 'land-prime' | 'land-distrik' — land kinds
+// use the Indonesian tier keys as-is (NOT the English NFT class suffixes:
+// the NFT class is land-small, the pay kind is land-kecil).
+// Price is read from /api/pay/info — never hardcoded in the client.
+async function gamePayDirect(kind){
   if (!BANK.enabled || !BANK.wallet || !window.ethereum){ toast('Connect your wallet first (Game Bank).', true); return; }
   let info;
-  try { info = await bankFetch('/api/deposit/info'); }
-  catch(e){ toast('Deposit service unreachable — try again in a moment.', true); return; }
-  if (!info.ok){ toast('Deposits are not configured yet.', true); return; }
+  try { info = await bankFetch('/api/pay/info'); }
+  catch(e){ toast('Payment service unreachable — try again in a moment.', true); return; }
+  if (!info.ok || !info.prices || info.prices[kind] === undefined || !info.receiver || !info.rpo){ toast('Direct payment is not configured yet.', true); return; }
+  const price = Number(info.prices[kind]);
+  if (!price || price <= 0){ toast('Direct payment is not configured for this item yet.', true); return; }
   const chainId = info.chainId || 97;
-  if (!(await gameDepositEnsureChain(chainId))) return;
-  let tokenChoice = prompt('Deposit to your Game Bank (min 100 RPO credited).\nRates: RPO 1:1 · 1 USDT = 1,428 RPO · BNB at market price / $0.0007.\nWhich token? Type BNB, USDT or RPO:', 'RPO');
-  if (tokenChoice === null) return;
-  tokenChoice = String(tokenChoice).trim().toUpperCase();
-  if (tokenChoice !== 'BNB' && tokenChoice !== 'USDT' && tokenChoice !== 'RPO'){ toast('Choose BNB, USDT or RPO.', true); return; }
-  const raw = prompt('Amount of ' + tokenChoice + ' to deposit:', tokenChoice === 'RPO' ? '1000' : tokenChoice === 'USDT' ? '1' : '0.01');
-  if (raw === null) return;
-  const amount = Number(raw);
-  if (!amount || amount <= 0){ toast('Enter an amount greater than 0.', true); return; }
-  const amountWei = BigInt(Math.round(amount * 1e18));
-  const est = tokenChoice === 'RPO' ? amount : tokenChoice === 'USDT' ? amount / 0.0007 : null;
-  if (est !== null && est < 100){ toast('That deposits only ~' + fmt(est) + ' RPO — minimum credit is 100 RPO.', true); return; }
-  if (!confirm('Deposit ' + fmt(amount) + ' ' + tokenChoice + ' to the deposit contract?' + (est !== null ? ' You will be credited ~' + fmt(est) + ' RPO.' : ' BNB is converted at the market price — the Worker tells you the exact credit after.') + ' You pay the gas.')) return;
+  if (!(await gamePayEnsureChain(chainId))) return;
+  const label = kind.indexOf('plot-') === 0 ? kind.slice(5) + ' plot' : kind.slice(5) + ' land';
+  if (!confirm('Pay ' + fmt(price) + ' RPO directly from your wallet on BSC for a ' + label + '? The RPO goes straight to the Game Bank receiver and the ' + label + ' is credited to your Game Bank. You pay the gas.')) return;
   try {
-    let txHash;
-    if (tokenChoice === 'BNB'){
-      txHash = await window.ethereum.request({ method:'eth_sendTransaction', params:[{from:BANK.wallet, to:info.deposit, value:'0x' + amountWei.toString(16), data:DEPOSIT_SELECTOR_BNB}] });
-    } else {
-      const tokenAddr = tokenChoice === 'USDT' ? info.tokens.usdt : info.tokens.rpo;
-      const approveData = APPROVE_SELECTOR + hexPad32(info.deposit) + hexPad32(amountWei.toString(16));
-      const approveTx = await window.ethereum.request({ method:'eth_sendTransaction', params:[{from:BANK.wallet, to:tokenAddr, data:approveData}] });
-      toast('✅ Approval sent (' + approveTx.slice(0, 18) + '…) — waiting for confirmation, then the deposit…');
-      const approveRc = await gameDepositWaitForReceipt(approveTx);
-      if (!approveRc || (approveRc.status !== '0x1' && approveRc.status !== '1')){ toast('Approval failed on-chain — deposit cancelled.', true); return; }
-      const depositData = DEPOSIT_SELECTOR_TOKEN + hexPad32(tokenAddr) + hexPad32(amountWei.toString(16));
-      txHash = await window.ethereum.request({ method:'eth_sendTransaction', params:[{from:BANK.wallet, to:info.deposit, data:depositData}] });
-    }
-    toast('💰 Deposit sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
-    const rc = await gameDepositWaitForReceipt(txHash);
-    if (!rc){ toast('Deposit sent (' + txHash.slice(0, 18) + '…) but still confirming — submit the tx hash again in a moment if it is not credited.', true); return; }
-    if (rc.status !== '0x1' && rc.status !== '1'){ toast('Deposit failed on-chain (tx ' + txHash.slice(0, 18) + '…). Nothing was credited.', true); return; }
-    const message = 'RPO Game Bank deposit: ' + txHash;
+    const amountWei = BigInt(Math.round(price * 1e18));
+    const data = TRANSFER_SELECTOR + hexPad32(info.receiver) + hexPad32(amountWei.toString(16));
+    const txHash = await window.ethereum.request({ method:'eth_sendTransaction', params:[{from:BANK.wallet, to:info.rpo, data}] });
+    toast('💳 Payment sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
+    const rc = await gamePayWaitForReceipt(txHash);
+    if (!rc){ toast('Payment sent (' + txHash.slice(0, 18) + '…) but still confirming — try again in a moment if it is not credited.', true); return; }
+    if (rc.status !== '0x1' && rc.status !== '1'){ toast('Payment failed on-chain (tx ' + txHash.slice(0, 18) + '…). Nothing was credited.', true); return; }
+    const message = 'RPO Game Bank pay: ' + kind + ' ' + txHash;
     const signature = await window.ethereum.request({ method:'personal_sign', params:[message, BANK.wallet] });
-    const j = await bankFetch('/api/deposit/submit', {wallet:BANK.wallet, txHash, message, signature});
-    toast('✅ ' + (j.message || 'Deposit credited.'));
+    const j = await bankFetch('/api/pay/submit', {wallet:BANK.wallet, kind, txHash, message, signature});
+    toast('✅ ' + (j.message || 'Payment credited.'));
     bankSync();
-  } catch(e){ toast('Deposit failed: ' + (e.message || e), true); }
+  } catch(e){ toast('Payment failed: ' + (e.message || e), true); }
+}
+// Plot kinds in the game ('crop' | 'livestock' | 'mine') map to pay kinds;
+// land tiers ('kecil' | 'sedang' | 'besar' | 'prime' | 'distrik') are used
+// as-is: pay kind = 'land-' + tier. (Mine plots pay as 'plot-mine', NOT
+// 'plot-metal' — the NFT class is plot-metal, the pay kind is plot-mine.)
+const PAY_PLOT_KIND = { crop:'plot-crop', livestock:'plot-livestock', mine:'plot-mine' };
+function gamePayDirectPlot(kind){ return gamePayDirect(PAY_PLOT_KIND[kind] || ('plot-' + kind)); }
+function gamePayDirectLand(tier){ return gamePayDirect('land-' + tier); }
+// Button HTML for the direct-pay option. Shown only when the Game Bank is
+// connected AND the server balance is below the price — otherwise the
+// normal Buy button (paid from the balance) is the way to buy.
+function payPlotBtnHtml(kind){
+  if (!BANK.enabled || S.rpo >= FARM_PLOT_PRICE) return '';
+  return '<button class="btn btn-ghost btn-sm btn-block mt" onclick="gamePayDirectPlot(\''+kind+'\')">💳 Pay directly with RPO (BSC)</button>';
+}
+function payLandBtnHtml(tier){
+  if (!BANK.enabled || S.rpo >= LAND[tier].price) return '';
+  return '<button class="btn btn-ghost btn-sm btn-block mt" onclick="gamePayDirectLand(\''+tier+'\')">💳 Pay directly with RPO (BSC)</button>';
 }
 
 /* ---------- economy helpers ---------- */
@@ -1878,7 +1936,7 @@ function renderMarket(){
       '<div class="kv"><span>Owned</span><b>'+owned+' plot'+(owned===1?'':'s')+'</b></div>' +
       '<div class="small">Break-even '+Math.round(L.price/L.yield)+' days. Land + '+L.shopName+' in one package — no separate build. Sell back to the team anytime for 95% (5% cut).</div>' +
       '<div class="row-flex mt"><button class="btn btn-block" onclick="buyLand(\''+k+'\')" '+((afford&&!soldOut)?'':'disabled')+'>'+(soldOut?'Sold out':(afford?'Buy Land':'Not enough RPO'))+'</button>' +
-      '<button class="btn btn-ghost btn-sm" onclick="sellOldestLand(\''+k+'\')" '+(owned>0?'':'disabled')+'>💰 Sell — '+fmt(sellVal)+' RPO</button></div></div>';
+      '<button class="btn btn-ghost btn-sm" onclick="sellOldestLand(\''+k+'\')" '+(owned>0?'':'disabled')+'>💰 Sell — '+fmt(sellVal)+' RPO</button></div>' + payLandBtnHtml(k) + '</div>';
   }).join('');
   $('#market-mats').innerHTML = Object.keys(MATS).map(k=>{
     const m = MATS[k];
@@ -2084,20 +2142,20 @@ function renderFarm(){
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
       '<div class="kv"><span>Max capacity (1 plot)</span><b>5 beds · 33,000 RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
-      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>' +
+      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' + payPlotBtnHtml('crop') + '</div>' +
       '<div class="card"><h3>🐄 Buy a Livestock Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
       '<p class="small">One livestock plot gives <b>33,000 RPO of barn capacity</b>. Buy it, then build a barn (5 wood + 2 stone) and raise animals — we buy their produce back from you.</p>' +
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
       '<div class="kv"><span>Max capacity (1 plot)</span><b>33,000 RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
       '<p class="small">No RPO yet? Mine with the Free rig, do the daily check-in, quiz and quests on the Mining page — or buy RPO on Trade / Swap.</p>' +
-      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>' +
+      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' + payPlotBtnHtml('livestock') + '</div>' +
       '<div class="card"><h3>🔩 Buy a Metal Plot <span class="tag">'+fmt(FARM_PLOT_PRICE)+' RPO</span></h3>' +
       '<p class="small">One metal plot gives <b>33,000 RPO of tool capacity</b>. Buy it, then buy pickaxes — they mine ore every day and we buy the ore back from you. No barn needed.</p>' +
       '<div class="kv"><span>Plot price</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
       '<div class="kv"><span>Max capacity (1 plot)</span><b>33,000 RPO</b></div>' +
       '<div class="kv"><span>Your balance</span><b>'+fmt(S.rpo)+' RPO</b></div>' +
-      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">🔩 Buy Metal Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+      '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">🔩 Buy Metal Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' + payPlotBtnHtml('mine') + '</div>';
     renderGardens(); renderLivestock(); renderMining(); renderFarmSeeds();
     $('#farm-workers').innerHTML = '<h3>🔒 Workers locked</h3><p class="small">Buy your farm plot first.</p>';
 
@@ -2123,19 +2181,19 @@ function renderFarm(){
     '<div class="card"><h3>🌱 Crop Plots <span class="tag">'+cropPlots()+' owned</span></h3>' +
     '<p class="small">Each crop plot adds room for 5 more garden beds + 33,000 RPO crop value cap. Beds now: '+bedCapacity()+'.</p>' +
     '<div class="kv"><span>Extra crop plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
-    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Another Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
+    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Another Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' + payPlotBtnHtml('crop') +
     '<p class="small mt">Sell a crop plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered crop plot is sold — it must be empty (no beds, no crops, no active robot) and your crops must still fit the capacity you keep.</p>' +
     '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'crop\')">💰 Sell a Crop Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
     '<div class="card"><h3>🐄 Livestock Plots <span class="tag">'+livestockPlots()+' owned</span></h3>' +
     '<p class="small">Each livestock plot adds 33,000 RPO of barn capacity. Capacity now: '+fmt(livestockCap())+' RPO.</p>' +
     '<div class="kv"><span>Extra livestock plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
-    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Another Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
+    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'livestock\')">🐄 Buy Another Livestock Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' + payPlotBtnHtml('livestock') +
     '<p class="small mt">Sell a livestock plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered livestock plot is sold — it must have no active robot and your animals must still fit the capacity you keep.</p>' +
     '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'livestock\')">💰 Sell a Livestock Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
     '<div class="card"><h3>🔩 Metal Plots <span class="tag">'+minePlots()+' owned</span></h3>' +
     '<p class="small">Each metal plot adds 33,000 RPO of tool capacity. Capacity now: '+fmt(toolCap())+' RPO.</p>' +
     '<div class="kv"><span>Extra metal plot</span><b>'+fmt(FARM_PLOT_PRICE)+' RPO</b></div>' +
-    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">🔩 Buy Another Metal Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' +
+    '<button class="btn btn-block mt" onclick="buyFarmPlot(\'mine\')">🔩 Buy Another Metal Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' + payPlotBtnHtml('mine') +
     '<p class="small mt">Sell a metal plot back for '+fmt(FARM_PLOT_SELLBACK)+' RPO (95% of 1,000). The highest-numbered metal plot is sold — it must have no active robot and your tools must still fit the capacity you keep.</p>' +
     '<button class="btn btn-ghost btn-sm mt" onclick="sellFarmPlot(\'mine\')">💰 Sell a Metal Plot — '+fmt(FARM_PLOT_SELLBACK)+' RPO</button></div>' +
     '<div class="card"><h3>🤖 Robots — '+fmt(ROBOT_RENT)+' RPO / 10 days per plot</h3>' +
@@ -2166,7 +2224,7 @@ function renderFarm(){
           '<div class="kv"><span>Profit per plant</span><b>+'+fmt(profit)+' RPO</b></div>' +
           '<div class="kv"><span>Grows in</span><b>7 days</b></div>' +
           '<div class="kv"><span>Team stock</span><b>'+fmt(getStock().seeds[k]||0)+' left</b></div></div>';
-      }).join('') + '<div class="card"><h3>🌱 Buy a Crop Plot</h3><p class="small">One crop plot is 1,000 RPO and gives 5 garden beds.</p><button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button></div>';
+      }).join('') + '<div class="card"><h3>🌱 Buy a Crop Plot</h3><p class="small">One crop plot is 1,000 RPO and gives 5 garden beds.</p><button class="btn btn-block mt" onclick="buyFarmPlot(\'crop\')">🌱 Buy Crop Plot — '+fmt(FARM_PLOT_PRICE)+' RPO</button>' + payPlotBtnHtml('crop') + '</div>';
       return;
     }
     const b = S.farm.built, now = Date.now();
@@ -2341,18 +2399,29 @@ function plantCropBed(i, qty){
   // Team seed stock (local demo): seeds are finite — planting takes them from stock.
   const st = getStock();
   if ((st.seeds[k]||0) < qty){ toast('🌱 '+c.name+' seeds are sold out — the team stock is empty. Sell a crop back and it returns to stock.', true); return; }
-  if (S.rpo < cash){ toast('Not enough RPO. '+qty+'× '+c.name+' seeds cost '+fmt(cash)+' RPO (+ 1 fertilizer + 1 water each from inventory).', true); return; }
-  // planting needs fertilizer + water (bought from us in the Market) — the crop takes 7 days to grow
-  if ((S.inventory.fertilizer||0) < qty){ toast('🌱 Buy Fertilizer in the Market first (200 RPO). Every plant needs 1 fertilizer.', true); return; }
-  if ((S.inventory.water||0) < qty){ toast('💧 Buy Water in the Market first (100 RPO). Every plant needs 1 water.', true); return; }
+  // Robot unique ability (user 5 Des 03:44 WIB): a plot with an active robot
+  // waters + fertilizes its crops automatically at planting — the player still
+  // pays the materials (200 fertilizer + 100 water per plant, from balance)
+  // but needs NO Fertilizer/Water in inventory for that plot. Jack does NOT
+  // do this. (Bank mode: the server enforces this; this is the local-demo mirror.)
+  const robot = robotOnPlot(Math.floor(i / FARM_BEDS_PER_PLOT), 'crop');
+  const matCost = 300 * qty; // fertilizer 200 + water 100 per plant
+  if (robot) {
+    if (S.rpo < cash + matCost){ toast('Not enough RPO. '+qty+'× '+c.name+' seeds cost '+fmt(cash)+' RPO + '+fmt(matCost)+' RPO fertilizer + water (the robot applies them).', true); return; }
+  } else {
+    if (S.rpo < cash){ toast('Not enough RPO. '+qty+'× '+c.name+' seeds cost '+fmt(cash)+' RPO (+ 1 fertilizer + 1 water each from inventory).', true); return; }
+    // planting needs fertilizer + water (bought from us in the Market) — the crop takes 7 days to grow
+    if ((S.inventory.fertilizer||0) < qty){ toast('🌱 Buy Fertilizer in the Market first (200 RPO). Every plant needs 1 fertilizer.', true); return; }
+    if ((S.inventory.water||0) < qty){ toast('💧 Buy Water in the Market first (100 RPO). Every plant needs 1 water.', true); return; }
+  }
   // crop capacity is the TOTAL RPO VALUE of growing crops (33,000 per plot) — not bed count
   if (growingCropValue() + cost > cropCap()){ toast('🌱 Crop capacity full! Growing crops are capped at '+fmt(cropCap())+' RPO total cost ('+cropPlots()+' crop plot'+(cropPlots()===1?'':'s')+' x 33,000) — now '+fmt(growingCropValue())+' RPO. Harvest something first or buy another crop plot.', true); return; }
-  S.rpo -= cash;
-  S.inventory.fertilizer -= qty; S.inventory.water -= qty;
+  if (robot) S.rpo -= (cash + matCost);
+  else { S.rpo -= cash; S.inventory.fertilizer -= qty; S.inventory.water -= qty; }
   st.seeds[k] -= qty; // seeds leave the team stock when planted
-  S.farm.crops.push({crop:k, qty, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false});
+  S.farm.crops.push({crop:k, qty, plantedAt:Date.now(), readyAt:Date.now()+c.hours*HOUR, bed:i, withered:false, ...(robot ? {robotWatered:true} : {})});
   save(); render();
-  toast(c.emoji+' Planted '+qty+'× '+c.name+' in Bed '+(i+1)+' (seed '+fmt(cash)+' RPO + fertilizer + water)! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO).');
+  toast(c.emoji+' Planted '+qty+'× '+c.name+' in Bed '+(i+1)+' (seed '+fmt(cash)+' RPO + '+(robot ? '🤖 robot watered + fertilized, '+fmt(matCost)+' RPO from balance — no inventory needed' : 'fertilizer + water')+')! Ready in 7 days — harvest it within 24h after it is ready or it will wither. Sell it to us for '+fmt(c.sell*qty)+' RPO (profit +'+fmt((c.sell-c.seed-300)*qty)+' RPO).');
 }
 function harvestCropBed(i){
   if (BANK.enabled) return bankEvent('harvestCrop', {bed: i});
@@ -3149,7 +3218,7 @@ function mapInteractables(){
     {key:'market', x:17*TILE, y:6.2*TILE, label:'🛒 Open Market', zone:'Market Square', run:()=>{ switchTab('market'); toast('🛒 Welcome to the Market!'); }},
     {key:'materials', x:22*TILE, y:6.2*TILE, label:'🧱 Buy Materials', zone:'Market Square', run:()=>{ switchTab('market'); toast('🧱 Building materials — sold by the team.'); }},
     {key:'restaurant', x:17*TILE, y:10.2*TILE, label:'🍽️ Restaurant', zone:'Market Square', run:()=>{ switchTab('facilities'); toast('🍽️ Hungry? Buy a meal at the Restaurant.'); }},
-    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Game Bank', zone:'Market Square', run:()=>{ switchTab('bank'); toast('🏦 Game Bank — deposit BNB / USDT / RPO, or save RPO for 0.67%/day.'); }},
+    {key:'bank', x:22*TILE, y:10.2*TILE, label:'🏦 Game Bank', zone:'Market Square', run:()=>{ switchTab('bank'); toast('🏦 Game Bank — save RPO for 0.67%/day.'); }},
     {key:'hospital', x:17*TILE, y:14.2*TILE, label:'🏥 Hospital', zone:'Civic Center', run:()=>{ if (S.sick || S.health<10) heal(); else { switchTab('facilities'); toast('🏥 You are healthy!'); } }},
     {key:'petshop', x:4*TILE, y:14.2*TILE, label:'🐾 Pet Shop', zone:'Civic Center', run:()=>{ switchTab('facilities'); toast('🐾 Adopt a pet!'); }},
     {key:'offices', x:9*TILE, y:14.2*TILE, label:'🏛️ Civic Center', zone:'Civic Center', run:()=>toast('🏛️ The Civic Center hosts festivals and gatherings.')},

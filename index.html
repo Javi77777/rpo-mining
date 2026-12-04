@@ -493,11 +493,21 @@
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
         <button class="btn btn-ghost" id="collectMiningBtn">Collect Mining</button>
-        <button class="btn btn-ghost" id="depositBtn">Deposit BNB / USDT / RPO</button>
         <button class="btn btn-ghost" id="connectBankBtn">Connect Game Bank</button>
-        <span class="dash-note"><b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b> Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet. Deposit: send BNB, USDT or RPO to the deposit contract and it is credited to your Game Bank in RPO (min 100 RPO credited) — spend it on plots, land, livestock and seeds.</span>
+        <span class="dash-note"><b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b> Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet.</span>
       </div>
       <p class="dash-note" id="miningPendingNote"></p>
+      <div class="bank-form" id="l1WalletCard">
+        <h3>🔑 L1 Wallet (Cosmos) — for your Plot &amp; Land NFTs</h3>
+        <p class="bank-hint">Your Plot and Land NFTs live on the RPO chain (L1 Cosmos). Connect a Cosmos wallet so your NFTs can be minted to your rpo1... address. Chain: RPO Testnet (rpo-testnet-1).</p>
+        <div class="bank-row" id="l1WalletBtns">
+          <button class="btn" id="l1ConnectKeplr" type="button">🔑 Keplr</button>
+          <button class="btn" id="l1ConnectLeap" type="button">🌙 Leap</button>
+          <button class="btn" id="l1ConnectOkx" type="button">⬢ OKX Wallet</button>
+        </div>
+        <p class="bank-preview" id="l1WalletStatus">Not connected.</p>
+        <button class="btn btn-ghost" id="l1WalletDisconnectBtn" type="button" hidden>Disconnect L1 wallet</button>
+      </div>
       <div class="bank-form" id="withdrawForm" hidden>
         <label>Amount to withdraw (RPO)
           <input id="withdrawAmount" type="number" min="1000" step="1" inputmode="numeric" placeholder="1000" value="1000">
@@ -508,28 +518,6 @@
           <button class="btn btn-ghost" id="withdrawCancelBtn" type="button">Cancel</button>
         </div>
         <p class="bank-hint">Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD — earn 150 REP again for your next WD) · 3% fee (you receive 97%) · maximum 50,000 RPO net per withdrawal. The payout is signed by the Worker and claimed on-chain from the vault — you pay the gas.</p>
-      </div>
-      <div class="bank-form" id="depositForm" hidden>
-        <div class="token-pick" id="depositTokenPick">
-          <button class="btn btn-sm" id="depositTokenRpo" type="button">RPO</button>
-          <button class="btn btn-sm btn-ghost" id="depositTokenUsdt" type="button">USDT</button>
-          <button class="btn btn-sm btn-ghost" id="depositTokenBnb" type="button">BNB</button>
-        </div>
-        <label>Amount
-          <input id="depositAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="1000">
-        </label>
-        <p class="bank-preview" id="depositPreview"></p>
-        <div class="bank-row">
-          <button class="btn" id="depositSendBtn" type="button">Send Deposit</button>
-          <button class="btn btn-ghost" id="depositCancelBtn" type="button">Cancel</button>
-        </div>
-        <p class="bank-hint">Rates: RPO 1:1 · 1 USDT ≈ 1,428 RPO · BNB at market price / $0.0007. Minimum credit 100 RPO. You pay the gas.</p>
-        <label>Already sent a deposit? Paste the tx hash to credit it
-          <input id="depositTxHash" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="bank-row">
-          <button class="btn btn-ghost" id="depositSubmitHashBtn" type="button">Submit tx hash</button>
-        </div>
       </div>
       <div id="pendingPayouts"></div>
     </div>
@@ -613,8 +601,13 @@
     <p class="sub" style="font-size: 0.8rem; color: #ef4444;">"Trade RPO on the order book, or swap instantly via the AMM. The team does not trade — players trade with each other, and any liquidity comes from players."</p>
     <div class="earn-card" style="margin-top:16px; margin-bottom:16px;">
       <h3>🔄 REP CONVERT RPO</h3>
-      <p>Turn your REP into RPO. The conversion opens soon — your REP balance stays yours in the meantime.</p>
-      <div class="earn-reward">COMING SOON</div>
+      <p>Turn your REP into RPO. <span id="repConvertRateText">Rate loading — connect your Game Bank to load the conversion rate.</span></p>
+      <div class="earn-reward" id="repConvertRate">…</div>
+      <label>REP to convert
+        <input id="repConvertAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="1">
+      </label>
+      <button class="btn" id="repConvertBtn" type="button">Convert REP to RPO</button>
+      <p class="dash-note" id="repConvertNote"></p>
     </div>
     <p class="sub" style="color: var(--amber); font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
     <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining and game, 1 percent machine insurance, 10 percent holders, 8 percent team, 6 percent marketing, 3 percent partnerships, 2 percent community">
@@ -757,6 +750,7 @@
 
 <div id="toast"></div>
 
+<script src="./rpo-chain.js"></script>
 <script>
   // ---- Rig catalog ----
   // RPO per 10 days FINAL 4 Dec 2026 — dailyRPO = per-10-days / 10.
@@ -958,7 +952,19 @@
   // local 'rpo_rep' key (mirrored by game.html save()). Re-reads localStorage
   // fresh — the cached repBalance var goes stale when the game updates REP.
   // Also updates the Earn-section teaser count so every REP display matches.
-  function renderRep() { var el = document.getElementById('dashRep'); var v; if (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') { v = bankState.rep; } else { try { v = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0; } catch(e){ v = repBalance; } } if (el) el.innerHTML = v.toLocaleString('en-US') + ' <small>REP</small>'; var er = document.getElementById('earnRep'); if (er) er.textContent = v.toLocaleString('en-US') + ' REP'; }
+  function renderRep() { var el = document.getElementById('dashRep'); var v; if (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') { v = bankState.rep; } else { try { v = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0; } catch(e){ v = repBalance; } } if (el) el.innerHTML = v.toLocaleString('en-US') + ' <small>REP</small>'; var er = document.getElementById('earnRep'); if (er) er.textContent = v.toLocaleString('en-US') + ' REP'; renderRepConvert(); }
+  // REP convert rate comes ONLY from the server (/api/state snapshot in
+  // bankState.repConvertRate) — the client never hardcodes it. Missing/0 =
+  // not loaded yet: show '…' until a sync brings the rate.
+  function renderRepConvert() {
+    var rate = (typeof bankState !== 'undefined' && bankState && typeof bankState.repConvertRate === 'number') ? bankState.repConvertRate : 0;
+    var rateEl = document.getElementById('repConvertRate');
+    if (rateEl) rateEl.textContent = rate > 0 ? '1 REP = ' + rate + ' RPO' : '…';
+    var txt = document.getElementById('repConvertRateText');
+    if (txt) txt.textContent = rate > 0 ? 'Rate: 1 REP = ' + rate + ' RPO.' : 'Rate loading — connect your Game Bank to load the conversion rate.';
+    var note = document.getElementById('repConvertNote');
+    if (note) note.textContent = rate > 0 ? 'You receive ' + rate + ' RPO per REP.' : '';
+  }
   function addRep(n) { if (!n) return; repBalance += n; localStorage.setItem('rpo_rep', String(repBalance)); renderRep(); }
 
   var owned = loadOwned();
@@ -1207,6 +1213,56 @@
   renderWallet();
   setTimeout(syncGameBalance, 0); // after the whole script runs (GAME_BANK_URL is assigned below)
   setInterval(syncGameBalance, 60000);
+
+
+  // ---- L1 wallet (Cosmos) — for Plot & Land NFTs (user 5 Des) ----
+  // Chain config lives in ONE place: rpo-chain.js (RPO_CHAIN). Only the 3
+  // main Cosmos wallets: Keplr, Leap, OKX (no Bitget, no MetaMask Snap).
+  // The L1 address is saved in localStorage so the dashboard remembers it;
+  // the game reads it when buying a plot/land so its NFT can be minted.
+  var l1Wallet = null;
+  try { l1Wallet = JSON.parse(localStorage.getItem('rpo_l1_wallet') || 'null'); } catch (e) { l1Wallet = null; }
+  function l1WalletShort() { return l1Wallet && l1Wallet.address ? l1Wallet.address.slice(0, 10) + '...' + l1Wallet.address.slice(-4) : ''; }
+  function renderL1Wallet() {
+    var st = document.getElementById('l1WalletStatus');
+    var disc = document.getElementById('l1WalletDisconnectBtn');
+    if (l1Wallet && l1Wallet.address) {
+      st.textContent = 'Connected: ' + (l1Wallet.name || l1Wallet.wallet) + ' ' + l1Wallet.address;
+      disc.hidden = false;
+    } else {
+      st.textContent = 'Not connected.';
+      disc.hidden = true;
+    }
+  }
+  function setL1Wallet(res) {
+    l1Wallet = res && res.address ? { wallet: res.wallet, name: res.name, address: res.address } : null;
+    if (l1Wallet) localStorage.setItem('rpo_l1_wallet', JSON.stringify(l1Wallet));
+    else localStorage.removeItem('rpo_l1_wallet');
+    renderL1Wallet();
+  }
+  async function connectL1Wallet(key) {
+    if (typeof connectCosmosWallet !== 'function') {
+      showToast('L1 wallet support failed to load (rpo-chain.js). Refresh the page.');
+      return false;
+    }
+    var res = await connectCosmosWallet(key, window);
+    if (!res.ok) {
+      if (res.installed === false) showToast(res.name + ' wallet not found — install it first: ' + res.installUrl);
+      else showToast(res.name + ': ' + (res.error || 'connection failed'));
+      return false;
+    }
+    setL1Wallet(res);
+    showToast(res.name + ' connected: ' + l1WalletShort());
+    return true;
+  }
+  document.getElementById('l1ConnectKeplr').addEventListener('click', function () { connectL1Wallet('keplr'); });
+  document.getElementById('l1ConnectLeap').addEventListener('click', function () { connectL1Wallet('leap'); });
+  document.getElementById('l1ConnectOkx').addEventListener('click', function () { connectL1Wallet('okx'); });
+  document.getElementById('l1WalletDisconnectBtn').addEventListener('click', function () {
+    setL1Wallet(null);
+    showToast('L1 wallet disconnected.');
+  });
+  renderL1Wallet();
 
 
   // ---- Earn RPO (check-in, quests) — rewards from the ecosystem allocation ----
@@ -1563,9 +1619,11 @@
   // Jalur B: paid rig rental — pay the exact USDT rent on BSC, then submit the
   // tx hash; the Worker verifies the transfer on-chain and records the rental.
   // Gated by RENT_LIVE (user decision: paid rentals open at mainnet launch).
+  // The receiver + USDT token + chain come from the server (/api/rent/info) —
+  // NEVER hardcoded here: on mainnet the receiver is the dedicated
+  // rent-receiver wallet (user 5 Des 03:47), on testnet the deployer. The
+  // client and the Worker always agree on where the rent goes.
   var RENT_LIVE = false;
-  var RENT_RECEIVER_TESTNET = '0x46D874325F2009F4C10199f466e257324b6a2a09';
-  var MOCK_USDT_TESTNET = '0x8088317786CE77DAa5AfCA8a4B0fB42c1Fec8283';
   var TRANSFER_SELECTOR = '0xa9059cbb'; // transfer(address,uint256)
   async function rentRig(rig) {
     if (!RENT_LIVE) {
@@ -1573,12 +1631,18 @@
       return;
     }
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
-    if (!(await ensureVaultChain(97))) return; // BSC testnet until the mainnet rent contract is live
+    var info;
+    try {
+      var rinfo = await fetch(GAME_BANK_URL + '/api/rent/info');
+      info = await rinfo.json();
+      if (!rinfo.ok || !info.receiver || !info.usdt || !info.chainId) throw new Error('rent not configured');
+    } catch (e) { showToast('Could not load rent info — try again in a moment.'); return; }
+    if (!(await ensureVaultChain(info.chainId))) return;
     var amountWei = BigInt(Math.round(rig.rent * 100)) * 10n ** 16n; // exact rent, cents math
-    var data = TRANSFER_SELECTOR + hexPad32(RENT_RECEIVER_TESTNET) + hexPad32(amountWei.toString(16));
+    var data = TRANSFER_SELECTOR + hexPad32(info.receiver) + hexPad32(amountWei.toString(16));
     var txHash;
     try {
-      txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: MOCK_USDT_TESTNET, data: data }] });
+      txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: info.usdt, data: data }] });
     } catch (e) { showToast('Rent payment cancelled.'); return; }
     showToast('💰 Rent sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
     var rc = await waitForReceipt(txHash);
@@ -1605,11 +1669,11 @@
       freeBtn.disabled = true;
       var oldLabel = freeBtn.textContent;
       freeBtn.textContent = 'Checking on-chain…';
-      checkHolderStatus().then(function (st) {
-        freeBtn.disabled = false;
-        freeBtn.textContent = oldLabel;
+      checkHolderStatus().then(async function (st) {
         var ok = st.tier === 'h1';
         if (!ok) {
+          freeBtn.disabled = false;
+          freeBtn.textContent = oldLabel;
           var hint = '';
           if (st.best && st.best.ratio > 0) {
             var needAmt = st.best.min;
@@ -1620,12 +1684,30 @@
           showToast('Not a holder yet — free ' + freeRig.name + ' needs the minimum of any one holder token in one wallet.' + hint);
           return;
         }
-        // Jalur B: the holder oracle activates the rig server-side (it verifies
-        // the holder on-chain and calls the Game Bank). The rig appears in the
-        // dashboard once the oracle's next re-check runs (within ~5 minutes).
-        // No local timer / REP here — the server is the source of truth.
-        renderDashboard();
-        showToast('Holder verified — your free ' + freeRig.name + ' is being activated by the oracle (up to ~5 min). It will appear in your dashboard once active.');
+        // Holder oracle -> activate-rig (user 5 Des 03:49 WIB): the WORKER
+        // verifies the holding server-side and activates the free H1 rig
+        // immediately. The client check above is only a fast pre-check — the
+        // server is the authority, so a client "holder" still needs the
+        // server to confirm before the rig is granted. No local timer / REP
+        // here — the server is the source of truth.
+        freeBtn.textContent = 'Activating…';
+        try {
+          if (!window.ethereum) { freeBtn.disabled = false; freeBtn.textContent = oldLabel; showToast('Connect your EVM wallet first.'); return; }
+          var message = 'RPO Game Bank holder activate: ' + connectedWallet;
+          var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
+          var res = await fetch(GAME_BANK_URL + '/api/holder/activate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, message: message, signature: signature }) });
+          var j = await res.json();
+          freeBtn.disabled = false;
+          freeBtn.textContent = oldLabel;
+          if (!res.ok) { showToast('Could not activate the free ' + freeRig.name + ': ' + (j.error || res.status)); return; }
+          showToast('⛏️ ' + (j.message || 'Free H1 activated!'));
+          syncGameBalance();
+          renderDashboard();
+        } catch (e) {
+          freeBtn.disabled = false;
+          freeBtn.textContent = oldLabel;
+          showToast('Holder activation failed: ' + (e.message || e));
+        }
       }).catch(function () {
         freeBtn.disabled = false;
         freeBtn.textContent = oldLabel;
@@ -2076,18 +2158,14 @@
   // ("javi77777.github.io says") looked foreign — replaced by inline
   // dashboard forms. Same validation + same Worker calls, no logic change.
   var withdrawForm = document.getElementById('withdrawForm');
-  var depositForm = document.getElementById('depositForm');
   // Explicit initial state (the HTML `hidden` attribute does this in a real
   // browser, but the test harness stubs getElementById without attributes).
   withdrawForm.hidden = true;
-  depositForm.hidden = true;
   function showBankForm(which) {
     withdrawForm.hidden = which !== 'withdraw';
-    depositForm.hidden = which !== 'deposit';
     if (which === 'withdraw') { updateWithdrawPreview(); document.getElementById('withdrawAmount').focus(); }
-    if (which === 'deposit') { updateDepositPreview(); document.getElementById('depositAmount').focus(); }
   }
-  function hideBankForms() { withdrawForm.hidden = true; depositForm.hidden = true; }
+  function hideBankForms() { withdrawForm.hidden = true; }
   function wdPreview(amount) {
     var fee = Math.floor(amount * 0.03), net = amount - fee;
     return { fee: fee, net: net };
@@ -2106,6 +2184,21 @@
   // Object lock, and queues a payout the team pays manually.
   document.getElementById('connectBankBtn').addEventListener('click', connectGameBank);
   renderBankBtn(); // on load: show Connected if a session is already stored
+  // REP convert (user 5 Des): REP -> RPO at the server rate. Client only
+  // validates the amount; the Worker computes the credit from its own rate.
+  document.getElementById('repConvertBtn').addEventListener('click', async function () {
+    var rate = (typeof bankState !== 'undefined' && bankState && typeof bankState.repConvertRate === 'number') ? bankState.repConvertRate : 0;
+    if (!rate || rate <= 0) { showToast('Conversion rate is not loaded yet — connect your Game Bank and try again.'); return; }
+    var n = Math.floor(Number(document.getElementById('repConvertAmount').value));
+    if (!n || n < 1) { showToast('Enter at least 1 REP to convert.'); return; }
+    var serverRep = (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') ? bankState.rep : null;
+    if (serverRep !== null && n > serverRep) { showToast('Not enough REP. You have ' + serverRep + ' REP.'); return; }
+    var j = await bankEvent('repConvert', { rep: n });
+    if (!j) return;
+    showToast('🔄 ' + (j.message || 'Converted!'));
+    syncGameBalance();
+  });
+
   // Collect Mining (Jalur B): bank the accrued rig rewards into the Game Bank.
   document.getElementById('collectMiningBtn').addEventListener('click', async function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
@@ -2168,52 +2261,6 @@
     } catch (e) { showToast('Withdraw failed: ' + (e.message || e)); }
   });
 
-  // Deposit (REAL — user 2 Des): send BNB / USDT / RPO to the deposit
-  // contract on BSC, then submit the tx hash. The Worker verifies the Deposit
-  // event on-chain and credits the Game Bank in RPO (RPO 1:1, USDT at
-  // $0.0007, BNB at oracle price / $0.0007). One tx credits exactly once.
-  var DEPOSIT_SELECTOR_BNB = '0x42220f34';
-  var DEPOSIT_SELECTOR_TOKEN = '0x338b5dea';
-  var APPROVE_SELECTOR = '0x095ea7b3';
-  var depositToken = 'RPO';
-  var depositInfo = null; // /api/deposit/info, fetched when the form opens
-  function depositDefaults() {
-    return { RPO: '1000', USDT: '1', BNB: '0.01' }[depositToken];
-  }
-  function updateDepositPreview() {
-    var el = document.getElementById('depositPreview');
-    var amount = Number(document.getElementById('depositAmount').value);
-    if (!amount || amount <= 0) { el.textContent = 'Enter an amount to deposit.'; return; }
-    var est = depositToken === 'RPO' ? amount : depositToken === 'USDT' ? amount / 0.0007 : null;
-    if (est !== null) {
-      el.innerHTML = 'You will be credited ≈ <b>' + fmt(est, 2) + ' RPO</b>' + (est < 100 ? ' — below the 100 RPO minimum credit.' : '');
-    } else {
-      el.textContent = 'BNB is converted at the market price — the Worker tells you the exact credit after.';
-    }
-  }
-  function setDepositToken(tok) {
-    depositToken = tok;
-    ['RPO', 'USDT', 'BNB'].forEach(function (t) {
-      var b = document.getElementById(DEPOSIT_TOKEN_IDS[t]);
-      if (!b) return;
-      if (t === tok) b.classList.remove('btn-ghost'); else b.classList.add('btn-ghost');
-    });
-    var amt = document.getElementById('depositAmount');
-    amt.placeholder = depositDefaults();
-    updateDepositPreview();
-  }
-  // Sign + submit a deposit tx hash to the Worker (shared by the send flow
-  // and the "already sent" retry). Returns true when credited.
-  async function submitDepositTx(txHash) {
-    var message = 'RPO Game Bank deposit: ' + txHash;
-    var signature = await window.ethereum.request({ method: 'personal_sign', params: [message, connectedWallet] });
-    var res = await fetch(GAME_BANK_URL + '/api/deposit/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: connectedWallet, txHash: txHash, message: message, signature: signature }) });
-    var j = await res.json();
-    if (!res.ok) { showToast('Deposit on-chain OK (' + txHash.slice(0, 18) + '…), but the server could not credit it: ' + (j.error || res.status) + ' — try submitting the tx hash again.'); return false; }
-    showToast('✅ ' + (j.message || 'Deposit credited.'));
-    syncGameBalance();
-    return true;
-  }
   async function waitForReceipt(txHash) {
     for (var i = 0; i < 20; i++) {
       await new Promise(function (r) { setTimeout(r, 3000); });
@@ -2224,64 +2271,6 @@
     }
     return null;
   }
-  document.getElementById('depositBtn').addEventListener('click', async function () {
-    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
-    if (!depositForm.hidden) { hideBankForms(); return; } // toggle: click again closes
-    showBankForm('deposit');
-    // Fetch deposit info once (chain + token addresses) so the send is ready.
-    try {
-      var infoRes = await fetch(GAME_BANK_URL + '/api/deposit/info');
-      depositInfo = await infoRes.json();
-      if (!depositInfo.ok) { showToast('Deposits are not configured yet.'); depositInfo = null; }
-    } catch (e) { showToast('Deposit service unreachable — try again in a moment.'); depositInfo = null; }
-  });
-  document.getElementById('depositAmount').addEventListener('input', updateDepositPreview);
-  document.getElementById('depositCancelBtn').addEventListener('click', hideBankForms);
-  var DEPOSIT_TOKEN_IDS = { RPO: 'depositTokenRpo', USDT: 'depositTokenUsdt', BNB: 'depositTokenBnb' };
-  ['RPO', 'USDT', 'BNB'].forEach(function (t) {
-    document.getElementById(DEPOSIT_TOKEN_IDS[t]).addEventListener('click', function () { setDepositToken(t); });
-  });
-  document.getElementById('depositSendBtn').addEventListener('click', async function () {
-    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
-    if (!depositInfo || !depositInfo.ok) { showToast('Deposit service unreachable — try again in a moment.'); return; }
-    var chainId = depositInfo.chainId || 97;
-    if (!(await ensureVaultChain(chainId))) return; // same chain-switch helper as the vault claim
-    var amount = Number(document.getElementById('depositAmount').value);
-    if (!amount || amount <= 0) { showToast('Enter an amount greater than 0.'); return; }
-    var amountWei = BigInt(Math.round(amount * 1e18));
-    // Rough credit estimate (BNB uses the live oracle server-side, so this is a guide only).
-    var est = depositToken === 'RPO' ? amount : depositToken === 'USDT' ? amount / 0.0007 : null;
-    if (est !== null && est < 100) { showToast('That deposits only ~' + fmt(est, 2) + ' RPO — minimum credit is 100 RPO.'); return; }
-    try {
-      var txHash;
-      if (depositToken === 'BNB') {
-        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: depositInfo.deposit, value: '0x' + amountWei.toString(16), data: DEPOSIT_SELECTOR_BNB }] });
-      } else {
-        var tokenAddr = depositToken === 'USDT' ? depositInfo.tokens.usdt : depositInfo.tokens.rpo;
-        var approveData = APPROVE_SELECTOR + hexPad32(depositInfo.deposit) + hexPad32(amountWei.toString(16));
-        var approveTx = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: tokenAddr, data: approveData }] });
-        showToast('✅ Approval sent (' + approveTx.slice(0, 18) + '…) — waiting for confirmation, then the deposit…');
-        var approveRc = await waitForReceipt(approveTx);
-        if (!approveRc || (approveRc.status !== '0x1' && approveRc.status !== '1')) { showToast('Approval failed on-chain — deposit cancelled.'); return; }
-        var depositData = DEPOSIT_SELECTOR_TOKEN + hexPad32(tokenAddr) + hexPad32(amountWei.toString(16));
-        txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from: connectedWallet, to: depositInfo.deposit, data: depositData }] });
-      }
-      showToast('💰 Deposit sent: ' + txHash.slice(0, 18) + '… waiting for confirmation…');
-      var rc = await waitForReceipt(txHash);
-      if (!rc) { showToast('Deposit sent (' + txHash.slice(0, 18) + '…) but still confirming — submit the tx hash again in a moment if it is not credited.'); document.getElementById('depositTxHash').value = txHash; return; }
-      if (rc.status !== '0x1' && rc.status !== '1') { showToast('Deposit failed on-chain (tx ' + txHash.slice(0, 18) + '…). Nothing was credited.'); return; }
-      if (await submitDepositTx(txHash)) hideBankForms();
-    } catch (e) { showToast('Deposit failed: ' + (e.message || e)); }
-  });
-  document.getElementById('depositSubmitHashBtn').addEventListener('click', async function () {
-    if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
-    var txHash = String(document.getElementById('depositTxHash').value || '').trim();
-    if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) { showToast('Enter a valid tx hash (0x + 64 hex characters).'); return; }
-    try {
-      if (await submitDepositTx(txHash)) hideBankForms();
-    } catch (e) { showToast('Deposit failed: ' + (e.message || e)); }
-  });
-
   // ---- Hero stats: armada (777 wallets, 207,512 RPO/day) ----
   var heroHash = 5.59, heroMiners = 777, heroPaid = 207512;
   setInterval(function () {
