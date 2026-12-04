@@ -1946,11 +1946,19 @@
   }
   function renderBalance() {
     var demo = balState.balance;
-    var total = demo + gameBalance;
-    document.getElementById('dashBalance').innerHTML = fmt(total, 4) + ' <small>RPO</small>';
+    // Single source of truth (user 4 Des): when a Game Bank session exists,
+    // the main RPO number IS the server balance — exactly like REP. The demo
+    // mining balance stays visible only in the breakdown, never added to the
+    // main number. Before this fix the dashboard summed them, so it showed
+    // 1,006.20 (1,002.87 server + 3.33 demo) while the game showed 1,002.87.
+    // Without a session there is no server balance, so the demo is the main
+    // number (as before). WD logic is untouched — it already uses gameBalance.
+    var hasSession = !!getGameSession();
+    var main = hasSession ? gameBalance : demo;
+    document.getElementById('dashBalance').innerHTML = fmt(main, 4) + ' <small>RPO</small>';
     var br = document.getElementById('dashBalanceBreakdown');
     if (br) br.textContent = connectedWallet
-      ? (getGameSession()
+      ? (hasSession
         ? 'Game Bank ' + fmt(gameBalance, 2) + ' RPO (withdrawable) · Mining demo ' + fmt(demo, 2) + ' RPO (simulated)'
         : 'Game Bank balance hidden — sign once with Connect Game Bank below to merge it here.')
       : 'Connect your wallet to merge your Game Bank balance here.';
