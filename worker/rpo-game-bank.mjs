@@ -291,7 +291,7 @@ const RENT_RECEIVER_TESTNET = '0x46D874325F2009F4C10199f466e257324b6a2a09'; // t
 const RENT_TRANSFER_SIG = 'Transfer(address,address,uint256)';
 // Earn (web): check-in +1/day (streak day 7 -> +2), quiz max 5/day, quests X 3/day + Telegram 2/day (user 4 Des).
 const EARN_QUESTS = ['x', 'telegram']; // X quest = team template, 1/day (FINAL 3 Des); Telegram share stays
-const EARN_QUEST_RPO = { x: 1, telegram: 1 }; // RPO per quest/day (user 4 Des: 1 each, total web tasks 4 RPO/day); REP max 1/day TOTAL across both quests (first quest only, user 4 Des)
+const EARN_QUEST_RPO = { x: 1, telegram: 1 }; // RPO per quest/day (user 4 Des: 1 each, total web tasks 4 RPO/day); REP 1/day PER QUEST (user 4 Des: X 1 + Telegram 1 = 2/day)
 // Quiz bank — mirrors index.html QUIZ_BANK exactly (same order, same answers).
 // The Worker grades server-side; the client only submits (question, choice).
 const QUIZ_BANK = [
@@ -1794,8 +1794,8 @@ Object.assign(EVENTS, {
     }
     day.quests[questId] = { xName: String(p.xName).trim(), link: String(p.link).trim(), statusKey, at: now };
     acct.balance += M(EARN_QUEST_RPO[questId]);
-    // REP: max 1/day TOTAL across both quests (user 4 Des) — only the first quest done today pays +1 REP.
-    const repPaid = Object.keys(day.quests).length <= 1 ? 1 : 0;
+    // REP: 1/day PER QUEST (user 4 Des) — X and Telegram each pay +1 REP/day (not shared).
+    const repPaid = 1;
     acct.rep += repPaid;
     return { message: '📣 Quest submitted! +' + EARN_QUEST_RPO[questId] + ' RPO +' + repPaid + ' REP.' };
   },

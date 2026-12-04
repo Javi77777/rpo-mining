@@ -25109,7 +25109,7 @@ Object.assign(EVENTS, {
     }
     day.quests[questId] = { xName: String(p.xName).trim(), link: String(p.link).trim(), statusKey, at: now };
     acct.balance += M(EARN_QUEST_RPO[questId]);
-    const repPaid = Object.keys(day.quests).length <= 1 ? 1 : 0;
+    const repPaid = 1;
     acct.rep += repPaid;
     return { message: "\u{1F4E3} Quest submitted! +" + EARN_QUEST_RPO[questId] + " RPO +" + repPaid + " REP." };
   },
