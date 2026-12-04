@@ -23472,7 +23472,6 @@ var MIN_WITHDRAW_RPO = 1e3;
 var MAX_WITHDRAW_NET_RPO = 5e4;
 var WD_FEE_PCT = 0.03;
 var MIN_WITHDRAW_REP = 50;
-var WD_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1e3;
 var LAND = {
   kecil: { level: 1, price: 20250, yield: 135 },
   sedang: { level: 5, price: 101250, yield: 720 },
@@ -24395,8 +24394,6 @@ function snapshot(acct) {
     day: acct.day,
     missions: acct.missions,
     act: acct.act,
-    lastWithdrawAt: acct.lastWithdrawAt || 0,
-    // anti-Sybil: UI shows the 7-day WD cooldown remaining from this
     tradeOrder: acct.tradeOrder,
     deliveryJob: acct.deliveryJob,
     farm: acct.farm,
@@ -25329,7 +25326,6 @@ var rpo_game_bank_default = {
         game: "REPO City \u2014 Game Bank",
         minWithdrawRpo: MIN_WITHDRAW_RPO,
         minWithdrawRep: MIN_WITHDRAW_REP,
-        wdCooldownDays: WD_COOLDOWN_MS / 864e5,
         wdFeePct: WD_FEE_PCT,
         vault: vc ? { address: vc.vault, chainId: vc.chainId } : null,
         deposit: dc ? { address: dc.deposit, chainId: dc.chainId, minCreditRpo: MIN_DEPOSIT_CREDIT_RPO } : null,
@@ -25719,18 +25715,8 @@ var rpo_game_bank_default = {
           if (await kv.get(evtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
           const wdEvtKey = "wdEvt:" + w + ":" + eventId;
           if (await kv.get(wdEvtKey)) return J({ error: "withdrawal already processed (replay rejected)" }, 409);
-          if (acct.lastWithdrawAt && Date.now() - acct.lastWithdrawAt < WD_COOLDOWN_MS) {
-            const remainMs = WD_COOLDOWN_MS - (Date.now() - acct.lastWithdrawAt);
-            let d = Math.floor(remainMs / 864e5), h = Math.ceil(remainMs % 864e5 / 36e5);
-            if (h >= 24) {
-              d += 1;
-              h = 0;
-            }
-            return J({ error: "Withdraw maks 1x per 7 hari. Coba lagi dalam " + d + " hari" + (h ? " " + h + " jam" : "") + "." }, 400);
-          }
           await kv.put(evtKey, "1", { expirationTtl: 604800 });
           acct.balance -= M(amt);
-          acct.lastWithdrawAt = Date.now();
           acct.rep -= MIN_WITHDRAW_REP;
           const feeRpo = Math.floor(amt * WD_FEE_PCT);
           const netRpo = amt - feeRpo;
