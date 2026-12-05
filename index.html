@@ -410,7 +410,6 @@
 
 <div class="hero">
   <div class="wrap">
-    <span class="demo-badge">Demo — simulated mining</span>
     <span class="demo-badge">100% unlock · Listing soon</span>
     <span class="demo-badge">No vesting</span>
     <div class="hero-brand">REPO</div>
@@ -497,7 +496,7 @@
       <div class="dash-actions">
         <button class="btn" id="withdrawBtn">Withdraw RPO</button>
         <button class="btn btn-ghost" id="connectBankBtn">Connect Game Bank</button>
-        <span class="dash-note"><b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b> Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Mining demo balance is simulated and not withdrawable yet.</span>
+        <span class="dash-note"><b>Withdraw min 1,000 RPO · min 150 REP (150 REP used per WD).</b> Minimum withdrawal: 1,000 RPO from your Game Bank balance — 3% fee (you receive 97%). Paid automatically from the payout vault (no team review) — you pay the gas. Local mining balance is simulated and not withdrawable yet.</span>
       </div>
       <p class="dash-note" id="miningPendingNote"></p>
       <div class="bank-form" id="l1WalletCard">
@@ -588,10 +587,10 @@
             <div class="quest-status"></div>
           </div>
         </div>
-        <p class="dash-note" style="margin-top:14px;">Demo: submissions are stored in this browser; real verification needs the backend.</p>
+        <p class="dash-note" style="margin-top:14px;">Submissions are stored in this browser; real verification needs the backend.</p>
       </div>
     </div>
-    <p class="sub" style="margin-top:20px; font-size:.85rem;">Demo: check-ins and quests are stored in this browser only for now.</p>
+    <p class="sub" style="margin-top:20px; font-size:.85rem;">Check-ins and quests are stored in this browser only for now.</p>
     <p class="sub" style="margin-top:12px;">You have <b id="earnRep">0 REP</b></p>
   </div>
 </section>
@@ -679,7 +678,7 @@
         <a class="btn btn-ghost btn-sm" id="shareTg" target="_blank" rel="noopener">Telegram</a>
         <a class="btn btn-ghost btn-sm" id="shareWa" target="_blank" rel="noopener">WhatsApp</a>
       </div>
-      <p class="dash-note" style="margin-top:16px;">Demo: referral tracking needs the backend connected — your stats here are stored in this browser only for now.</p>
+      <p class="dash-note" style="margin-top:16px;">Referral tracking needs the backend connected — your stats here are stored in this browser only for now.</p>
     </div>
   </div>
 </section>
@@ -699,7 +698,7 @@
       </details>
       <details>
         <summary>How is the daily RPO calculated?</summary>
-        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 357, H1 417, Junior 417, Mini 476, Lite 1,686, Pro 556, Max 3,429 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
+        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 357, H1 417, Junior 417, Mini 476, Lite 1,686, Pro 2,786, Max 3,429 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
@@ -762,14 +761,14 @@
 <script>
   // ---- Rig catalog ----
   // RPO per 10 days FINAL 4 Dec 2026 — dailyRPO = per-10-days / 10.
-  // Free 357, H1 417, Junior 417, Mini 476, Lite 1686, Pro 556, Max 3429. H5 DELETED (user 4 Des). Mini rent $0.28, Pro rent $0.33 (user 4 Des FINAL).
+  // Free 357, H1 417, Junior 417, Mini 476, Lite 1686, Pro 2786, Max 3429. H5 DELETED (user 4 Des). Mini rent $0.28, Pro rent $1.25 (restored to original, user 5 Des).
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 35.7,  tag: 'Free', rep: 3, repNote: 'per 12h session' },
     { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 41.7,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 1 },
     { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 41.7, tag: '', rep: 10 },
     { id: 'mini', name: 'RPO Mini', rent: 0.28, hashrate: 1400,  dailyRPO: 47.6, tag: '', rep: 20 },
     { id: 'lite', name: 'RPO Lite', rent: 0.78,   hashrate: 3600,  dailyRPO: 168.6, tag: '', rep: 35 },
-    { id: 'pro',  name: 'RPO Pro',  rent: 0.33,   hashrate: 7200,  dailyRPO: 55.6, tag: 'Most popular', rep: 30 },
+    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 278.6, tag: 'Most popular', rep: 30 },
     { id: 'max',  name: 'RPO Max',  rent: 1.50,   hashrate: 10000, dailyRPO: 342.9, tag: 'Best value', rep: 65 }
   ];
   var PERIOD_DAYS = 10; // every rental lasts 10 days
@@ -914,10 +913,11 @@
 
   // ---- State (localStorage) ----
   // owned = { rigId: [expiresAt, ...] } — one entry per 10-day rental
-  // AUDIT 1 Des (round 4): paid rentals are DISABLED in the demo — rent is
-  // paid in USDT on BNB Chain and the demo cannot take payment, so a free
-  // paid rig would mint RPO for nothing. Any paid rig rented while the demo
-  // allowed it is purged here, so it stops earning. Free + holder-free rigs
+  // AUDIT 1 Des (round 4): paid rentals were DISABLED while the site was a
+  // demo — rent is paid in USDT on BNB Chain and the demo could not take
+  // payment, so a free paid rig would mint RPO for nothing. Paid rentals
+  // are live on mainnet now (RENT_LIVE); this purge only drops stale
+  // pre-mainnet local entries, so they stop earning. Free + holder-free rigs
   // are unaffected (they live in rpo_free_until / rpo_h1_free_until,
   // not in owned).
   var PAID_RIG_IDS = ['junior', 'mini', 'lite', 'pro', 'max'];
@@ -927,7 +927,7 @@
       var out = {};
       var purged = false;
       Object.keys(raw).forEach(function (id) {
-        // Paid rigs cannot be owned in the demo (see note above) — drop them.
+        // Paid rigs from pre-mainnet local entries (see note above) — drop them.
         if (PAID_RIG_IDS.indexOf(id) !== -1) { purged = true; return; }
         var v = raw[id];
         if (Array.isArray(v)) {
@@ -1642,7 +1642,7 @@
   var TRANSFER_SELECTOR = '0xa9059cbb'; // transfer(address,uint256)
   async function rentRig(rig) {
     if (!RENT_LIVE) {
-      showToast(rig.name + ' rentals open at mainnet launch — rent is paid in USDT on BNB Chain. The demo cannot take payment, so paid rigs cannot be rented yet.');
+      showToast('Paid rig rentals are paused right now — rent is paid in USDT on BNB Chain.');
       return;
     }
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
@@ -1749,10 +1749,10 @@
       return;
     }
     var rig = RIGS.find(function (r) { return r.id === id; });
-    // AUDIT 1 Des (round 4): paid rentals are DISABLED in the demo. Rent is
-    // paid in USDT on BNB Chain and the demo cannot take payment — renting a
-    // paid rig for free would mint RPO (up to 342.9/day per Max, unlimited
-    // rigs, +REP per rental) for nothing. Paid rigs open at mainnet launch.
+    // AUDIT 1 Des (round 4): paid rentals were DISABLED while the site was a
+    // demo. Rent is paid in USDT on BNB Chain — renting a paid rig for free
+    // would mint RPO (up to 342.9/day per Max, unlimited rigs, +REP per
+    // rental) for nothing. Paid rigs are live on mainnet now (RENT_LIVE).
     // Jalur B: rentRig() is gated by RENT_LIVE until then.
     if (rig.id !== 'free' && !rig.holderOnly) {
       await rentRig(rig);
@@ -1762,8 +1762,8 @@
       showToast(rig.name + ' is free for holders only — no rental. Hold the minimum amounts and tap “Free for holders” (balance is checked on-chain).');
       return;
     }
-    // (No rental creation below — paid rentals are disabled in the demo, see
-    // the gate above. Free + holder-free rigs return earlier in this handler.)
+    // (No rental creation below — paid rentals go through rentRig() (gated
+    // by RENT_LIVE). Free + holder-free rigs return earlier in this handler.)
   });
 
   // ---- Dashboard ----
@@ -1880,9 +1880,9 @@
     if (!btn) return;
     var id = btn.getAttribute('data-renew');
     var rig = RIGS.find(function (r) { return r.id === id; });
-    // AUDIT 1 Des (round 4): paid renewals are DISABLED in the demo, same as
-    // paid rentals — renewing for free would mint RPO for nothing. Paid rigs
-    // (and their renewals) open at mainnet launch with USDT payment.
+    // AUDIT 1 Des (round 4): paid renewals were DISABLED while the site was
+    // a demo, same as paid rentals — renewing for free would mint RPO for
+    // nothing. Paid rigs (and their renewals) are live on mainnet now.
     // Jalur B: a renewal is a fresh rental — rentRig() is gated by RENT_LIVE.
     if (rig.id !== 'free' && !rig.holderOnly) {
       rentRig(rig);
@@ -1892,8 +1892,8 @@
       showToast(rig.name + ' is free for holders only — no paid renewal. Renew it free from the dashboard (Renew free button).');
       return;
     }
-    // (No renewal creation below — paid renewals are disabled in the demo, see
-    // the gate above. Free rigs never reach this handler.)
+    // (No renewal creation below — renewals go through rentRig() (gated by
+    // RENT_LIVE). Free rigs never reach this handler.)
   });
 
   // ---- Unified balance (user 1 Des): the game has no WD anymore — the web
@@ -2055,7 +2055,7 @@
     var br = document.getElementById('dashBalanceBreakdown');
     if (br) br.textContent = connectedWallet
       ? (hasSession
-        ? 'Game Bank ' + fmt(gameBalance, 2) + ' RPO (withdrawable) · Mining demo ' + fmt(demo, 2) + ' RPO (simulated)'
+        ? 'Game Bank ' + fmt(gameBalance, 2) + ' RPO (withdrawable) · Local mining ' + fmt(demo, 2) + ' RPO (simulated)'
         : 'Game Bank balance hidden — sign once with Connect Game Bank below to merge it here.')
       : 'Connect your wallet to merge your Game Bank balance here.';
     renderPendingPayouts();
@@ -2116,7 +2116,7 @@
       await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: want }] });
       return true;
     } catch (e) {
-      showToast('Switch your wallet to chain ' + chainId + ' (BSC testnet) to claim this payout.');
+      showToast('Switch your wallet to chain ' + chainId + ' to claim this payout.');
       return false;
     }
   }
@@ -2227,7 +2227,7 @@
   document.getElementById('withdrawBtn').addEventListener('click', function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
     if (gameBalance < 1000) {
-      showToast('Minimum withdrawal is 1,000 RPO of Game Bank balance — you have ' + fmt(gameBalance, 2) + ' RPO there (mining demo balance is simulated, not withdrawable yet).');
+      showToast('Minimum withdrawal is 1,000 RPO of Game Bank balance — you have ' + fmt(gameBalance, 2) + ' RPO there (local mining balance is simulated, not withdrawable yet).');
       return;
     }
     // Anti-Sybil pre-check (UX only — the Worker enforces it server-side):
@@ -2245,7 +2245,7 @@
   document.getElementById('withdrawConfirmBtn').addEventListener('click', async function () {
     if (!connectedWallet || !window.ethereum) { showToast('Connect your EVM wallet first (MetaMask / Rabby).'); return; }
     if (gameBalance < 1000) {
-      showToast('Minimum withdrawal is 1,000 RPO of Game Bank balance — you have ' + fmt(gameBalance, 2) + ' RPO there (mining demo balance is simulated, not withdrawable yet).');
+      showToast('Minimum withdrawal is 1,000 RPO of Game Bank balance — you have ' + fmt(gameBalance, 2) + ' RPO there (local mining balance is simulated, not withdrawable yet).');
       return;
     }
     // Anti-Sybil pre-check (UX only — the Worker enforces it server-side):

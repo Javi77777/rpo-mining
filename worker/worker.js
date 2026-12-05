@@ -23618,12 +23618,12 @@ var FED_CAP_MS = 90 * DAY;
 var FRIENDS = ["fr1", "fr2", "fr3"];
 var GUILDS = ["g1", "g2", "g3"];
 var ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
-var RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 55.6, max: 342.9 };
+var RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 278.6, max: 342.9 };
 var RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 30, max: 65 };
 var FREE_SESSION_REP = 3;
 var RIG_CONTRACT_MS = 10 * DAY;
 var FREE_SESSION_MS = 12 * HOUR;
-var RIG_RENT_USDT = { junior: 0.25, mini: 0.28, lite: 0.78, pro: 0.33, max: 1.5 };
+var RIG_RENT_USDT = { junior: 0.25, mini: 0.28, lite: 0.78, pro: 1.25, max: 1.5 };
 var RENT_RECEIVER_TESTNET = "0x46D874325F2009F4C10199f466e257324b6a2a09";
 var RENT_RECEIVER_MAINNET = "0x7F959AC647F6A2f7581232e9629c910Ac3B64b14";
 function defaultReceiver(chainId) {
@@ -24553,8 +24553,9 @@ function snapshot(acct) {
     lastLogin: acct.lastLogin,
     migrated: acct.migrated || null,
     bank: acct.bank || { deposited: 0, depositedAt: 0 },
-    // Jalur B: server rigs + read-only pending mining (same math as collectMining,
-    // no state change) so the dashboard can render rig status + a Collect button.
+    // Jalur B: server rigs + pending mining (read-only here — the state
+    // handler already auto-accrued it into the balance above, so this is
+    // ~0 right after a read; it only grows between reads).
     rigs: acct.rigs || {},
     holder: acct.holder || null,
     // server-verified holder status (user 5 Des): { tier, checkedAt, qualifying, errors } — the client shows this, it never decides it
@@ -25572,6 +25573,7 @@ var rpo_game_bank_default = {
           const acct = await loadAccount(kv, wallet);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
+          for (const tier in acct.rigs || {}) accrueRig(acct, tier, Date.now());
           await maybeRecheckHolder(acct, Date.now(), env);
           await saveAccount(kv, acct);
           if (refQ.keys.length) await clearRefKeys(kv, refQ.keys);

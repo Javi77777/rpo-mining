@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RPO Swap — Swap RPO and USDT</title>
-<meta name="description" content="RPO Swap: swap RPO and USDT on the RPO network. Demo — no real liquidity yet.">
+<meta name="description" content="RPO Swap: swap RPO and USDT on the RPO network. Coming soon — no real liquidity yet.">
 <style>
   :root {
     --bg: #0b0b10;
@@ -275,22 +275,22 @@
 
 <div class="hero">
   <div class="wrap">
-    <span class="demo-badge">Demo — no real liquidity yet</span>
+    <span class="demo-badge">Coming soon — no real liquidity yet</span>
     <h1>Swap <span>RPO</span> and USDT</h1>
-    <p>Trade RPO against USDT on the RPO network. Simple swap, 0.3% fee paid in RPO, no order book. Minimum swap: 1,000 RPO. Maximum swap: 150,000 RPO. Liquidity is coming soon — for now, try the demo.</p>
+    <p>Trade RPO against USDT on the RPO network. Simple swap, 0.3% fee paid in RPO, no order book. Minimum swap: 1,000 RPO. Maximum swap: 150,000 RPO. Liquidity is coming soon — for now, try the preview.</p>
     <div class="stats">
       <div class="stat"><b id="statTvl">$0</b><span>Total value locked</span></div>
-      <div class="stat"><b id="statVol">$0.00</b><span>24h volume (demo)</span></div>
+      <div class="stat"><b id="statVol">$0.00</b><span>24h volume (preview)</span></div>
       <div class="stat"><b>1</b><span>Pair — RPO / USDT</span></div>
     </div>
-    <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Demo rate: 1 RPO = 0.0007 USDT. The live rate will follow the pool once liquidity arrives.</p>
+    <p class="sub" style="margin: 18px auto 0; font-size: .85rem;">Preview rate: 1 RPO = 0.0007 USDT. The live rate will follow the pool once liquidity arrives.</p>
   </div>
 </div>
 
 <section id="swap">
   <div class="wrap">
     <h2>Swap</h2>
-    <p class="sub">Swap RPO and USDT at the demo rate. Connect your wallet first — demo swaps move your local balances at the demo rate (0.3% fee) and are recorded locally only.</p>
+    <p class="sub">Swap RPO and USDT at the preview rate. Connect your wallet first — preview swaps move your local balances at the preview rate (0.3% fee) and are recorded locally only.</p>
     <div class="swap-card">
       <div class="swap-field">
         <label>You pay</label>
@@ -300,7 +300,7 @@
         </div>
         <div class="min-hint">Minimum swap: 1,000 RPO · Maximum: 150,000 RPO</div>
         <div class="pool-balance" style="margin-top: 10px;">
-          <span>Your balance (demo)</span>
+          <span>Your balance</span>
           <span><b class="rpo" id="swapRpoBal">—</b> · <b class="usdt" id="swapUsdtBal">—</b></span>
         </div>
         <div class="pct-row" id="swapPctRow">
@@ -324,15 +324,15 @@
         <div><span>Rate</span><b id="rateLine">1 RPO = 0.0007 USDT</b></div>
         <div><span>Fee (0.3%)</span><b id="feeLine">—</b></div>
         <div><span>Minimum received (0.5% slippage)</span><b id="minLine">—</b></div>
-        <div><span class="demo-note">Demo rate — the live rate follows the pool once liquidity arrives.</span><span></span></div>
+        <div><span class="demo-note">Preview rate — the live rate follows the pool once liquidity arrives.</span><span></span></div>
       </div>
       <button class="btn btn-block" id="swapBtn" type="button">Swap</button>
     </div>
 
     <div class="list-box">
-      <h3>Swap history (demo)</h3>
+      <h3>Swap history</h3>
       <ul id="swapHistory"></ul>
-      <p class="empty-note" id="swapHistoryEmpty">No demo swaps yet. Your demo swaps will show up here.</p>
+      <p class="empty-note" id="swapHistoryEmpty">No preview swaps yet. Your preview swaps will show up here.</p>
     </div>
   </div>
 </section>
@@ -347,7 +347,7 @@
         <span id="poolStatusText">The RPO / USDT pool is empty. Liquidity coming soon.</span>
       </div>
       <div class="pool-balance">
-        <span>Your balance (demo)</span>
+        <span>Your balance</span>
         <span><b class="rpo" id="poolRpoBal">0 RPO</b> · <b class="usdt" id="poolUsdtBal">$0 USDT</b></span>
       </div>
       <div class="field">
@@ -360,16 +360,16 @@
       </div>
       <div class="swap-meta">
         <div><span>Implied rate</span><b id="liqRateLine">—</b></div>
-        <div><span>Your pool share (demo)</span><b id="liqShareLine">—</b></div>
+        <div><span>Your pool share</span><b id="liqShareLine">—</b></div>
       </div>
       <div class="liq-warn" id="liqWarn" style="display:none"></div>
-      <button class="btn btn-block" id="addLiqBtn" type="button">Add liquidity (demo)</button>
+      <button class="btn btn-block" id="addLiqBtn" type="button">Add liquidity</button>
     </div>
 
     <div class="list-box">
-      <h3>Your positions (demo)</h3>
+      <h3>Your positions</h3>
       <ul id="liqPositions"></ul>
-      <p class="empty-note" id="liqPositionsEmpty">No demo positions yet.</p>
+      <p class="empty-note" id="liqPositionsEmpty">No preview positions yet.</p>
     </div>
   </div>
 </section>
@@ -381,11 +381,11 @@
     <div class="faq">
       <details>
         <summary>Is this DEX live?</summary>
-        <p>No. This is a demo front-end. There is no real liquidity yet, so no real swaps happen here. Swaps and liquidity positions on this page are simulations stored in your browser only.</p>
+        <p>No. This is a preview. There is no real liquidity yet, so no real swaps happen here. Swaps and liquidity positions on this page are simulations stored in your browser only.</p>
       </details>
       <details>
         <summary>Where does the swap rate come from?</summary>
-        <p>Right now the rate is a demo rate: 1 RPO = 0.0007 USDT. It is only an example so the swap can be tried. Once real liquidity arrives, the rate will be set by the pool itself.</p>
+        <p>Right now the rate is a preview rate: 1 RPO = 0.0007 USDT. It is only an example so the swap can be tried. Once real liquidity arrives, the rate will be set by the pool itself.</p>
       </details>
       <details>
         <summary>What is the swap fee?</summary>
@@ -397,7 +397,7 @@
       </details>
       <details>
         <summary>Do I need a wallet?</summary>
-        <p>Yes. Connect an EVM wallet (MetaMask / Rabby) or a Cosmos wallet (Keplr / Leap / OKX) before swapping or adding liquidity — even in demo mode.</p>
+        <p>Yes. Connect an EVM wallet (MetaMask / Rabby) or a Cosmos wallet (Keplr / Leap / OKX) before swapping or adding liquidity — even in preview mode.</p>
       </details>
     </div>
   </div>
@@ -405,7 +405,7 @@
 
 <footer>
   <div class="wrap">
-    RPO Swap — Demo. No real funds, no real liquidity yet. · <a href="index.html">RPO Mining</a>
+    RPO Swap — Coming soon. No real funds, no real liquidity yet. · <a href="index.html">RPO Mining</a>
   </div>
 </footer>
 
@@ -460,6 +460,7 @@
     if (connectedWallet) localStorage.setItem('rpo_wallet', connectedWallet);
     else localStorage.removeItem('rpo_wallet');
     renderWallet();
+    syncBankBalance();
   }
   function requireWallet() {
     if (!connectedWallet && !connectedL1Wallet) {
@@ -468,6 +469,47 @@
     }
     return true;
   }
+
+  // ---- Game Bank balance (mainnet, user 5 Dec) ----
+  // The preview shows the REAL Game Bank balance when the user has a Game
+  // Bank session (same session keys as the Mining site). The preview itself
+  // stays simulated and never touches the server balance: preview swaps and
+  // liquidity spend from a local preview balance, seeded once from the
+  // server balance when a session exists, otherwise from the local demo
+  // balance (localStorage 'rpo_balance', which this page never overwrites).
+  var GAME_BANK_URL = 'https://rpo-game-bank-mainnet.aura-spirits-game.workers.dev';
+  var bankBalance = null; // server RPO balance when a session exists, else null
+  var previewRpo = null;  // local preview RPO balance (seeded once per session)
+  var previewUsdt = null; // local preview USDT balance (seeded 0 per session)
+  var previewSeeded = false;
+  function getGameSession() {
+    try {
+      var s = sessionStorage.getItem('rpo_bank_session');
+      var w = localStorage.getItem('rpo_bank_wallet');
+      if (s && w && connectedWallet && w.toLowerCase() === connectedWallet.toLowerCase()) return s;
+    } catch (e) {}
+    return null;
+  }
+  function displayRpo() { return bankBalance !== null ? bankBalance : (parseFloat(localStorage.getItem('rpo_balance') || '0') || 0); }
+  function displayUsdt() { return bankBalance !== null ? (previewUsdt !== null ? previewUsdt : 0) : (parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0); }
+  async function syncBankBalance() {
+    var sess = getGameSession();
+    if (!sess) { bankBalance = null; previewRpo = null; previewUsdt = null; previewSeeded = false; renderBankBalance(); return; }
+    try {
+      var res = await fetch(GAME_BANK_URL + '/api/state', { headers: { 'x-session': sess } });
+      if (res.status === 401) {
+        try { sessionStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
+        bankBalance = null; previewRpo = null; previewUsdt = null; previewSeeded = false;
+        renderBankBalance(); return;
+      }
+      if (!res.ok) throw new Error('bank ' + res.status);
+      var s = await res.json();
+      bankBalance = (typeof s.balance === 'number') ? s.balance : 0;
+      if (!previewSeeded) { previewRpo = bankBalance; previewUsdt = 0; previewSeeded = true; }
+    } catch (err) { /* bank unreachable — keep the last known values */ }
+    renderBankBalance();
+  }
+  function renderBankBalance() { renderPoolBalance(); }
   async function connectWallet() {
     if (!window.ethereum) {
       showToast('Install MetaMask / Rabby first.');
@@ -647,7 +689,7 @@
       mid.textContent = s.time;
       var right = document.createElement('span');
       right.className = 'ok';
-      right.textContent = 'Demo';
+      right.textContent = 'Preview';
       li.appendChild(left);
       li.appendChild(mid);
       li.appendChild(right);
@@ -697,7 +739,7 @@
     renderHistory();
     payInput.value = '';
     updateQuote();
-    showToast('Demo swap done: ' + fmt(pay) + ' ' + payToken + ' → ' + fmt(q.out) + ' ' + recvToken + '.');
+    showToast('Preview swap done: ' + fmt(pay) + ' ' + payToken + ' → ' + fmt(q.out) + ' ' + recvToken + '.');
   });
   updateQuote();
   renderHistory();
@@ -706,10 +748,10 @@
   // AUDIT 1 Des (round 4): USDT starts at 0 and only grows from RPO you
   // swapped in. Before this fix the USDT balance was seeded at $10 for free
   // on first read — free money the moment any flow spends USDT.
-  function getRpoBal() { return parseFloat(localStorage.getItem('rpo_balance') || '0') || 0; }
-  function setRpoBal(v) { localStorage.setItem('rpo_balance', String(v)); }
-  function getUsdtBal() { return parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0; }
-  function setUsdtBal(v) { localStorage.setItem('rpo_usdt_balance', String(v)); }
+  function getRpoBal() { return bankBalance !== null ? (previewRpo !== null ? previewRpo : bankBalance) : (parseFloat(localStorage.getItem('rpo_balance') || '0') || 0); }
+  function setRpoBal(v) { if (bankBalance !== null) { previewRpo = v; } else { localStorage.setItem('rpo_balance', String(v)); } }
+  function getUsdtBal() { return bankBalance !== null ? (previewUsdt !== null ? previewUsdt : 0) : (parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0); }
+  function setUsdtBal(v) { if (bankBalance !== null) { previewUsdt = v; } else { localStorage.setItem('rpo_usdt_balance', String(v)); } }
   // ---- Liquidity (demo) ----
   function loadPositions() {
     try {
@@ -730,7 +772,10 @@
     return { rpo: rpo, usdt: usdt, usd: rpo * DEMO_RATE + usdt };
   }
   function poolBalances() {
-    return { rpo: getRpoBal(), usdt: getUsdtBal() };
+    // Displayed balances: the real Game Bank balance when connected,
+    // otherwise the local demo balance. (Preview spending uses getRpoBal /
+    // getUsdtBal — the seeded preview balances, not this.)
+    return { rpo: displayRpo(), usdt: displayUsdt() };
   }
   function renderPoolBalance() {
     var b = poolBalances();
@@ -751,9 +796,9 @@
     var empty = document.getElementById('liqPositionsEmpty');
     ul.innerHTML = '';
     empty.style.display = pos.length ? 'none' : '';
-    document.getElementById('poolStatusHead').textContent = pos.length ? 'Demo liquidity' : 'No liquidity yet';
+    document.getElementById('poolStatusHead').textContent = pos.length ? 'Preview liquidity' : 'No liquidity yet';
     document.getElementById('poolStatusText').textContent = pos.length
-      ? 'Demo positions only — ' + fmt(tot.rpo) + ' RPO + $' + fmt(tot.usdt, 2) + ' USDT in the demo pool. No real liquidity yet.'
+      ? 'Preview positions only — ' + fmt(tot.rpo) + ' RPO + $' + fmt(tot.usdt, 2) + ' USDT in the preview pool. No real liquidity yet.'
       : 'The RPO / USDT pool is empty. Liquidity coming soon.';
     document.getElementById('statTvl').textContent = '$' + fmt(tot.usd, 2);
     pos.forEach(function (p, idx) {
@@ -779,7 +824,7 @@
         cur.splice(idx, 1);
         savePositions(cur);
         renderPool();
-        showToast('Demo position removed — funds returned to your balance.');
+        showToast('Preview position removed — funds returned to your balance.');
       });
       li.appendChild(left);
       li.appendChild(mid);
@@ -801,7 +846,7 @@
       // the demo rate. Almost always a typo; never add silently at that price.
       if (rate > DEMO_RATE * 5 || rate < DEMO_RATE / 5) {
         warnEl.style.display = '';
-        warnEl.textContent = '⚠️ This rate is far from the demo rate (1 RPO = 0.0007 USDT) — check your amounts before adding.';
+        warnEl.textContent = '⚠️ This rate is far from the preview rate (1 RPO = 0.0007 USDT) — check your amounts before adding.';
       } else {
         warnEl.style.display = 'none';
       }
@@ -840,9 +885,11 @@
     document.getElementById('liqUsdt').value = '';
     updateLiqQuote();
     renderPool();
-    showToast('Demo liquidity added: ' + fmt(rpo) + ' RPO + $' + fmt(usdt, 2) + ' USDT.');
+    showToast('Preview liquidity added: ' + fmt(rpo) + ' RPO + $' + fmt(usdt, 2) + ' USDT.');
   });
   renderPool();
+  syncBankBalance();
+  setInterval(syncBankBalance, 60000);
 </script>
 </body>
 </html>

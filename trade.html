@@ -311,7 +311,7 @@
 <section id="trade" style="padding-top:28px;">
   <div class="wrap-wide">
     <div class="ticker">
-      <div class="tk-pair"><b>RPO <span>/ USDT</span></b><span class="demo-badge" style="margin:0; padding:4px 12px;">Demo</span></div>
+      <div class="tk-pair"><b>RPO <span>/ USDT</span></b><span class="demo-badge" style="margin:0; padding:4px 12px;">Coming soon</span></div>
       <div class="tk-item"><span>Last Price</span><b id="tkLast">—</b></div>
       <div class="tk-item"><span>24h Change</span><b id="tkChg">—</b></div>
       <div class="tk-item"><span>24h High</span><b id="tkHigh">—</b></div>
@@ -323,7 +323,7 @@
     <div class="trade-grid">
       <div class="trade-left">
         <div class="chart-card">
-          <div class="chart-head"><b>RPO / USDT</b><span class="chart-note">Demo chart — simulated candles, not real market data</span></div>
+          <div class="chart-head"><b>RPO / USDT</b><span class="chart-note">Preview chart — simulated candles, not real market data</span></div>
           <div class="tf-row" id="tfRow">
             <button type="button" data-tf="1m">1m</button>
             <button type="button" data-tf="5m">5m</button>
@@ -381,11 +381,11 @@
           </div>
           <input type="range" id="pctSlider" min="0" max="100" step="25" value="0" class="pct-slider" aria-label="Order size percent">
           <div class="pct-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
-          <div class="avail-line"><span>Available (demo)</span><b id="availLine">—</b></div>
+          <div class="avail-line"><span>Available</span><b id="availLine">—</b></div>
           <div class="total-line"><span>Total</span><b id="offerTotal">0 USDT</b></div>
           <div class="fee-line"><span>Fee</span><b id="feeLine">0 RPO (maker — no fee)</b></div>
           <button class="btn" id="createOfferBtn" style="width:100%;">Post Sell Offer</button>
-          <p class="form-note">Demo only. Posting an offer moves no crypto — on-chain escrow is coming soon. Minimum order: 1,000 RPO. Maximum order: 150,000 RPO. The taker pays a 0.3% fee in RPO on completion; makers pay no fee.</p>
+          <p class="form-note">Preview only. Posting an offer moves no crypto — on-chain escrow is coming soon. Minimum order: 1,000 RPO. Maximum order: 150,000 RPO. The taker pays a 0.3% fee in RPO on completion; makers pay no fee.</p>
         </div>
       </div>
     </div>
@@ -403,7 +403,7 @@
     <div class="panel">
       <h3>My trades</h3>
       <div id="myTrades"></div>
-      <button class="btn btn-ghost btn-sm" id="resetDemoBtn" style="margin-top:14px;">Reset demo data</button>
+      <button class="btn btn-ghost btn-sm" id="resetDemoBtn" style="margin-top:14px;">Reset preview data</button>
     </div>
   </div>
 </section>
@@ -424,10 +424,10 @@
   <div class="wrap">
     <h2>FAQ</h2>
     <div class="faq">
-      <details><summary>Is this real trading?</summary><p>No — this is a demo front-end. Offers, escrow and trades are simulated in your browser (localStorage). No real crypto moves. On-chain escrow on the RPO network is coming soon.</p></details>
+      <details><summary>Is this real trading?</summary><p>No — this is a preview. Offers, escrow and trades are simulated in your browser (localStorage). No real crypto moves. On-chain escrow on the RPO network is coming soon.</p></details>
       <details><summary>What is the price of RPO?</summary><p>There is no fixed or official price. The price is whatever makers ask in the order book — the lowest sell offer and the highest buy offer are the market right now.</p></details>
       <details><summary>Which wallets can I use?</summary><p>MetaMask or Rabby for EVM (BNB Chain), and Keplr, Leap or OKX for L1 Cosmos (rpo1...). Connect from the top bar.</p></details>
-      <details><summary>What happens when I accept an offer?</summary><p>The offer moves into escrow and a trade is created. In the demo, either side can confirm receipt to complete it. With on-chain escrow, the RPO will be locked in a contract until the USDT side confirms, then released automatically.</p></details>
+      <details><summary>What happens when I accept an offer?</summary><p>The offer moves into escrow and a trade is created. In the preview, either side can confirm receipt to complete it. With on-chain escrow, the RPO will be locked in a contract until the USDT side confirms, then released automatically.</p></details>
       <details><summary>Which pairs are listed?</summary><p>RPO / USDT only, for now. Crypto-only — no other pairs yet.</p></details>
       <details><summary>What is the trading fee?</summary><p>The taker — whoever accepts an offer — pays a 0.3% fee when a trade completes. The fee is always paid in RPO, whether you buy or sell. Makers pay no fee.</p></details>
     </div>
@@ -436,7 +436,7 @@
 
 <footer>
   <div class="wrap">
-    <div class="warn"><b>Demo notice:</b> this is a demo exchange. Offers, escrow and trades shown here are simulated in your browser — no real crypto changes hands until on-chain escrow on the RPO network is connected.</div>
+    <div class="warn"><b>Coming soon:</b> this is a preview exchange. Offers, escrow and trades shown here are simulated in your browser — no real crypto changes hands until on-chain escrow on the RPO network is connected.</div>
     <p>RPO Exchange — trade RPO peer-to-peer. &copy; 2026</p>
   </div>
 </footer>
@@ -494,7 +494,50 @@
     else localStorage.removeItem('rpo_wallet');
     renderWallet();
     renderAll();
+    syncBankBalance();
   }
+
+  // ---- Game Bank balance (mainnet, user 5 Dec) ----
+  // The preview shows the REAL Game Bank balance when the user has a Game
+  // Bank session (same session keys as the Mining site). The preview itself
+  // stays simulated and never touches the server balance: preview offers
+  // spend from a local preview balance, seeded once from the server balance
+  // when a session exists, otherwise from the local demo balance
+  // (localStorage 'rpo_balance', which this page never overwrites).
+  var GAME_BANK_URL = 'https://rpo-game-bank-mainnet.aura-spirits-game.workers.dev';
+  var bankBalance = null; // server RPO balance when a session exists, else null
+  var previewRpo = null;  // local preview RPO balance (seeded once per session)
+  var previewUsdt = null; // local preview USDT balance (seeded 0 per session)
+  var previewSeeded = false;
+  function getGameSession() {
+    try {
+      var s = sessionStorage.getItem('rpo_bank_session');
+      var w = localStorage.getItem('rpo_bank_wallet');
+      if (s && w && connectedWallet && w.toLowerCase() === connectedWallet.toLowerCase()) return s;
+    } catch (e) {}
+    return null;
+  }
+  function displayRpo() { return bankBalance !== null ? bankBalance : (parseFloat(localStorage.getItem('rpo_balance') || '0') || 0); }
+  function displayUsdt() { return bankBalance !== null ? (previewUsdt !== null ? previewUsdt : 0) : (parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0); }
+  async function syncBankBalance() {
+    var sess = getGameSession();
+    if (!sess) { bankBalance = null; previewRpo = null; previewUsdt = null; previewSeeded = false; renderBankBalance(); return; }
+    try {
+      var res = await fetch(GAME_BANK_URL + '/api/state', { headers: { 'x-session': sess } });
+      if (res.status === 401) {
+        try { sessionStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
+        bankBalance = null; previewRpo = null; previewUsdt = null; previewSeeded = false;
+        renderBankBalance(); return;
+      }
+      if (!res.ok) throw new Error('bank ' + res.status);
+      var s = await res.json();
+      bankBalance = (typeof s.balance === 'number') ? s.balance : 0;
+      if (!previewSeeded) { previewRpo = bankBalance; previewUsdt = 0; previewSeeded = true; }
+    } catch (err) { /* bank unreachable — keep the last known values */ }
+    renderBankBalance();
+  }
+  function renderBankBalance() { updateAvail(); }
+
   async function connectWallet() {
     if (!window.ethereum) { showToast('Install MetaMask / Rabby first.'); return; }
     try {
@@ -896,17 +939,17 @@
     }
   }
   // ---- Available balance (demo) + % sizing, ala exchange ----
-  function availRpo() { return parseFloat(localStorage.getItem('rpo_balance') || '0') || 0; }
-  function setRpoBal(v) { localStorage.setItem('rpo_balance', String(v)); }
-  function setUsdtBal(v) { localStorage.setItem('rpo_usdt_balance', String(v)); }
+  function availRpo() { return bankBalance !== null ? (previewRpo !== null ? previewRpo : bankBalance) : (parseFloat(localStorage.getItem('rpo_balance') || '0') || 0); }
+  function setRpoBal(v) { if (bankBalance !== null) { previewRpo = v; } else { localStorage.setItem('rpo_balance', String(v)); } }
+  function setUsdtBal(v) { if (bankBalance !== null) { previewUsdt = v; } else { localStorage.setItem('rpo_usdt_balance', String(v)); } }
   // AUDIT 1 Des (round 4): USDT starts at 0 — the old code seeded $10 free on
   // first read (same free-money bug as dex.html). It only grows from RPO you
   // swapped in on the DEX page.
-  function availUsdt() { return parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0; }
+  function availUsdt() { return bankBalance !== null ? (previewUsdt !== null ? previewUsdt : 0) : (parseFloat(localStorage.getItem('rpo_usdt_balance') || '0') || 0); }
   function updateAvail() {
     var el = document.getElementById('availLine');
     if (!el) return;
-    el.textContent = formSide === 'sell' ? fmt(availRpo(), 2) + ' RPO' : fmt(availUsdt(), 2) + ' USDT';
+    el.textContent = formSide === 'sell' ? fmt(displayRpo(), 2) + ' RPO' : fmt(displayUsdt(), 2) + ' USDT';
   }
   function fillPct(pct) {
     if (orderMode === 'market') setOrderMode('limit');
@@ -1031,7 +1074,7 @@
     updateTotal();
     updateFeeLine();
     renderAll();
-    showToast((formSide === 'sell' ? 'Sell' : 'Buy') + ' offer posted: ' + fmt(a, 0) + ' RPO @ ' + fmt(p, 4) + ' USDT (demo).');
+    showToast((formSide === 'sell' ? 'Sell' : 'Buy') + ' offer posted: ' + fmt(a, 0) + ' RPO @ ' + fmt(p, 4) + ' USDT (preview).');
   });
   setFormSide('sell');
   updateAvail();
@@ -1044,7 +1087,7 @@
     // that actually holds them; in this single-player demo the seed offers are
     // fake makers, so settling would mint money from nothing. On-chain escrow
     // (with the maker's escrow above) comes at mainnet launch.
-    showToast('Accepting offers is disabled in the demo — on-chain escrow with real counterparties comes at mainnet launch.');
+    showToast('Accepting offers is disabled in the preview — on-chain escrow with real counterparties comes at mainnet launch.');
     return;
     var offers = loadOffers();
     var o = null;
@@ -1064,7 +1107,7 @@
     saveOffers(offers);
     saveTrades(trades);
     renderAll();
-    showToast('Offer accepted — trade is now in escrow (demo). Fee: ' + fmtRpo(takerFeeRpo(o.amount)) + ' RPO (0.3%). Confirm receipt in My Trades to complete it.');
+    showToast('Offer accepted — trade is now in escrow (preview). Fee: ' + fmtRpo(takerFeeRpo(o.amount)) + ' RPO (0.3%). Confirm receipt in My Trades to complete it.');
     document.getElementById('mine').scrollIntoView({ behavior: 'smooth' });
   }
   document.addEventListener('click', function (e) {
@@ -1078,7 +1121,7 @@
       // AUDIT 1 Des (round 4): completing is DISABLED in the demo — it only
       // flipped a status with no RPO to the buyer and no USDT to the seller.
       // Settlement moves real value on-chain at mainnet launch.
-      showToast('Trade settlement is disabled in the demo — on-chain escrow settlement comes at mainnet launch.');
+      showToast('Trade settlement is disabled in the preview — on-chain escrow settlement comes at mainnet launch.');
       return;
       var trades2 = loadTrades();
       var offers2 = loadOffers();
@@ -1093,7 +1136,7 @@
       saveTrades(trades2);
       saveOffers(offers2);
       renderAll();
-      showToast('Trade completed (demo). ' + fmt(t.amount, 0) + ' RPO @ ' + fmt(t.price, 4) + ' USDT. Taker fee paid: ' + fmtRpo((typeof t.feeRpo === 'number') ? t.feeRpo : takerFeeRpo(t.amount)) + ' RPO (0.3%).');
+      showToast('Trade completed (preview). ' + fmt(t.amount, 0) + ' RPO @ ' + fmt(t.price, 4) + ' USDT. Taker fee paid: ' + fmtRpo((typeof t.feeRpo === 'number') ? t.feeRpo : takerFeeRpo(t.amount)) + ' RPO (0.3%).');
       return;
     }
     var canc = e.target.closest('[data-cancel]');
@@ -1145,12 +1188,14 @@
     localStorage.removeItem('rpox_seeded_v4');
     seedData();
     renderAll();
-    showToast('Demo data reset.');
+    showToast('Preview data reset.');
   });
 
   // ---- Init ----
   seedData();
   renderAll();
+  syncBankBalance();
+  setInterval(syncBankBalance, 60000);
 </script>
 </body>
 </html>

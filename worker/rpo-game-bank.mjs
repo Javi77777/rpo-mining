@@ -290,13 +290,13 @@ const ACT_CD = { fishing: 1 * MIN, petcare: 2 * MIN };
 // the Worker cannot reach the local L1 node, and the product's rent is USDT on
 // BSC, not urpo on L1 — the L1 module stays the on-chain rate authority + pool).
 // Rates mirror Gov #1 (live on L1, 2 Des): RPO/day per tier.
-const RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 55.6, max: 342.9 }; // RPO/day — Free 35.7/day = 357/10 days (user 4 Des: mining-only WD in 28 days); H1 41.7/day = 417/10 days (24 days); Junior 41.7/day = 417/10 days (24 days); Mini 47.6/day = 476/10 days (21 days); Pro 55.6/day = 556/10 days (18 days); H5 DELETED (user 4 Des)
+const RIG_RATES = { free: 35.7, h1: 41.7, junior: 41.7, mini: 47.6, lite: 168.6, pro: 278.6, max: 342.9 }; // RPO/day — Free 35.7/day = 357/10 days (user 4 Des: mining-only WD in 28 days); H1 41.7/day = 417/10 days (24 days); Junior 41.7/day = 417/10 days (24 days); Mini 47.6/day = 476/10 days (21 days); Pro 278.6/day = 2786/10 days (restored to original, user 5 Des — the 4 Dec retune cut it to 55.6 by mistake); H5 DELETED (user 4 Des)
 const RIG_REP = { free: 0, h1: 1, junior: 10, mini: 20, lite: 35, pro: 30, max: 65 }; // REP per 10-day rental — Pro 30 (3/day, user 4 Des: only 1 REP/day more than Mini's 2/day); CUT 4 Des 07:08 WIB (user "ok gas"): old Max 170 = 3+ WDs from one rental, undermining the 50-REP WD gate; renters must still grind daily REP (5/day) to reach 50. H5 DELETED (user 4 Des) — was 3 REP. NOTE: `free` stays 0 here — the Free Miner pays REP per 12h session via FREE_SESSION_REP below, not per 10-day rental.
 const FREE_SESSION_REP = 3; // REP per completed 12h Free Miner session (user 4 Des 18:13 WIB) — 2 sessions/day = 6 REP/day, 150 REP in 25 days = WD-ready. Paid once per session in accrueRig (see repPaidUntil guard).
 const RIG_CONTRACT_MS = 10 * DAY;
 const FREE_SESSION_MS = 12 * HOUR;
 // Paid rent in USDT (BSC). Exact amount only — a wrong amount is rejected.
-const RIG_RENT_USDT = { junior: 0.25, mini: 0.28, lite: 0.78, pro: 0.33, max: 1.50 }; // Mini $0.28, Pro $0.33 (user 4 Des FINAL — Mini was $0.42, Pro was $1.25)
+const RIG_RENT_USDT = { junior: 0.25, mini: 0.28, lite: 0.78, pro: 1.25, max: 1.50 }; // Mini $0.28 (user 4 Des FINAL — was $0.42); Pro $1.25 (restored to original, user 5 Des — the 4 Des FINAL cut it to $0.33 by mistake)
 const RENT_RECEIVER_TESTNET = '0x46D874325F2009F4C10199f466e257324b6a2a09'; // testnet deployer
 // Mainnet rent receiver (user 5 Des 03:47 WIB): a DEDICATED team wallet,
 // SEPARATE from the creator wallet — rig rent (USDT) and direct-pay revenue

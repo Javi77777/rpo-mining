@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RPO Bridge — Move RPO between L1 and BSC</title>
-<meta name="description" content="RPO Bridge: move RPO between the REPO L1 and BNB Smart Chain. Testnet live, mainnet coming soon.">
+<meta name="description" content="RPO Bridge: move RPO between the REPO L1 and BNB Smart Chain. Preview — mainnet coming soon.">
 <style>
   :root {
     --bg: #0b0b10;
@@ -175,7 +175,7 @@
 
 <div class="hero">
   <div class="wrap">
-    <span class="demo-badge green">Testnet live</span>
+    <span class="demo-badge green">Preview</span>
     <span class="demo-badge">Mainnet coming soon</span>
     <h1>Move <span>RPO</span> between L1 and BSC</h1>
     <p>Mine RPO on the RPO L1, then bridge it to BNB Smart Chain — swap to USDT or BNB and withdraw. One bridge, both directions.</p>
@@ -185,7 +185,7 @@
 <section id="bridge-form">
   <div class="wrap">
     <h2>Bridge RPO</h2>
-    <p class="sub">Same form on testnet and mainnet — only the network changes. Testnet demo for now.</p>
+    <p class="sub">Same form now and on mainnet — only the network changes. Preview for now.</p>
     <div class="bridge-card">
       <div class="bridge-balance">
         <span>Your balance</span>
@@ -201,13 +201,13 @@
         <p class="min-hint">Minimum bridge: 1,000 RPO.</p>
       </div>
       <div class="bridge-meta">
-        <span>Bridge fee</span><b id="bridgeFeeLine">Paid by you (testnet: free demo)</b>
+        <span>Bridge fee</span><b id="bridgeFeeLine">Paid by you (preview: free for now)</b>
       </div>
       <button class="btn btn-block" id="bridgeBtn" type="button">Bridge RPO</button>
-      <p class="form-note" id="bridgeNote" style="margin-top:14px;">Testnet demo — no real RPO moves. Mainnet uses this same form.</p>
+      <p class="form-note" id="bridgeNote" style="margin-top:14px;">Preview — no real RPO moves yet. Mainnet uses this same form.</p>
     </div>
     <div class="list-box" style="max-width:520px;margin:24px auto 0;">
-      <h3 style="text-align:left;">Your bridge history (demo)</h3>
+      <h3 style="text-align:left;">Your bridge history</h3>
       <ul id="bridgeHistory"></ul>
       <p class="empty-note" id="bridgeHistoryEmpty">No bridge yet — try one above.</p>
     </div>
@@ -256,8 +256,8 @@
         <div class="kv"><span>USDT bridge</span><b>None — RPO only</b></div>
       </div>
       <div class="card">
-        <h3>🧪 Testnet — live now</h3>
-        <div class="kv"><span>Network</span><b>BSC testnet (chain 97)</b></div>
+        <h3>🧪 Preview deployment</h3>
+        <div class="kv"><span>Network</span><b>BSC (chain 97)</b></div>
         <div class="kv"><span>RPO token</span><b class="mono">0xE66D29989591966C7e28d0C442B8d701Ead580f7</b></div>
         <div class="kv"><span>Bridge</span><b class="mono">0x9BA8299d4233654956E6B0927057C8d0ffA81f67</b></div>
         <div class="kv"><span>Status</span><b class="green">Lock + release verified</b></div>
@@ -273,7 +273,7 @@
 </section>
 
 <footer>
-  RPO Bridge — Demo. Testnet contracts are live; mainnet deploys with the mainnet launch. · <a href="index.html">RPO Mining</a>
+  RPO Bridge — Preview. No real RPO moves yet; mainnet deploys with the mainnet launch. · <a href="index.html">RPO Mining</a>
 </footer>
 <script>
   // Bridge config — testnet now, mainnet later. Only these values change; the form stays the same.
@@ -295,10 +295,53 @@
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, 3500);
   }
-  function playerRpo() { return parseFloat(localStorage.getItem('rpo_balance') || '0') || 0; }
+
+  // ---- Game Bank balance (mainnet, user 5 Dec) ----
+  // The preview shows the REAL Game Bank balance when the user has a Game
+  // Bank session (same session keys as the Mining site — this page has no
+  // wallet connect of its own, so the session token + bank wallet alone
+  // identify it). The preview itself stays simulated and never touches the
+  // server balance: preview bridges spend from a local preview balance,
+  // seeded once from the server balance when a session exists, otherwise
+  // from the local demo balance (localStorage 'rpo_balance', which this
+  // page never overwrites).
+  var GAME_BANK_URL = 'https://rpo-game-bank-mainnet.aura-spirits-game.workers.dev';
+  var bankBalance = null; // server RPO balance when a session exists, else null
+  var previewRpo = null;  // local preview RPO balance (seeded once per session)
+  var previewSeeded = false;
+  function getGameSession() {
+    try {
+      var s = sessionStorage.getItem('rpo_bank_session');
+      var w = localStorage.getItem('rpo_bank_wallet');
+      if (s && w) return s;
+    } catch (e) {}
+    return null;
+  }
+  function displayRpo() { return bankBalance !== null ? bankBalance : (parseFloat(localStorage.getItem('rpo_balance') || '0') || 0); }
+  async function syncBankBalance() {
+    var sess = getGameSession();
+    if (!sess) { bankBalance = null; previewRpo = null; previewSeeded = false; renderBankBalance(); return; }
+    try {
+      var res = await fetch(GAME_BANK_URL + '/api/state', { headers: { 'x-session': sess } });
+      if (res.status === 401) {
+        try { sessionStorage.removeItem('rpo_bank_session'); localStorage.removeItem('rpo_bank_wallet'); } catch (e) {}
+        bankBalance = null; previewRpo = null; previewSeeded = false;
+        renderBankBalance(); return;
+      }
+      if (!res.ok) throw new Error('bank ' + res.status);
+      var s = await res.json();
+      bankBalance = (typeof s.balance === 'number') ? s.balance : 0;
+      if (!previewSeeded) { previewRpo = bankBalance; previewSeeded = true; }
+    } catch (err) { /* bank unreachable — keep the last known values */ }
+    renderBankBalance();
+  }
+  function renderBankBalance() { renderBridgeBal(); }
+
+  function playerRpo() { return bankBalance !== null ? (previewRpo !== null ? previewRpo : bankBalance) : (parseFloat(localStorage.getItem('rpo_balance') || '0') || 0); }
+  function setPlayerRpo(v) { if (bankBalance !== null) { previewRpo = v; } else { localStorage.setItem('rpo_balance', String(v)); } }
   function renderBridgeBal() {
     var el = document.getElementById('bridgeBal');
-    if (el) el.textContent = fmt(playerRpo(), 2) + ' RPO';
+    if (el) el.textContent = fmt(displayRpo(), 2) + ' RPO';
   }
   var bridgeDir = 'l1-bsc';
   function setDir(d) {
@@ -342,20 +385,22 @@
     // could be "bridged" an unlimited number of times. L1 -> BSC deducts from
     // the shown (L1) balance. BSC -> L1 is refused in the demo: crediting it
     // would mint RPO from a BSC balance the demo cannot verify.
-    if (bridgeDir === 'bsc-l1') { showToast('BSC → L1 needs a BSC balance the demo cannot verify — mainnet only.'); return; }
-    localStorage.setItem('rpo_balance', String(playerRpo() - amt));
+    if (bridgeDir === 'bsc-l1') { showToast('BSC → L1 needs a BSC balance the preview cannot verify — mainnet only.'); return; }
+    setPlayerRpo(playerRpo() - amt);
     renderBridgeBal();
     // Testnet demo: record locally, no real tokens move. Mainnet will call the bridge contract here.
     var h = loadBridgeHistory();
-    h.push({ amount: amt, dir: bridgeDir, status: BRIDGE_CONFIG.network === 'testnet' ? 'Demo — testnet' : 'Bridged', time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) });
+    h.push({ amount: amt, dir: bridgeDir, status: 'Preview', time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) });
     saveBridgeHistory(h);
     renderBridgeHistory();
-    showToast('Demo bridge recorded: ' + fmt(amt) + ' RPO ' + (bridgeDir === 'l1-bsc' ? 'L1 → BSC' : 'BSC → L1') + '.');
+    showToast('Preview bridge recorded: ' + fmt(amt) + ' RPO ' + (bridgeDir === 'l1-bsc' ? 'L1 → BSC' : 'BSC → L1') + '.');
     document.getElementById('bridgeAmount').value = '';
   });
   renderBridgeBal();
   renderBridgeHistory();
   setDir('l1-bsc');
+  syncBankBalance();
+  setInterval(syncBankBalance, 60000);
 </script>
 </body>
 </html>

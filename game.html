@@ -346,7 +346,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
       <div class="grid2">
         <div class="card">
           <h3>1️⃣ Start — you begin with 0 RPO</h3>
-          <p class="small">Nothing in the game is free except creating your name and character — there is no starter bonus. Earn your first RPO by playing the game (farm, fish, mine, missions) — or buy RPO on Trade / Swap. Then spend it on your farm. Note: the Mining page's rig earnings, check-in, quiz and quests are a demo for now (simulated, not withdrawable yet) — they don't enter your Game Bank.</p>
+          <p class="small">Nothing in the game is free except creating your name and character — there is no starter bonus. Earn your first RPO by playing the game (farm, fish, mine, missions) — or buy RPO on Trade / Swap. Then spend it on your farm. Note: the Mining page's rig earnings, check-in, quiz and quests credit your Game Bank — they land in your balance automatically.</p>
         </div>
         <div class="card">
           <h3>2️⃣ Buy your farm plot — 1,000 RPO</h3>
@@ -378,7 +378,7 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
         </div>
         <div class="card">
           <h3>🎁 9️⃣ Earn free RPO every day</h3>
-          <p class="small">On the Mining page (demo for now — simulated, not withdrawable yet): daily check-in (+1 RPO), daily quiz (1 RPO), and 2 daily quests (X 1 RPO + Telegram 1 RPO) — web tasks pay RPO only, no REP. REP comes from the Free Miner (+3 REP per finished 12h session) and fishing (+1 REP first cast/day). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 2 RPO for 1 cast), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
+          <p class="small">On the Mining page: daily check-in (+1 RPO), daily quiz (1 RPO), and 2 daily quests (X 1 RPO + Telegram 1 RPO) — web tasks pay RPO only, no REP. REP comes from the Free Miner (+3 REP per finished 12h session) and fishing (+1 REP first cast/day). In the game itself: go fishing at the lake or the farm pond (first cast of the day free, then rent a bait + rod pass: 2 RPO for 1 cast), and mine ore on your own Metal Plot — buy a plot (1,000 RPO) and a pickaxe in the <b>🔩 Metal</b> section of My Farm, maintain it daily, collect the ore every 7 days. Use the <b>🎣 Fish</b> spots on the map.</p>
         </div>
         <div class="card">
           <h3>🗺️ 🔟 Explore the map</h3>
@@ -395,14 +395,14 @@ footer{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
   </div>
 
   <footer>
-    REPO City. Your Game Bank progress is saved on the server and restores when you reconnect your wallet. Earnings come from the shared 700M RPO earn pool (mining + game). Pool is not locked. · <a href="index.html">← Back to RPO Mining</a> · <button class="btn btn-ghost btn-sm" id="btn-reset">Reset demo</button>
+    REPO City. Your Game Bank progress is saved on the server and restores when you reconnect your wallet. Earnings come from the shared 700M RPO earn pool (mining + game). Pool is not locked. · <a href="index.html">← Back to RPO Mining</a> · <button class="btn btn-ghost btn-sm" id="btn-reset">Reset local data</button>
   </footer>
 </div>
 <div id="toast"></div>
 <script src="./rpo-chain.js"></script>
 <script>
 'use strict';
-/* ================= REPO CITY — single-file demo game =================
+/* ================= REPO CITY — single-file game =================
    State lives in localStorage (key RPO_CITY_V1). No server, no fees to play.
    Economy (FINAL, set by the project owner):
    - RPO = $0.0007. All prices in RPO.
@@ -1335,7 +1335,7 @@ function bankCardHtml(){
 function bankDepositHtml(){
   if (!S.bank) S.bank = {deposited:0, depositedAt:0};
   const dep = S.bank.deposited || 0;
-  const mode = BANK.enabled ? 'Server' : 'Local demo';
+  const mode = BANK.enabled ? 'Server' : 'Local';
   let h = '<div class="card"><h3>🏦 Bank Deposit <span class="tag">' + mode + '</span></h3>' +
     '<p class="small">Earn <b>0.67%/day</b> (simple interest — no compounding, same as Small land) on your deposit. Minimum deposit <b>5,000 RPO</b>, maximum <b>100,000 RPO</b> per player. Unlock anytime — withdrawal pays <b>95% of principal + interest (5% cut)</b>. Interest is counted from the deposit time by the ' + (BANK.enabled ? 'Game Bank server' : 'game') + '; the numbers below are an estimate — the ' + (BANK.enabled ? 'server' : 'game') + ' pays the official amount on unlock.</p>';
   if (dep > 0){
@@ -1423,7 +1423,7 @@ function nftChainInfo(){
   // rpo-chain.js failed to load.
   if (typeof rpoChainInfo === 'function') return rpoChainInfo({ rpc: nftRpc(), rest: nftLcd() });
   return {
-    chainId: RPO_L1_CHAIN_ID, chainName: 'RPO Testnet',
+    chainId: RPO_L1_CHAIN_ID, chainName: 'RPO',
     rpc: nftRpc(), rest: nftLcd(),
     bip44: { coinType: 118 },
     bech32Config: { bech32PrefixAccAddr: 'rpo', bech32PrefixAccPub: 'rpopub', bech32PrefixValAddr: 'rpovaloper', bech32PrefixValPub: 'rpovaloperpub', bech32PrefixConsAddr: 'rpovalcons', bech32PrefixConsPub: 'rpovalconspub' },
@@ -1606,7 +1606,7 @@ async function gamePayEnsureChain(chainId){
     await window.ethereum.request({ method:'wallet_switchEthereumChain', params:[{chainId:want}] });
     return true;
   } catch(e){
-    toast('Switch your wallet to chain ' + chainId + ' (BSC testnet) to pay.', true);
+    toast('Switch your wallet to chain ' + chainId + ' to pay.', true);
     return false;
   }
 }
@@ -1822,7 +1822,7 @@ function renderTop(){
   // server state on connect — warn loudly so nobody plays for hours then loses it.
   const bw = document.getElementById('bank-warn');
   if (bw) bw.innerHTML = BANK.enabled ? '' :
-    '<div class="bank-warn">⚠️ <b>Demo mode — not connected to the Game Bank.</b> Your RPO right now lives only in this browser and <b>cannot be withdrawn</b>. Connect your wallet so your earnings are saved on the server — local progress does not move over. <button class="btn btn-sm" onclick="bankConnect()">🔗 Connect Game Bank</button></div>';
+    '<div class="bank-warn">⚠️ <b>Not connected — local only.</b> Your RPO right now lives only in this browser and <b>cannot be withdrawn</b>. Connect your wallet so your earnings are saved on the server — local progress does not move over. <button class="btn btn-sm" onclick="bankConnect()">🔗 Connect Game Bank</button></div>';
 }
 // Connect gate (user 2 Des): the game cannot be played without a wallet —
 // demo-only progress is lost on connect, so block play until the Bank is linked.
@@ -1831,7 +1831,7 @@ function updateConnectGate(){
   const g = document.getElementById('connect-gate');
   if (!g) return;
   if (!S.player || BANK.enabled){ g.innerHTML = ''; return; }
-  g.innerHTML = '<div class="connect-gate"><div class="card"><h3>🏦 Connect your wallet to play</h3><p class="small">Your RPO is saved on the <b>Game Bank</b> server, so it can be withdrawn. Playing without a wallet only earns local demo RPO that cannot be withdrawn and is lost when you connect — so the game asks you to connect first.</p><button class="btn" onclick="bankConnect()">🔗 Connect Wallet</button></div></div>';
+  g.innerHTML = '<div class="connect-gate"><div class="card"><h3>🏦 Connect your wallet to play</h3><p class="small">Your RPO is saved on the <b>Game Bank</b> server, so it can be withdrawn. Playing without a wallet only earns local RPO that cannot be withdrawn and is lost when you connect — so the game asks you to connect first.</p><button class="btn" onclick="bankConnect()">🔗 Connect Wallet</button></div></div>';
 }
 function fedStatusText(){
   // Fed-duration vitals (user 4 Des): fed = fedUntil in the future.
@@ -4196,7 +4196,7 @@ function init(){
   $$('#tabs .tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   $('#btn-collect').onclick = collectAll;
   // Map is NOT inited here (user 4 Des): it lazy-loads on the first Map tab visit.
-  $('#btn-reset').onclick = ()=>{ if (confirm('Reset the local demo view? Your Game Bank balance on the server is NOT erased — only the local demo view is reset.')){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } };
+  $('#btn-reset').onclick = ()=>{ if (confirm('Reset the local view? Your Game Bank balance on the server is NOT erased — only the local view is reset.')){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } };
   if (S.player){ showGame(); }
   else { $('#screen-register').style.display = 'block'; }
   bankRestoreSession().then(()=>{ if (S.player) renderTop(); }); // re-render after restore: hides the connect gate for returning players
