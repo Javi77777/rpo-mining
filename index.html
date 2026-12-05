@@ -1983,6 +1983,17 @@
     if (s.rigs.free && s.rigs.free.until > Date.now()) {
       freeSessionUntil = s.rigs.free.until;
       try { localStorage.setItem('rpo_free_until', String(freeSessionUntil)); } catch (e) {}
+    } else {
+      // Stale local mirror (user 5 Des): the server has no live free rig,
+      // but localStorage still shows one — e.g. a session started on the
+      // TESTNET Worker before the mainnet switch, or an expired server rig.
+      // The dashboard would show "active" while nothing mines on the
+      // server, and Start would be blocked by the stale mirror. Drop it
+      // so the user can start a fresh free rig on mainnet.
+      if (freeSessionUntil > Date.now()) {
+        freeSessionUntil = 0;
+        try { localStorage.removeItem('rpo_free_until'); } catch (e) {}
+      }
     }
     if (s.rigs.h1 && s.rigs.h1.end > Date.now()) setFreeRigUntil('h1', s.rigs.h1.end);
     renderMiningPending(s);
