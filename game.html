@@ -1892,12 +1892,20 @@ function renderLand(){
     '<div class="kv"><span>🏝️ Plots owned</span><b>'+S.land.length+'</b></div>' +
     '<div class="kv"><span>💰 Total yield</span><b>'+fmt(totalYield)+' RPO/day</b></div>' +
     '<div class="kv"><span>⏳ Pending to collect</span><b>'+fmt(pend.rpo)+' RPO'+(pend.rep?' + '+pend.rep+' REP':'')+'</b></div>' +
-    '<div class="row-flex mt"><button class="btn" onclick="collectAll()">💰 Collect Earnings</button><button class="btn btn-ghost" onclick="switchTab(\'market\')">🛒 Buy more land</button></div>';
+    '<div class="row-flex mt"><button class="btn" onclick="collectAll()" ' + ((pend.rpo<=0 && pend.rep<=0) ? 'disabled' : '') + '>💰 Collect Earnings</button><button class="btn btn-ghost" onclick="switchTab(\'market\')">🛒 Buy more land</button></div>';
 }
 function renderCity(){
   const pend = pendingEarnings();
   $('#earn-tag').textContent = fmt(totalDailyRate())+' RPO/day';
   $('#pending-earn').textContent = pend.rpo>0 ? 'Pending: '+fmt(pend.rpo)+' RPO'+(pend.rep>0?' + '+pend.rep+' REP':'')+' — collect now!' : 'Nothing pending yet. Earnings accrue in real time.';
+  // user 5 Des: Collect buttons light up only when something is pending;
+  // dim + unclickable when empty. renderCity runs every 30s, so the button
+  // lights up on its own as earnings accrue.
+  const hasPend = pend.rpo > 0 || pend.rep > 0;
+  const bc = document.getElementById('btn-collect');
+  if (bc) bc.disabled = !hasPend;
+  const bm = document.getElementById('btn-collect-map');
+  if (bm) bm.disabled = !hasPend;
   $('#city-plots').innerHTML = landPlotsHtml();
   const inv = Object.keys(S.inventory).filter(k=>S.inventory[k]>0);
   // Fed status (user 4 Dec): buying a Meal/Feast at the Restaurant = eating
@@ -2856,9 +2864,12 @@ function render(){
   renderTop(); renderVitals(); renderCity(); renderLand(); renderMarket(); renderMissions(); renderFarm(); renderFacilities(); renderBank();
 }
 function collectAll(){
-  if (BANK.enabled) return bankEvent('collect', {});
   const pend = pendingEarnings();
-  if (pend.rpo<=0 && pend.rep<=0){ toast('Nothing to collect yet. Earnings accrue in real time.', true); return; }
+  // user 5 Des: nothing pending = no-op, no toast, no request — the button
+  // is dim/disabled then, and this guard stops repeat clicks from ever
+  // reaching the server.
+  if (pend.rpo<=0 && pend.rep<=0){ return; }
+  if (BANK.enabled) return bankEvent('collect', {});
   for (const p of S.land) p.lastCollect = Date.now();
   S.rpo += pend.rpo; S.rep += pend.rep;
   S.missions.collect = true;
@@ -4174,7 +4185,7 @@ function init(){
   else { $('#screen-register').style.display = 'block'; }
   bankRestoreSession().then(()=>{ if (S.player) renderTop(); }); // re-render after restore: hides the connect gate for returning players
   // refresh cooldown timers + pending earnings every 30s
-  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderMissions(); renderFarm(); renderFacilities(); renderBank(); } }, 30000);
+  setInterval(()=>{ if (S.player){ renderTop(); renderVitals(); renderCity(); renderLand(); renderMissions(); renderFarm(); renderFacilities(); renderBank(); } }, 30000);
 }
 init();
 </script>
