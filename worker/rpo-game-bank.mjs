@@ -1210,8 +1210,9 @@ function snapshot(acct) {
     farm: acct.farm, streak: acct.streak, lastLogin: acct.lastLogin,
     migrated: acct.migrated || null,
     bank: acct.bank || { deposited: 0, depositedAt: 0 },
-    // Jalur B: server rigs + read-only pending mining (same math as collectMining,
-    // no state change) so the dashboard can render rig status + a Collect button.
+    // Jalur B: server rigs + pending mining (read-only here — the state
+    // handler already auto-accrued it into the balance above, so this is
+    // ~0 right after a read; it only grows between reads).
     rigs: acct.rigs || {},
     holder: acct.holder || null, // server-verified holder status (user 5 Des): { tier, checkedAt, qualifying, errors } — the client shows this, it never decides it
     nftMintRequests: acct.nftMintRequests || [],
@@ -2358,6 +2359,13 @@ export default {
           const acct = await loadAccount(kv, wallet);
           const refQ = await creditRefQueue(kv, acct);
           tickState(acct, Date.now());
+          // Auto-accrue mining (user 5 Des): rig earnings credit straight
+          // into the balance on every state read, so the balance updates
+          // by itself — no Collect Mining click needed. accrueRig is
+          // idempotent (it only pays the time since lastClaim), so a
+          // second read a second later adds ~0. The Free Miner +3 REP
+          // per completed 12h session pays here too, once per session.
+          for (const tier in (acct.rigs || {})) accrueRig(acct, tier, Date.now());
           // Holder re-check (user 5 Des): a live free H1 rig is re-verified
           // every 5 minutes; if the player sold below the minimum, the rig
           // stops here (before the snapshot is built, so the dashboard shows
