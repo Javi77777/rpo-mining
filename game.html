@@ -1100,7 +1100,7 @@ function load(){
 
 /* ---------- Game Bank (server-side ledger) ----------
    The Game Bank is a Cloudflare Worker that holds the TRUE balance:
-   https://rpo-game-bank.aura-spirits-game.workers.dev
+   https://rpo-game-bank-mainnet.aura-spirits-game.workers.dev
    Once connected, localStorage is only a DISPLAY CACHE: every RPO move
    goes through the Worker, which re-validates it against its own state
    (balance, REP, assets, daily caps, cooldowns) and computes the amount
@@ -1112,7 +1112,7 @@ function load(){
    stolen token can only PLAY, never withdraw). Withdrawals need a fresh
    per-action signature. Every event carries an idempotency key.
    When NOT connected, the game behaves exactly as before (local demo). */
-const BANK_URL = 'https://rpo-game-bank.aura-spirits-game.workers.dev';
+const BANK_URL = 'https://rpo-game-bank-mainnet.aura-spirits-game.workers.dev';
 const BANK = { url: BANK_URL, enabled: false, wallet: null, session: null, payouts: [], queue: Promise.resolve(), syncing: false, stock: null };
 
 /* ---------- team stock (finite) — MUST match the Worker STOCK_INIT exactly ----------

@@ -1913,7 +1913,7 @@
   // Only the game part is withdrawable for real: the demo balance is
   // client-side and must never enter the payout pipeline (same reason
   // /api/migrate was deleted — localStorage can be forged).
-  var GAME_BANK_URL = 'https://rpo-game-bank.aura-spirits-game.workers.dev';
+  var GAME_BANK_URL = 'https://rpo-game-bank-mainnet.aura-spirits-game.workers.dev';
   var gameBalance = 0, gamePayouts = [];
   // Game Bank session (point 12 fix, user 1 Des): /api/state needs a wallet
   // signature, so the balance read uses the session from the game (same

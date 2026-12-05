@@ -8,7 +8,10 @@ is generated here, written to ~/workspace/rpo-mining/worker/.worker-secret
 (mode 600), and never printed.
 
 Usage:
-  deploy-worker.py <script-file> <script-name> [--account-id ID]
+  deploy-worker.py <script-file> <script-name> [--account-id ID] [--kv-title TITLE]
+
+  --kv-title TITLE: use/create a KV namespace with this title instead of
+  RPO_GAME_BANK_KV (for a second instance, e.g. the mainnet Worker).
 """
 import json
 import os
@@ -60,13 +63,13 @@ def api(method, path, body=None, content_type=None, timeout=300):
     return data
 
 
-def get_or_create_kv(account_id):
+def get_or_create_kv(account_id, kv_title=KV_TITLE):
     data = api("GET", "/accounts/%s/storage/kv/namespaces" % account_id)
     for ns in data.get("result", []):
-        if ns.get("title") == KV_TITLE:
+        if ns.get("title") == kv_title:
             print(json.dumps({"kv_namespace": "existing", "id": ns.get("id"), "title": ns.get("title")}))
             return ns.get("id")
-    body = json.dumps({"title": KV_TITLE}).encode()
+    body = json.dumps({"title": kv_title}).encode()
     data = api("POST", "/accounts/%s/storage/kv/namespaces" % account_id,
                body=body, content_type="application/json")
     result = data.get("result", {})
@@ -189,10 +192,16 @@ def main(argv):
     account_id = ACCOUNT_ID
     if "--account-id" in argv:
         account_id = argv[argv.index("--account-id") + 1]
+    # --kv-title (5 Des 2026): deploy a SECOND instance with its own KV
+    # namespace (e.g. RPO_GAME_BANK_KV_MAINNET for the mainnet Worker).
+    # Default is the original title, so existing deploys are unchanged.
+    kv_title = KV_TITLE
+    if "--kv-title" in argv:
+        kv_title = argv[argv.index("--kv-title") + 1]
     with open(script_file, "rb") as fh:
         script_bytes = fh.read()
     print(json.dumps({"bundle_bytes": len(script_bytes)}))
-    kv_id = get_or_create_kv(account_id)
+    kv_id = get_or_create_kv(account_id, kv_title)
     subdomain, enabled = get_subdomain(account_id)
     print(json.dumps({"workers_subdomain": subdomain, "enabled": enabled}))
     if not subdomain:
