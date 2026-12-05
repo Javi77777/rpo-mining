@@ -25309,9 +25309,11 @@ Object.assign(EVENTS, {
 });
 function activityFishing(acct, now) {
   need((acct.day.fishing || 0) < 2, "\u{1F3A3} Daily fishing limit reached (2 casts). Come back tomorrow!");
+  let usedRented = false;
   if ((acct.day.fishing || 0) < 1) {
   } else if ((acct.day.fishCasts || 0) > 0) {
     acct.day.fishCasts--;
+    usedRented = true;
   } else {
     throw new Error("\u{1F3A3} No fishing casts left. Rent bait + rod: 2 RPO = 1 cast.");
   }
@@ -25331,7 +25333,13 @@ function activityFishing(acct, now) {
   acct.rep += repPaid;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
-  return { message: "\u{1F3A3} Caught a fish (" + w + ")! +" + fmtRpo(credit) + " RPO" + (repPaid ? ", +1 REP." : ".") + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
+  let loseNote = "";
+  if (usedRented) {
+    const net = credit - M(FISH_PASS.price);
+    if (net < 0) loseNote = " You lose " + fmtRpo(-net) + " RPO this cast \u2014 unlucky! \u{1F605}";
+    else if (net === 0) loseNote = " Break even \u2014 the pass paid for itself.";
+  }
+  return { message: "\u{1F3A3} Caught a fish (" + w + ")! +" + fmtRpo(credit) + " RPO" + (repPaid ? ", +1 REP." : ".") + loseNote + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
 }
 var WalletLock = class {
   constructor(state, env) {

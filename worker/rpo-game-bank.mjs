@@ -2041,10 +2041,12 @@ Object.assign(EVENTS, {
 });
 function activityFishing(acct, now) {
   need((acct.day.fishing || 0) < 2, '🎣 Daily fishing limit reached (2 casts). Come back tomorrow!');
+  let usedRented = false;
   if ((acct.day.fishing || 0) < 1) {
     // first cast of the day is free
   } else if ((acct.day.fishCasts || 0) > 0) {
     acct.day.fishCasts--;
+    usedRented = true;
   } else {
     throw new Error('🎣 No fishing casts left. Rent bait + rod: 2 RPO = 1 cast.');
   }
@@ -2060,7 +2062,15 @@ function activityFishing(acct, now) {
   acct.rep += repPaid;
   acct.act.fishing = now;
   acct.day.fishing = (acct.day.fishing || 0) + 1;
-  return { message: '🎣 Caught a fish (' + w + ')! +' + fmtRpo(credit) + ' RPO' + (repPaid ? ', +1 REP.' : '.') + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
+  // You-lose note (user 5 Des): a rented cast that pays back less than the
+  // 2 RPO pass price is a net loss — say so plainly, so it doesn't look broken.
+  let loseNote = '';
+  if (usedRented) {
+    const net = credit - M(FISH_PASS.price);
+    if (net < 0) loseNote = ' You lose ' + fmtRpo(-net) + ' RPO this cast — unlucky! 😅';
+    else if (net === 0) loseNote = ' Break even — the pass paid for itself.';
+  }
+  return { message: '🎣 Caught a fish (' + w + ')! +' + fmtRpo(credit) + ' RPO' + (repPaid ? ', +1 REP.' : '.') + loseNote + sickNote(acct), extra: { weight: w, rpo: R(credit) } };
 }
 /* ---------- per-wallet lock (Durable Object) ---------- */
 export class WalletLock {

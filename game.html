@@ -3023,7 +3023,15 @@ function doActivity(k){
     rpo = rpoW;
     if (S.sick) rpo = Math.floor(rpo/2); // sick: yields halved (user 4 Des)
     const fish = ['Bluegill','Minnow','Perch','Catfish','Silver Trout','Rainbow Bass','Striped Pike','Golden Carp','Crystal Koi','Emerald Eel'][Math.floor(Math.random()*10)];
-    extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO' + (rep ? ', +'+rep+' REP.' : '.') + (S.sick?' 🤒 Sick — yields halved.':'');
+    // You-lose note (user 5 Des): a rented cast that pays back less than the
+    // 2 RPO pass price is a net loss — say so plainly, so it doesn't look broken.
+    let loseNote = '';
+    if ((S.actDaily.fishing||0) >= 1 && (S.fishCasts||0) > 0) {
+      const net = rpo - FISH_PASS.price;
+      if (net < 0) loseNote = ' You lose ' + fmt(-net) + ' RPO this cast — unlucky! 😅';
+      else if (net === 0) loseNote = ' Break even — the pass paid for itself.';
+    }
+    extra = 'Caught a '+fish+' ('+w+')! +'+fmt(rpo)+' RPO' + (rep ? ', +'+rep+' REP.' : '.') + loseNote + (S.sick?' 🤒 Sick — yields halved.':'');
   } else if (S.sick){ rpo = Math.floor(rpo/2); } // sick: yields halved (user 4 Des)
   S.rpo = S.rpo - payCost + rpo; S.rep += rep;
   S.act[k] = Date.now();
