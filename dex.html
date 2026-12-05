@@ -224,17 +224,18 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* L1 wallet picker modal */
-  #l1Picker {
+  /* L1 wallet picker modal + EVM wallet picker modal */
+  #l1Picker, #evmPicker {
     display: none; position: fixed; inset: 0; z-index: 90;
     background: rgba(0,0,0,.65); align-items: center; justify-content: center;
   }
-  .l1-picker-box {
+  .l1-picker-box, .evm-picker-box {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 24px; width: min(92vw, 360px); text-align: center;
   }
-  .l1-picker-box h3 { margin-bottom: 16px; }
-  .l1-picker-box .btn { display: block; width: 100%; margin-bottom: 10px; }
+  .l1-picker-box h3, .evm-picker-box h3 { margin-bottom: 16px; }
+  .l1-picker-box .btn, .evm-picker-box .btn { display: block; width: 100%; margin-bottom: 10px; }
+  .onchain-note { color: var(--muted); font-size: .85rem; margin-top: 8px; }
 
   @media (max-width: 640px) {
     .stats { grid-template-columns: 1fr; }
@@ -303,6 +304,11 @@
           <span>Your balance</span>
           <span><b class="rpo" id="swapRpoBal">—</b> · <b class="usdt" id="swapUsdtBal">—</b></span>
         </div>
+        <div class="pool-balance" style="margin-top: 10px;">
+          <span>On-chain · BSC mainnet</span>
+          <span><b class="usdt" id="onchainUsdt">—</b> · <b class="rpo">Not deployed yet</b></span>
+        </div>
+        <div class="onchain-note">RPO token not deployed on BSC mainnet yet — your RPO lives in the Game Bank until the token deploys.</div>
         <div class="pct-row" id="swapPctRow">
           <button type="button" data-pct="25">25%</button>
           <button type="button" data-pct="50">50%</button>
@@ -326,7 +332,7 @@
         <div><span>Minimum received (0.5% slippage)</span><b id="minLine">—</b></div>
         <div><span class="demo-note">Preview rate — the live rate follows the pool once liquidity arrives.</span><span></span></div>
       </div>
-      <button class="btn btn-block" id="swapBtn" type="button">Swap</button>
+      <button class="btn btn-block" id="swapBtn" type="button" disabled>Swap — coming soon</button>
     </div>
 
     <div class="list-box">
@@ -409,6 +415,17 @@
   </div>
 </footer>
 
+<div id="evmPicker">
+  <div class="evm-picker-box">
+    <h3>Connect EVM Wallet</h3>
+    <p class="small" style="color:var(--muted); margin-bottom:16px;">Pick your BSC wallet (MetaMask, Rabby or OKX).</p>
+    <button class="btn" data-evm="metamask">MetaMask</button>
+    <button class="btn" data-evm="rabby">Rabby</button>
+    <button class="btn" data-evm="okx">OKX Wallet</button>
+    <button class="btn btn-ghost" id="evmPickerClose">Cancel</button>
+  </div>
+</div>
+
 <div id="l1Picker">
   <div class="l1-picker-box">
     <h3>🔑 Connect L1 Wallet</h3>
@@ -430,6 +447,20 @@
   var MIN_RPO = 1000;   // minimum swap: 1,000 RPO
   var MAX_RPO = 150000; // maximum swap: 150,000 RPO (user 2 Des)
   var SLIPPAGE = 0.005; // 0.5% slippage tolerance (demo)
+
+  // ---- BSC mainnet wiring (user 5 Dec: real balances first, liquidity later) ----
+  // No ethers dependency (site rule: single file, no CDN) — the on-chain USDT
+  // read below is a raw JSON-RPC eth_call (balanceOf) via fetch, rotated
+  // across the BSC dataseeds the site already uses.
+  var BSC_CHAIN_ID = 56;
+  var BSC_RPC_URLS = [
+    'https://bsc-dataseed1.bnbchain.org',
+    'https://bsc-dataseed2.bnbchain.org',
+    'https://bsc-dataseed3.bnbchain.org',
+    'https://bsc-dataseed4.bnbchain.org'
+  ];
+  var USDT_MAINNET = '0x55d398326f99059fF775485246999027B3197955'; // BSC mainnet USDT, 18 decimals
+  var RPO_MAINNET_TOKEN = null; // deploy pending — set after the mainnet RPOToken deploys; until then there is no on-chain RPO balance to read on mainnet, so the on-chain RPO row stays "Not deployed yet"
 
   // ---- Toast ----
   var toastTimer = null;
@@ -461,6 +492,7 @@
     else localStorage.removeItem('rpo_wallet');
     renderWallet();
     syncBankBalance();
+    syncOnchainUsdt();
   }
   function requireWallet() {
     if (!connectedWallet && !connectedL1Wallet) {
@@ -510,18 +542,83 @@
     renderBankBalance();
   }
   function renderBankBalance() { renderPoolBalance(); }
-  async function connectWallet() {
-    if (!window.ethereum) {
-      showToast('Install MetaMask / Rabby first.');
+  // ---- On-chain USDT balance (BSC mainnet, read-only) ----
+  // Raw JSON-RPC eth_call: balanceOf(address) = selector 0x70a08231 +
+  // 32-byte left-padded address. Rotates the BSC dataseeds until one
+  // answers; if all fail, the on-chain row shows "—" and the page keeps
+  // working. Never sends a transaction, never calls the testnet RPO token.
+  var onchainUsdt = null; // null = not loaded / read failed; number = USDT
+  function ethCallBalanceOf(rpcUrl, token, wallet) {
+    var data = '0x70a08231' + '000000000000000000000000' + wallet.toLowerCase().replace(/^0x/, '');
+    return fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: token, data: data }, 'latest'] })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('rpc ' + res.status);
+      return res.json();
+    }).then(function (j) {
+      if (!j || typeof j.result !== 'string' || j.error) throw new Error('rpc error');
+      return Number(BigInt(j.result)) / 1e18; // USDT has 18 decimals
+    });
+  }
+  async function syncOnchainUsdt() {
+    if (!connectedWallet) { onchainUsdt = null; renderOnchain(); return; }
+    for (var i = 0; i < BSC_RPC_URLS.length; i++) {
+      try {
+        onchainUsdt = await ethCallBalanceOf(BSC_RPC_URLS[i], USDT_MAINNET, connectedWallet);
+        renderOnchain();
+        return;
+      } catch (e) { /* try the next dataseed */ }
+    }
+    onchainUsdt = null; // all RPCs failed — show "—", do not block the page
+    renderOnchain();
+  }
+  function renderOnchain() {
+    var el = document.getElementById('onchainUsdt');
+    if (!el) return;
+    if (!connectedWallet) { el.textContent = 'Connect wallet'; return; }
+    if (onchainUsdt === null) { el.textContent = '—'; return; }
+    el.textContent = '$' + fmt(onchainUsdt, 2) + ' USDT';
+  }
+
+  // ---- EVM wallet picker (MetaMask / Rabby / OKX) — the site's three EVM wallets.
+  // All three inject into window.ethereum (the browser's active EVM wallet);
+  // detection uses the provider flags so the picker connects the wallet the
+  // user actually picked, and says so plainly when that wallet isn't active.
+  function getEvmProvider(key) {
+    var eth = window.ethereum;
+    if (key === 'metamask') {
+      // Rabby also sets isMetaMask for compatibility — exclude it here.
+      if (eth && eth.isMetaMask && !eth.isRabby) return eth;
+      return null;
+    }
+    if (key === 'rabby') {
+      if (eth && eth.isRabby) return eth;
+      return null;
+    }
+    if (key === 'okx') {
+      if (window.okxwallet) return window.okxwallet;
+      if (eth && eth.isOkxWallet) return eth;
+      return null;
+    }
+    return eth || null;
+  }
+  async function connectEvmWallet(key) {
+    document.getElementById('evmPicker').style.display = 'none';
+    var names = { metamask: 'MetaMask', rabby: 'Rabby', okx: 'OKX Wallet' };
+    var provider = getEvmProvider(key);
+    if (!provider) {
+      showToast((names[key] || 'Wallet') + ' not detected — make it your active browser wallet, then try again.');
       return;
     }
     try {
-      var accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      var accounts = await provider.request({ method: 'eth_requestAccounts' });
       if (!accounts || !accounts.length) return;
       setWallet(accounts[0]);
-      showToast('Wallet connected: ' + shortAddr(accounts[0]));
+      showToast((names[key] || 'Wallet') + ' connected: ' + shortAddr(accounts[0]));
       try {
-        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x38' }] });
+        await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x38' }] });
       } catch (e) { /* user declined or switch failed — continue anyway */ }
     } catch (e) {
       showToast('Wallet connection cancelled.');
@@ -529,11 +626,17 @@
   }
   document.getElementById('walletBtn').addEventListener('click', function () {
     if (connectedWallet) showToast('Connected: ' + connectedWallet);
-    else connectWallet();
+    else document.getElementById('evmPicker').style.display = 'flex';
   });
   document.getElementById('walletDisconnectBtn').addEventListener('click', function () {
     setWallet('');
     showToast('Wallet disconnected.');
+  });
+  document.getElementById('evmPickerClose').addEventListener('click', function () { document.getElementById('evmPicker').style.display = 'none'; });
+  document.getElementById('evmPicker').addEventListener('click', function (e) {
+    if (e.target.id === 'evmPicker') e.target.style.display = 'none';
+    var b = e.target.closest('[data-evm]');
+    if (b) connectEvmWallet(b.getAttribute('data-evm'));
   });
   if (window.ethereum && window.ethereum.on) {
     window.ethereum.on('accountsChanged', function (accounts) {
@@ -702,44 +805,13 @@
     }, 0);
     document.getElementById('statVol').textContent = '$' + vol.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  // Swap is coming soon: no liquidity yet, so the button is disabled and no
+  // swap executes (preview or real). The quote above is only a rate preview.
+  // The old preview-swap execution was removed when mainnet wiring landed
+  // (user 5 Dec: real balances first, liquidity later) so a click can never
+  // move balances or touch a token.
   document.getElementById('swapBtn').addEventListener('click', function () {
-    if (!requireWallet()) return;
-    var pay = parseFloat(payInput.value) || 0;
-    if (!(pay > 0)) { showToast('Enter an amount to swap.'); return; }
-    if (payToken === 'RPO') {
-      if (pay < MIN_RPO) { showToast('Minimum swap is 1,000 RPO.'); return; }
-      if (pay > MAX_RPO) { showToast('Maximum swap is 150,000 RPO.'); return; }
-    } else {
-      if (pay < MIN_RPO * DEMO_RATE) { showToast('Minimum swap is 1,000 RPO (≈ $0.70 USDT).'); return; }
-      if (pay > MAX_RPO * DEMO_RATE) { showToast('Maximum swap is 150,000 RPO (≈ $105.00 USDT).'); return; }
-    }
-    var q = quote(pay, payToken);
-    var recvToken = payToken === 'RPO' ? 'USDT' : 'RPO';
-    // AUDIT 1 Des (round 4): a swap MUST move balances. Before this fix the
-    // demo recorded the swap but deducted/credited nothing. RPO -> USDT
-    // deducts RPO and credits USDT; USDT -> RPO deducts USDT and credits RPO
-    // net of the 0.3% fee (the fee is burned in the demo, never minted). A
-    // round trip always loses ~0.6% — there is no profit loop.
-    if (payToken === 'RPO') {
-      if (pay > getRpoBal()) { showToast('Not enough RPO — your balance is ' + fmt(getRpoBal(), 2) + ' RPO.'); return; }
-      setRpoBal(getRpoBal() - pay);
-      setUsdtBal(getUsdtBal() + q.out);
-    } else {
-      if (pay > getUsdtBal()) { showToast('Not enough USDT — your balance is $' + fmt(getUsdtBal(), 2) + '.'); return; }
-      setUsdtBal(getUsdtBal() - pay);
-      setRpoBal(getRpoBal() + q.out);
-    }
-    renderPool(); // refresh the shown balances
-    var h = loadHistory();
-    h.push({
-      pay: pay, payToken: payToken, out: q.out, recvToken: recvToken,
-      time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-    });
-    saveHistory(h);
-    renderHistory();
-    payInput.value = '';
-    updateQuote();
-    showToast('Preview swap done: ' + fmt(pay) + ' ' + payToken + ' → ' + fmt(q.out) + ' ' + recvToken + '.');
+    showToast('Swap is coming soon — no liquidity yet.');
   });
   updateQuote();
   renderHistory();
@@ -890,6 +962,9 @@
   renderPool();
   syncBankBalance();
   setInterval(syncBankBalance, 60000);
+  renderOnchain();
+  syncOnchainUsdt();
+  setInterval(syncOnchainUsdt, 60000);
 </script>
 </body>
 </html>
