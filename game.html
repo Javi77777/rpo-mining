@@ -1969,14 +1969,20 @@ function renderMarket(){
     const soldOut = stockLeft <= 0;
     const hasBarn = !!(S.farm.built && S.farm.built.barn);
     const afford = S.rpo >= a.price;
-    const canBuy = hasBarn && afford && !soldOut;
+    // user 5 Des: the button reads the RPO first — if the player can afford
+    // the animal it lights up. When the Barn is the only blocker, the lit
+    // button jumps to My Farm so they can build it (not a dead grey button).
+    const noBarnGo = !hasBarn && afford && !soldOut;
+    const act = noBarnGo ? "switchTab('farm')" : "buyAnimal('"+k+"')";
+    const dis = (soldOut || !afford) ? 'disabled' : '';
+    const lbl = soldOut ? 'Sold out' : (!afford ? 'Not enough RPO' : (!hasBarn ? '🔨 Build a Barn first' : 'Buy — '+fmt(a.price)+' RPO'));
     return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+fmt(a.price)+' RPO</span></h3>' +
       '<div class="kv"><span>Produces</span><b>'+a.produce+' — we buy it for '+a.perDay+' RPO/day each</b></div>' +
       '<div class="kv"><span>Feed</span><b>'+fmt(feedEach(k))+' RPO/day each</b></div>' +
       '<div class="kv"><span>Team stock</span><b>'+fmt(stockLeft)+' left</b></div>' +
       '<div class="kv"><span>Owned</span><b>×'+st.count+'</b></div>' +
       '<div class="small">Buy once, it produces every day. Feed it daily or it gets sick (7 days unfed) — it never dies, just stops producing until treated for 50 RPO. Sell back to the team anytime for '+fmt(sellbackPrice(k, false))+' RPO (95%).</div>' +
-      '<div class="row-flex mt"><button class="btn btn-block" onclick="buyAnimal(\''+k+'\')" '+((canBuy)?'':'disabled')+'>'+(soldOut?'Sold out':(!hasBarn?'Build a Barn first':(!afford?'Not enough RPO':'Buy — '+fmt(a.price)+' RPO')))+'</button></div></div>';
+      '<div class="row-flex mt"><button class="btn btn-block" onclick="'+act+'" '+dis+'>'+lbl+'</button></div></div>';
   }).join('');
   // --- Metal Market: buy pickaxes (needs a Metal Plot; manage them in the Metal section of My Farm) ---
   $('#market-tools').innerHTML = Object.keys(TOOLS).map(k=>{
@@ -1985,13 +1991,18 @@ function renderMarket(){
     const hasPlot = minePlots() > 0;
     const afford = S.rpo >= t.price;
     const fits = (toolCap() - toolValue()) >= t.price;
-    const canBuy = hasPlot && afford && fits;
+    // user 5 Des: same as animals — the button reads the RPO first. When a
+    // Metal Plot is the only blocker, the lit button jumps to My Farm.
+    const noPlotGo = !hasPlot && afford && fits;
+    const tact = noPlotGo ? "switchTab('farm')" : "buyTool('"+k+"')";
+    const tdis = (!afford || !fits) ? 'disabled' : '';
+    const tlbl = !afford ? 'Not enough RPO' : (!fits ? 'Not enough tool capacity' : (!hasPlot ? '⛏️ Buy a Metal Plot first' : 'Buy — '+fmt(t.price)+' RPO'));
     return '<div class="card"><h3>'+t.emoji+' '+t.name+' <span class="tag">'+fmt(t.price)+' RPO</span></h3>' +
       '<div class="kv"><span>Mines</span><b>'+t.produce+' — we buy it for '+t.perDay+' RPO/day each</b></div>' +
       '<div class="kv"><span>Maintenance</span><b>'+fmt(maintainEach(k))+' RPO/day each</b></div>' +
       '<div class="kv"><span>Owned</span><b>×'+st.count+'</b></div>' +
       '<div class="small">Buy once, it mines ore every day. Maintain it daily or it goes dull (7 days unmaintained) — it never breaks, just stops producing until repaired for 50 RPO. Sell back to the team anytime for '+fmt(toolSellbackPrice(k, false))+' RPO (95%).</div>' +
-      '<div class="row-flex mt"><button class="btn btn-block" onclick="buyTool(\''+k+'\')" '+((canBuy)?'':'disabled')+'>'+(!hasPlot?'Buy a Metal Plot first':(!afford?'Not enough RPO':(!fits?'Not enough tool capacity':'Buy — '+fmt(t.price)+' RPO')))+'</button></div></div>';
+      '<div class="row-flex mt"><button class="btn btn-block" onclick="'+tact+'" '+tdis+'>'+tlbl+'</button></div></div>';
   }).join('');
   // --- Seed Market: seeds are bought when you plant (My Farm tab) — show prices + stock here ---
   $('#market-seeds').innerHTML = seedCardsHtml();
