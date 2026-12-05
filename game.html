@@ -2076,8 +2076,24 @@ function renderMissions(){
         '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()" ' + ((passesToday >= 1 || S.rpo < FISH_PASS.price) ? 'disabled' : '') + '>' + (passesToday >= 1 ? '✅ Pass claimed — come back tomorrow' : (S.rpo < FISH_PASS.price ? 'Not enough RPO' : '🎣 Rent bait + rod — 2 RPO (1 cast)')) + '</button></div>';
     }
     const btnAction = "doActivity('"+k+"')";
-    const btnLabel = needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it');
-    const btnDisabled = (ready&&!needPet&&S.rpo>=a.cost)?'':'disabled';
+    let btnLabel = needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it');
+    let btnDisabled = (ready&&!needPet&&S.rpo>=a.cost)?'':'disabled';
+    // Daily-limit activities must show a dead button once done for the day
+    // (user 5 Des: the button must not light up again — fishing/petcare are daily, 24h).
+    if (k==='fishing'){
+      const fishedToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.fishing||0) : 0;
+      const freeLeft = Math.max(0, 1-fishedToday);
+      const rentedLeft = (S.fishCasts||0);
+      const canCast = fishedToday < 2 && (freeLeft > 0 || rentedLeft > 0);
+      if (!canCast){
+        btnDisabled = 'disabled';
+        btnLabel = fishedToday >= 2 ? '✅ Done today — come back tomorrow' : '🎣 No casts left — rent a pass';
+      }
+    }
+    if (k==='petcare'){
+      const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
+      if (caredToday >= 1){ btnDisabled = 'disabled'; btnLabel = '✅ Done today — come back tomorrow'; }
+    }
     return '<div class="card"><h3>'+a.emoji+' '+a.name+' <span class="tag">'+cdTxt+'</span></h3>' +
       '<p class="small">'+a.desc+'</p>' +
       '<div class="kv"><span>Cost</span><b>'+(a.costText||(a.cost?a.cost+' RPO':'Free'))+'</b></div>' +
