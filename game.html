@@ -1525,14 +1525,18 @@ async function nftAutoMint(){
   if (!nftL1Re().test(NFT.keplrAddr)) return;
   await bankEvent('autoMintNfts', { l1Address: NFT.keplrAddr });
 }
+// user 5 Des: REP convert stays COMING SOON (same as the index.html card) —
+// the card shows the rate + balance, but the input and button are locked.
+// The repConvert() function + Worker event stay intact so it can be
+// re-opened later without touching the server.
 function repConvertCardHtml(){
   const rate = (typeof S.repConvertRate === 'number' && S.repConvertRate > 0) ? S.repConvertRate : 0;
   const rateTxt = rate ? ('1 REP = ' + fmt(rate) + ' RPO') : '…';
-  return '<div class="card"><h3>🔄 REP CONVERT RPO</h3><p class="small">Turn your REP into RPO. The rate comes from the Game Bank server — your REP balance is shown in the Game Bank card above and the ⭐ REP chip in the header.</p>' +
+  return '<div class="card" style="opacity:.75"><h3>🔄 REP CONVERT RPO <span class="tag">🔒 Coming Soon</span></h3><p class="small">Turn your REP into RPO. The rate comes from the Game Bank server — your REP balance is shown in the Game Bank card above and the ⭐ REP chip in the header.</p>' +
     '<div class="kv"><span>Rate</span><b>' + rateTxt + '</b></div>' +
     '<div class="kv"><span>Your REP</span><b>' + fmt(S.rep) + ' REP</b></div>' +
-    '<div class="kv"><span>REP to convert</span><b><input id="rep-convert-amount" type="number" min="1" step="1" value="1" style="width:120px"></b></div>' +
-    '<div class="row-flex mt"><button class="btn btn-sm" onclick="repConvert()">🔄 Convert</button>' + (rate ? '<span class="small">You receive ' + fmt(rate) + ' RPO per REP.</span>' : '<span class="small">Rate loading — sync the Game Bank first.</span>') + '</div></div>';
+    '<div class="kv"><span>REP to convert</span><b><input id="rep-convert-amount" type="number" min="1" step="1" value="1" style="width:120px" disabled></b></div>' +
+    '<div class="row-flex mt"><button class="btn btn-sm" disabled>🔒 Coming Soon</button>' + (rate ? '<span class="small">You receive ' + fmt(rate) + ' RPO per REP.</span>' : '<span class="small">Rate loading — sync the Game Bank first.</span>') + '</div></div>';
 }
 function repConvert(){
   const n = Math.floor(Number(document.getElementById('rep-convert-amount').value) || 0);
