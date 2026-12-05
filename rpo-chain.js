@@ -1,13 +1,12 @@
 // RPO chain config — SINGLE source of truth for the L1 Cosmos chain.
 //
 // TWO chains, ONE active at a time:
-//   RPO_CHAIN_TESTNET — rpo-testnet-1 (Altare, public, LIVE).
-//   RPO_CHAIN_MAINNET — rpo-mainnet-1 (Altare, launching; rpc/rest EMPTY
-//     until a public Altare port is allocated + the nginx proxy is up —
-//     fill them in, then flip the single line `RPO_CHAIN = ...` below).
-// RPO_CHAIN is the ACTIVE config. It stays TESTNET until mainnet is
-// verified producing blocks + reachable publicly; only then flip it to
-// MAINNET (one line, here only). index.html and game.html load this file
+//   RPO_CHAIN_TESTNET — rpo-testnet-1 (Altare, public, kept as fallback).
+//   RPO_CHAIN_MAINNET — rpo-mainnet-1 (Altare, LIVE since 5 Dec 2026,
+//     RPC/REST public via port 26448 + nginx proxy, verified).
+// RPO_CHAIN is the ACTIVE config. It is MAINNET since 5 Dec 2026
+// (flipped after mainnet was verified producing blocks + reachable
+// publicly). index.html and game.html load this file
 // via <script src="./rpo-chain.js"> and read RPO_CHAIN / RPO_WALLETS /
 // connectCosmosWallet from it — they must NOT hardcode the chain endpoints
 // or the chain id anywhere else. (The only exception is the documented
@@ -33,14 +32,13 @@
   };
 
   // MAINNET (rpo-mainnet-1). Same denom/prefix/coinType as testnet; only
-  // chainId + endpoints differ. rpc/rest are EMPTY until the public port
-  // is allocated — do NOT activate this config (flip RPO_CHAIN below)
-  // before the mainnet proxy answers publicly.
+  // chainId + endpoints differ. Public via Altare port 26448 + nginx
+  // proxy (verified live 5 Dec 2026). Testnet kept below as fallback.
   var RPO_CHAIN_MAINNET = {
     chainId: 'rpo-mainnet-1',
     chainName: 'RPO',
-    rpc: '',   // TODO: http://sg-sgp05.altare.global:<PUBLIC_PORT>/rpc
-    rest: '',  // TODO: http://sg-sgp05.altare.global:<PUBLIC_PORT>/api
+    rpc: 'http://sg-sgp05.altare.global:26448/rpc',
+    rest: 'http://sg-sgp05.altare.global:26448/api',
     bech32Prefix: 'rpo',
     denom: 'urpo',
     coinDenom: 'RPO',
@@ -49,10 +47,10 @@
     gasPriceStep: { low: 0.001, average: 0.001, high: 0.002 },
   };
 
-  // ACTIVE chain. TESTNET until mainnet is verified live + public.
-  // To flip to mainnet: change this ONE line to RPO_CHAIN_MAINNET
-  // (after filling in its rpc/rest above).
-  var RPO_CHAIN = RPO_CHAIN_TESTNET;
+  // ACTIVE chain. MAINNET since 5 Dec 2026 (verified live + public).
+  // To flip back to testnet (debug only): change this ONE line to
+  // RPO_CHAIN_TESTNET.
+  var RPO_CHAIN = RPO_CHAIN_MAINNET;
 
   var RPO_WALLETS = [
     { key: 'keplr', name: 'Keplr', installUrl: 'https://www.keplr.app/download' },
