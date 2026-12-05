@@ -551,13 +551,22 @@ const WORKER_PAY = 0;
 /* Fishing pass (bait + rod rental): ONE price — 2 RPO = 1 cast, gacha weight rewards.
    No tiers: everyone pays the same 2 RPO. Odds: 500g 40% (1 RPO), 1kg 30% (2), 3kg 15% (3), 5kg 10% (5), 7kg 5% (7) — EV 2.3/cast, just above the 2 RPO price, but only 1 paid cast/day is allowed. */
 const FISH_PASS = {price:2, casts:1, odds:[{w:'500g',p:0.40,rpo:1},{w:'1kg',p:0.30,rpo:2},{w:'3kg',p:0.15,rpo:3},{w:'5kg',p:0.10,rpo:5},{w:'7kg',p:0.05,rpo:7}]};
+var fishPassBusy = false; // user 5 Des: block repeat clicks while a purchase is in flight
 function buyFishPass(){
-  if (BANK.enabled) return bankEvent('buyFishPass', {});
-  const t = FISH_PASS;
+  if (fishPassBusy) return; // a purchase is already in flight — ignore repeat clicks
   const d = todayStr();
   if (!S.actDaily || S.actDaily.date !== d){ S.actDaily = {date:d, fishing:0, mining:0, fishPasses:0}; S.fishCasts = 0; }
-  // safety cap: max 1 paid pass a day, so even a bug can't drain us — 1 free + 1 paid = 2 casts/day max
+  // safety cap (user 5 Des): max 1 paid pass a day — checked BEFORE any
+  // request, so a used-up pass can never be re-bought or re-clicked.
   if ((S.actDaily.fishPasses||0) >= 1){ toast('🎣 Max 1 fishing pass a day. Come back tomorrow!', true); return; }
+  if (BANK.enabled) {
+    fishPassBusy = true;
+    var p = bankEvent('buyFishPass', {});
+    if (p && typeof p.finally === 'function') p.finally(function(){ fishPassBusy = false; });
+    else fishPassBusy = false;
+    return p;
+  }
+  const t = FISH_PASS;
   if (S.rpo < t.price){ toast('Not enough RPO. A fishing pass costs '+t.price+' RPO.', true); return; }
   S.rpo -= t.price;
   S.fishCasts = (S.fishCasts||0) + t.casts;
@@ -2040,7 +2049,7 @@ function renderMissions(){
         '<div class="kv"><span>🎣 Rented casts</span><b>'+(S.fishCasts||0)+' left</b></div>' +
         '<div class="kv"><span>🎣 Passes today</span><b>'+passesToday+'/1</b></div>' +
         '<p class="small">Rent bait + rod: 2 RPO = 1 cast (gacha weight rewards). Max 1 pass a day.</p>' +
-        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()">🎣 Rent bait + rod — 2 RPO (1 cast)</button></div>';
+        '<div class="row-flex"><button class="btn btn-sm" onclick="buyFishPass()" ' + (passesToday >= 1 ? 'disabled' : '') + '>' + (passesToday >= 1 ? '✅ Pass claimed — come back tomorrow' : '🎣 Rent bait + rod — 2 RPO (1 cast)') + '</button></div>';
     }
     const btnAction = "doActivity('"+k+"')";
     const btnLabel = needPet?'🐾 Buy a pet first':(S.rpo<a.cost?'Not enough RPO':'Do it');
