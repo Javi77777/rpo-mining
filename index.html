@@ -1605,14 +1605,12 @@
   RIGS.forEach(function (r) {
     var card = document.createElement('div');
     var isFree = r.id === 'free';
-    var isSlim = isFree || r.holderOnly;
-    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '') + (isSlim ? ' slim' : '') + (r.id === 'pro' ? ' row-start' : '');
+    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '') + (r.id === 'pro' ? ' row-start' : '');
     var weekly = r.dailyRPO * PERIOD_DAYS;
     card.innerHTML =
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
       '<h3>' + r.name + '</h3>' +
       '<div class="price">' + (isFree ? '$0 <small>forever</small>' : (r.holderOnly ? 'Free <small>for holders</small>' : '$' + r.rent + ' <small>USDT / 10 days</small>')) + '</div>' +
-      (isSlim ? '<div class="slim-info">' + r.hashrate + ' MH/s · ~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO/day' + (r.holderOnly ? ' · hold ~$1 of UNI, ARB, OP, SHIB, BabyDoge, PEPE, WCT, SFP, ARKM' : ' · 12h sessions, tap every 12h') + '</div>' : '') +
       '<ul>' +
       '<li>Hashrate: <b>' + r.hashrate.toLocaleString() + ' MH/s</b></li>' +
       '<li>Earns: <b>~' + (Math.round(r.dailyRPO * 100) / 100) + ' RPO / day</b></li>' +
