@@ -224,17 +224,17 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* Solana picker modal */
-  #solPicker {
+  /* L1 wallet picker modal */
+  #l1Picker {
     display: none; position: fixed; inset: 0; z-index: 90;
     background: rgba(0,0,0,.65); align-items: center; justify-content: center;
   }
-  .sol-picker-box {
+  .l1-picker-box {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 24px; width: min(92vw, 360px); text-align: center;
   }
-  .sol-picker-box h3 { margin-bottom: 16px; }
-  .sol-picker-box .btn { display: block; width: 100%; margin-bottom: 10px; }
+  .l1-picker-box h3 { margin-bottom: 16px; }
+  .l1-picker-box .btn { display: block; width: 100%; margin-bottom: 10px; }
 
   @media (max-width: 640px) {
     .stats { grid-template-columns: 1fr; }
@@ -264,8 +264,8 @@
             <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
           </div>
           <div class="wallet-row">
-            <button class="btn btn-ghost btn-sm" id="solWalletBtn">Connect Solana</button>
-            <button class="btn btn-ghost btn-sm" id="solWalletDisconnectBtn" style="display:none;">Disconnect</button>
+            <button class="btn btn-ghost btn-sm" id="l1WalletBtn">🔑 Keplr</button>
+            <button class="btn btn-ghost btn-sm" id="l1WalletDisconnectBtn" style="display:none;">Disconnect</button>
           </div>
         </div>
       </div>
@@ -397,7 +397,7 @@
       </details>
       <details>
         <summary>Do I need a wallet?</summary>
-        <p>Yes. Connect an EVM wallet (MetaMask / Rabby) or a Solana wallet (Phantom / Solflare) before swapping or adding liquidity — even in demo mode.</p>
+        <p>Yes. Connect an EVM wallet (MetaMask / Rabby) or a Cosmos wallet (Keplr / Leap / OKX) before swapping or adding liquidity — even in demo mode.</p>
       </details>
     </div>
   </div>
@@ -409,18 +409,20 @@
   </div>
 </footer>
 
-<div id="solPicker">
-  <div class="sol-picker-box">
-    <h3>Connect Solana</h3>
-    <button class="btn" data-sol="phantom">Phantom</button>
-    <button class="btn" data-sol="solflare">Solflare</button>
-    <button class="btn" data-sol="metamask">MetaMask</button>
-    <button class="btn btn-ghost" id="solPickerClose">Cancel</button>
+<div id="l1Picker">
+  <div class="l1-picker-box">
+    <h3>🔑 Connect L1 Wallet</h3>
+    <p class="small" style="color:var(--muted); margin-bottom:16px;">Pick a Cosmos wallet for the RPO L1 chain (Keplr, Leap or OKX).</p>
+    <button class="btn" data-l1="keplr">Keplr</button>
+    <button class="btn" data-l1="leap">Leap</button>
+    <button class="btn" data-l1="okx">OKX Wallet</button>
+    <button class="btn btn-ghost" id="l1PickerClose">Cancel</button>
   </div>
 </div>
 
 <div id="toast"></div>
 
+<script src="./rpo-chain.js"></script>
 <script>
   // ---- Demo constants ----
   var DEMO_RATE = 0.0007; // demo: 1 RPO = 0.0007 USDT (example only — live rate follows the pool)
@@ -439,7 +441,7 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3200);
   }
 
-  // ---- Wallet connect (EVM + Solana, same keys as the RPO Mining site) ----
+  // ---- Wallet connect (EVM + L1 Cosmos, same keys as the RPO Mining site) ----
   var connectedWallet = localStorage.getItem('rpo_wallet') || '';
   function shortAddr(addr) { return addr ? addr.slice(0, 6) + '...' + addr.slice(-4) : ''; }
   function renderWallet() {
@@ -460,8 +462,8 @@
     renderWallet();
   }
   function requireWallet() {
-    if (!connectedWallet && !connectedSolWallet) {
-      showToast('Connect your wallet first (EVM or Solana).');
+    if (!connectedWallet && !connectedL1Wallet) {
+      showToast('Connect your wallet first (EVM or Keplr).');
       return false;
     }
     return true;
@@ -505,80 +507,60 @@
   }
   renderWallet();
 
-  // ---- Solana wallet connect (Phantom / Solflare / MetaMask) ----
-  var connectedSolWallet = null;
-  try { connectedSolWallet = JSON.parse(localStorage.getItem('rpo_sol_wallet') || 'null'); } catch (e) { connectedSolWallet = null; }
-  function renderSolWallet() {
-    var btn = document.getElementById('solWalletBtn');
-    var disc = document.getElementById('solWalletDisconnectBtn');
-    if (connectedSolWallet && connectedSolWallet.address) {
-      btn.textContent = connectedSolWallet.name + ' ' + shortAddr(connectedSolWallet.address);
+  // ---- L1 Cosmos wallet connect (Keplr / Leap / OKX) — user 5 Dec: the
+  // previous non-RPO wallet connect is not part of this project. Reuses
+  // rpo-chain.js connectCosmosWallet, same 'rpo_l1_wallet' key as the mining
+  // site + game, so the L1 wallet stays connected across pages.
+  var connectedL1Wallet = null;
+  try { connectedL1Wallet = JSON.parse(localStorage.getItem('rpo_l1_wallet') || 'null'); } catch (e) { connectedL1Wallet = null; }
+  function renderL1Wallet() {
+    var btn = document.getElementById('l1WalletBtn');
+    var disc = document.getElementById('l1WalletDisconnectBtn');
+    if (connectedL1Wallet && connectedL1Wallet.address) {
+      btn.textContent = (connectedL1Wallet.name || connectedL1Wallet.wallet) + ' ' + shortAddr(connectedL1Wallet.address);
       disc.style.display = '';
     } else {
-      btn.textContent = 'Connect Solana';
+      btn.textContent = '🔑 Keplr';
       disc.style.display = 'none';
     }
   }
-  function setSolWallet(name, addr) {
-    connectedSolWallet = addr ? { name: name, address: addr } : null;
-    if (connectedSolWallet) localStorage.setItem('rpo_sol_wallet', JSON.stringify(connectedSolWallet));
-    else localStorage.removeItem('rpo_sol_wallet');
-    renderSolWallet();
+  function setL1Wallet(res) {
+    connectedL1Wallet = res && res.address ? { wallet: res.wallet, name: res.name, address: res.address } : null;
+    if (connectedL1Wallet) localStorage.setItem('rpo_l1_wallet', JSON.stringify(connectedL1Wallet));
+    else localStorage.removeItem('rpo_l1_wallet');
+    renderL1Wallet();
   }
-  function solProvider(kind) {
-    if (kind === 'phantom') return (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
-    if (kind === 'solflare') return window.solflare || null;
-    return null;
-  }
-  async function connectSol(kind) {
-    document.getElementById('solPicker').style.display = 'none';
-    if (kind === 'metamask') {
-      if (!window.ethereum || !window.ethereum.isMetaMask) { showToast('MetaMask not found — install it or pick Phantom / Solflare.'); return; }
-      try {
-        await window.ethereum.request({ method: 'wallet_connect', params: [{ chains: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] }] });
-        var session = await window.ethereum.request({ method: 'wallet_getSession' });
-        var scopes = (session && session.sessionScopes) || {};
-        var solScope = scopes['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] || {};
-        var accounts = solScope.accounts || [];
-        if (!accounts.length) { showToast('MetaMask Solana: no account shared. Try Phantom or Solflare.'); return; }
-        var addr = accounts[0].split(':').pop();
-        setSolWallet('MetaMask', addr);
-        showToast('Solana connected via MetaMask: ' + shortAddr(addr));
-      } catch (e) {
-        showToast('MetaMask Solana connect failed — try Phantom or Solflare.');
-      }
-      return;
+  async function connectL1Wallet(key) {
+    document.getElementById('l1Picker').style.display = 'none';
+    if (typeof connectCosmosWallet !== 'function') {
+      showToast('L1 wallet support failed to load (rpo-chain.js). Refresh the page.');
+      return false;
     }
-    var provider = solProvider(kind);
-    var label = kind === 'phantom' ? 'Phantom' : 'Solflare';
-    if (!provider) { showToast(label + ' not found — install it or pick another wallet.'); return; }
-    try {
-      var res = await provider.connect();
-      var addr2 = (res && res.publicKey && res.publicKey.toString()) || (provider.publicKey && provider.publicKey.toString());
-      if (!addr2) { showToast(label + ' connect returned no address.'); return; }
-      setSolWallet(label, addr2);
-      showToast('Solana connected via ' + label + ': ' + shortAddr(addr2));
-    } catch (e) {
-      showToast(label + ' connection cancelled.');
+    var res = await connectCosmosWallet(key, window);
+    if (!res.ok) {
+      if (res.installed === false) showToast(res.name + ' wallet not found — install it first: ' + res.installUrl);
+      else showToast(res.name + ': ' + (res.error || 'connection failed'));
+      return false;
     }
+    setL1Wallet(res);
+    showToast(res.name + ' connected: ' + shortAddr(res.address));
+    return true;
   }
-  document.getElementById('solWalletBtn').addEventListener('click', function () {
-    if (connectedSolWallet) { showToast('Solana connected (' + connectedSolWallet.name + '): ' + connectedSolWallet.address); return; }
-    document.getElementById('solPicker').style.display = 'flex';
+  document.getElementById('l1WalletBtn').addEventListener('click', function () {
+    if (connectedL1Wallet && connectedL1Wallet.address) { showToast('L1 connected (' + (connectedL1Wallet.name || connectedL1Wallet.wallet) + '): ' + connectedL1Wallet.address); return; }
+    document.getElementById('l1Picker').style.display = 'flex';
   });
-  document.getElementById('solWalletClose') && document.getElementById('solWalletClose').addEventListener('click', function () { setSolWallet(null); showToast('Solana disconnected.'); });
-  document.getElementById('solWalletDisconnectBtn').addEventListener('click', function () {
-    setSolWallet(null);
-    showToast('Solana disconnected.');
+  document.getElementById('l1WalletDisconnectBtn').addEventListener('click', function () {
+    setL1Wallet(null);
+    showToast('L1 wallet disconnected.');
   });
-  document.getElementById('solPickerClose').addEventListener('click', function () { document.getElementById('solPicker').style.display = 'none'; });
-  document.getElementById('solPicker').addEventListener('click', function (e) {
-    if (e.target.id === 'solPicker') e.target.style.display = 'none';
+  document.getElementById('l1PickerClose').addEventListener('click', function () { document.getElementById('l1Picker').style.display = 'none'; });
+  document.getElementById('l1Picker').addEventListener('click', function (e) {
+    if (e.target.id === 'l1Picker') e.target.style.display = 'none';
+    var b = e.target.closest('[data-l1]');
+    if (b) connectL1Wallet(b.getAttribute('data-l1'));
   });
-  document.querySelectorAll('#solPicker [data-sol]').forEach(function (b) {
-    b.addEventListener('click', function () { connectSol(b.getAttribute('data-sol')); });
-  });
-  renderSolWallet();
+  renderL1Wallet();
 
   // ---- Swap (demo) ----
   var payToken = 'RPO'; // 'RPO' or 'USDT'

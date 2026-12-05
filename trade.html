@@ -254,17 +254,17 @@
     box-shadow: 0 12px 32px rgba(0,0,0,.5);
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  #solPicker {
+  #l1Picker {
     display: none; position: fixed; inset: 0; z-index: 90;
     background: rgba(0,0,0,.7); align-items: center; justify-content: center;
   }
-  #solPicker .picker-card {
+  #l1Picker .picker-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 28px; width: min(420px, 92vw); text-align: center;
   }
-  #solPicker .picker-card h3 { margin-bottom: 6px; }
-  #solPicker .picker-card p { color: var(--muted); font-size: .9rem; margin-bottom: 18px; }
-  #solPicker .picker-card .btn { display: block; width: 100%; margin-bottom: 10px; }
+  #l1Picker .picker-card h3 { margin-bottom: 6px; }
+  #l1Picker .picker-card p { color: var(--muted); font-size: .9rem; margin-bottom: 18px; }
+  #l1Picker .picker-card .btn { display: block; width: 100%; margin-bottom: 10px; }
 
   @media (max-width: 960px) {
     .trade-grid { grid-template-columns: 1fr; }
@@ -299,8 +299,8 @@
             <button class="disc" id="walletDisconnectBtn" style="display:none;" title="Disconnect EVM wallet">✕</button>
           </div>
           <div class="wallet-row">
-            <button class="btn btn-sm btn-ghost" id="solWalletBtn">Connect Solana</button>
-            <button class="disc" id="solWalletDisconnectBtn" style="display:none;" title="Disconnect Solana wallet">✕</button>
+            <button class="btn btn-sm btn-ghost" id="l1WalletBtn">🔑 Keplr</button>
+            <button class="disc" id="l1WalletDisconnectBtn" style="display:none;" title="Disconnect L1 wallet">✕</button>
           </div>
         </div>
       </div>
@@ -413,7 +413,7 @@
     <h2>How it works</h2>
     <p class="sub">Three steps. No account, no deposit to us — your wallet is your identity.</p>
     <div class="steps">
-      <div class="step"><div class="num">1</div><h3>Connect your wallet</h3><p>MetaMask or Rabby for EVM, Phantom or Solflare for Solana. No sign-up, no email.</p></div>
+      <div class="step"><div class="num">1</div><h3>Connect your wallet</h3><p>MetaMask or Rabby for EVM, Keplr, Leap or OKX for L1 Cosmos. No sign-up, no email.</p></div>
       <div class="step"><div class="num">2</div><h3>Create or accept an offer</h3><p>Post your own price, or take the best offer in the book. The order book is the market.</p></div>
       <div class="step"><div class="num">3</div><h3>Escrow, then release</h3><p>The seller's RPO is held in escrow while the USDT side confirms. Once both sides confirm, the trade completes and both sides are released. The taker pays a 0.3% fee in RPO on completion.</p></div>
     </div>
@@ -426,7 +426,7 @@
     <div class="faq">
       <details><summary>Is this real trading?</summary><p>No — this is a demo front-end. Offers, escrow and trades are simulated in your browser (localStorage). No real crypto moves. On-chain escrow on the RPO network is coming soon.</p></details>
       <details><summary>What is the price of RPO?</summary><p>There is no fixed or official price. The price is whatever makers ask in the order book — the lowest sell offer and the highest buy offer are the market right now.</p></details>
-      <details><summary>Which wallets can I use?</summary><p>MetaMask or Rabby for EVM (BNB Chain), and Phantom, Solflare or MetaMask for Solana. Connect from the top bar.</p></details>
+      <details><summary>Which wallets can I use?</summary><p>MetaMask or Rabby for EVM (BNB Chain), and Keplr, Leap or OKX for L1 Cosmos (rpo1...). Connect from the top bar.</p></details>
       <details><summary>What happens when I accept an offer?</summary><p>The offer moves into escrow and a trade is created. In the demo, either side can confirm receipt to complete it. With on-chain escrow, the RPO will be locked in a contract until the USDT side confirms, then released automatically.</p></details>
       <details><summary>Which pairs are listed?</summary><p>RPO / USDT only, for now. Crypto-only — no other pairs yet.</p></details>
       <details><summary>What is the trading fee?</summary><p>The taker — whoever accepts an offer — pays a 0.3% fee when a trade completes. The fee is always paid in RPO, whether you buy or sell. Makers pay no fee.</p></details>
@@ -441,18 +441,19 @@
   </div>
 </footer>
 
-<div id="solPicker">
+<div id="l1Picker">
   <div class="picker-card">
-    <h3>Connect Solana</h3>
-    <p>Pick a wallet. Phantom is often buggy — Solflare or MetaMask are good backups.</p>
-    <button class="btn" data-sol="phantom">Phantom</button>
-    <button class="btn" data-sol="solflare">Solflare</button>
-    <button class="btn" data-sol="metamask">MetaMask</button>
-    <button class="btn btn-ghost" id="solPickerClose">Cancel</button>
+    <h3>🔑 Connect L1 Wallet</h3>
+    <p>Pick a Cosmos wallet for the RPO L1 chain (Keplr, Leap or OKX).</p>
+    <button class="btn" data-l1="keplr">Keplr</button>
+    <button class="btn" data-l1="leap">Leap</button>
+    <button class="btn" data-l1="okx">OKX Wallet</button>
+    <button class="btn btn-ghost" id="l1PickerClose">Cancel</button>
   </div>
 </div>
 
 <div id="toast"></div>
+<script src="./rpo-chain.js"></script>
 <script>
   // ---- Toast ----
   var toastTimer = null;
@@ -530,102 +531,74 @@
   }
   renderWallet();
 
-  // ---- Solana wallet connect (Phantom / Solflare / MetaMask) ----
-  var connectedSolWallet = null;
-  try { connectedSolWallet = JSON.parse(localStorage.getItem('rpo_sol_wallet') || 'null'); } catch (e) { connectedSolWallet = null; }
-  function renderSolWallet() {
-    var btn = document.getElementById('solWalletBtn');
-    var disc = document.getElementById('solWalletDisconnectBtn');
-    if (connectedSolWallet && connectedSolWallet.address) {
-      btn.textContent = connectedSolWallet.name + ' ' + shortAddr(connectedSolWallet.address);
+  // ---- L1 Cosmos wallet connect (Keplr / Leap / OKX) — user 5 Dec: the
+  // previous non-RPO wallet connect is not part of this project. Reuses
+  // rpo-chain.js connectCosmosWallet, same 'rpo_l1_wallet' key as the mining
+  // site + game, so the L1 wallet stays connected across pages.
+  var connectedL1Wallet = null;
+  try { connectedL1Wallet = JSON.parse(localStorage.getItem('rpo_l1_wallet') || 'null'); } catch (e) { connectedL1Wallet = null; }
+  function renderL1Wallet() {
+    var btn = document.getElementById('l1WalletBtn');
+    var disc = document.getElementById('l1WalletDisconnectBtn');
+    if (connectedL1Wallet && connectedL1Wallet.address) {
+      btn.textContent = (connectedL1Wallet.name || connectedL1Wallet.wallet) + ' ' + shortAddr(connectedL1Wallet.address);
       disc.style.display = '';
     } else {
-      btn.textContent = 'Connect Solana';
+      btn.textContent = '🔑 Keplr';
       disc.style.display = 'none';
     }
   }
-  function setSolWallet(name, addr) {
-    connectedSolWallet = addr ? { name: name, address: addr } : null;
-    if (connectedSolWallet) localStorage.setItem('rpo_sol_wallet', JSON.stringify(connectedSolWallet));
-    else localStorage.removeItem('rpo_sol_wallet');
-    renderSolWallet();
+  function setL1Wallet(res) {
+    connectedL1Wallet = res && res.address ? { wallet: res.wallet, name: res.name, address: res.address } : null;
+    if (connectedL1Wallet) localStorage.setItem('rpo_l1_wallet', JSON.stringify(connectedL1Wallet));
+    else localStorage.removeItem('rpo_l1_wallet');
+    renderL1Wallet();
     renderAll();
   }
-  function solProvider(kind) {
-    if (kind === 'phantom') return (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
-    if (kind === 'solflare') return window.solflare || null;
-    return null;
-  }
-  async function connectSol(kind) {
-    document.getElementById('solPicker').style.display = 'none';
-    if (kind === 'metamask') {
-      if (!window.ethereum || !window.ethereum.isMetaMask) { showToast('MetaMask not found — install it or pick Phantom / Solflare.'); return; }
-      try {
-        await window.ethereum.request({ method: 'wallet_connect', params: [{ chains: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] }] });
-        var session = await window.ethereum.request({ method: 'wallet_getSession' });
-        var scopes = (session && session.sessionScopes) || {};
-        var solScope = scopes['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'] || {};
-        var accounts = solScope.accounts || [];
-        if (!accounts.length) { showToast('MetaMask Solana: no account shared. Try Phantom or Solflare.'); return; }
-        var addr = accounts[0].split(':').pop();
-        setSolWallet('MetaMask', addr);
-        showToast('Solana connected via MetaMask: ' + shortAddr(addr));
-      } catch (e) {
-        showToast('MetaMask Solana connect failed — try Phantom or Solflare.');
-      }
-      return;
+  async function connectL1Wallet(key) {
+    document.getElementById('l1Picker').style.display = 'none';
+    if (typeof connectCosmosWallet !== 'function') {
+      showToast('L1 wallet support failed to load (rpo-chain.js). Refresh the page.');
+      return false;
     }
-    var provider = solProvider(kind);
-    var label = kind === 'phantom' ? 'Phantom' : 'Solflare';
-    if (!provider) { showToast(label + ' not found — install it or pick another wallet.'); return; }
-    try {
-      var res = await provider.connect();
-      var addr2 = (res && res.publicKey && res.publicKey.toString()) || (provider.publicKey && provider.publicKey.toString());
-      if (!addr2) { showToast(label + ' connect returned no address.'); return; }
-      setSolWallet(label, addr2);
-      showToast('Solana connected via ' + label + ': ' + shortAddr(addr2));
-    } catch (e) {
-      showToast(label + ' connection cancelled.');
+    var res = await connectCosmosWallet(key, window);
+    if (!res.ok) {
+      if (res.installed === false) showToast(res.name + ' wallet not found — install it first: ' + res.installUrl);
+      else showToast(res.name + ': ' + (res.error || 'connection failed'));
+      return false;
     }
+    setL1Wallet(res);
+    showToast(res.name + ' connected: ' + shortAddr(res.address));
+    return true;
   }
-  document.getElementById('solWalletBtn').addEventListener('click', function () {
-    if (connectedSolWallet) { showToast('Solana connected (' + connectedSolWallet.name + '): ' + connectedSolWallet.address); return; }
-    document.getElementById('solPicker').style.display = 'flex';
+  document.getElementById('l1WalletBtn').addEventListener('click', function () {
+    if (connectedL1Wallet && connectedL1Wallet.address) { showToast('L1 connected (' + (connectedL1Wallet.name || connectedL1Wallet.wallet) + '): ' + connectedL1Wallet.address); return; }
+    document.getElementById('l1Picker').style.display = 'flex';
   });
-  document.getElementById('solPickerClose').addEventListener('click', function () { document.getElementById('solPicker').style.display = 'none'; });
-  document.getElementById('solPicker').addEventListener('click', function (e) {
-    if (e.target.id === 'solPicker') e.target.style.display = 'none';
-    var b = e.target.closest('[data-sol]');
-    if (b) connectSol(b.getAttribute('data-sol'));
+  document.getElementById('l1PickerClose').addEventListener('click', function () { document.getElementById('l1Picker').style.display = 'none'; });
+  document.getElementById('l1Picker').addEventListener('click', function (e) {
+    if (e.target.id === 'l1Picker') e.target.style.display = 'none';
+    var b = e.target.closest('[data-l1]');
+    if (b) connectL1Wallet(b.getAttribute('data-l1'));
   });
-  document.getElementById('solWalletDisconnectBtn').addEventListener('click', function () {
-    var p = connectedSolWallet && solProvider(connectedSolWallet.name.toLowerCase());
-    if (p && p.disconnect) { try { p.disconnect(); } catch (e) {} }
-    setSolWallet('', '');
-    showToast('Solana wallet disconnected.');
+  document.getElementById('l1WalletDisconnectBtn').addEventListener('click', function () {
+    setL1Wallet(null);
+    showToast('L1 wallet disconnected.');
   });
-  if (connectedSolWallet) {
-    var rp = solProvider(connectedSolWallet.name.toLowerCase());
-    if (rp && rp.connect) {
-      rp.connect({ onlyIfTrusted: true }).then(function (res) {
-        var a = res && res.publicKey && res.publicKey.toString();
-        if (a) setSolWallet(connectedSolWallet.name, a); else renderSolWallet();
-      }).catch(function () { renderSolWallet(); });
-    } else renderSolWallet();
-  } else renderSolWallet();
+  renderL1Wallet();
 
   function myAddr() {
     if (connectedWallet) return connectedWallet;
-    if (connectedSolWallet && connectedSolWallet.address) return connectedSolWallet.address;
+    if (connectedL1Wallet && connectedL1Wallet.address) return connectedL1Wallet.address;
     return '';
   }
   function myKind() {
     if (connectedWallet) return 'evm';
-    if (connectedSolWallet && connectedSolWallet.address) return 'sol';
+    if (connectedL1Wallet && connectedL1Wallet.address) return 'l1';
     return '';
   }
   function requireWallet() {
-    if (!myAddr()) { showToast('Connect your wallet first (EVM or Solana).'); return false; }
+    if (!myAddr()) { showToast('Connect your wallet first (EVM or Keplr).'); return false; }
     return true;
   }
 
@@ -645,12 +618,12 @@
     var offers = [
       { id: 'seed-ask-1', side: 'sell', price: 0.00071, amount: 1200, maker: '0x7a3f9c1e5b2846a0d1f7c3e9a5b821d0f6a', kind: 'evm', createdAt: now - 86400000, status: 'open' },
       { id: 'seed-ask-2', side: 'sell', price: 0.00072, amount: 1200, maker: '0x2c9d44aa81f03e5b7a6c2d4f8e9b1a5c7d3', kind: 'evm', createdAt: now - 80000000, status: 'open' },
-      { id: 'seed-ask-3', side: 'sell', price: 0.00073, amount: 2500, maker: '7xKqRt9mP2vNwL4sYdH8jF3bG6cV1aZ5eQ0wXy', kind: 'sol', createdAt: now - 70000000, status: 'open' },
+      { id: 'seed-ask-3', side: 'sell', price: 0.00073, amount: 2500, maker: 'rpo1j3pkh6lntz9kgwtk37lsv8sr378d000hau6u65', kind: 'l1', createdAt: now - 70000000, status: 'open' },
       { id: 'seed-ask-4', side: 'sell', price: 0.00074, amount: 1000, maker: '0x9e1b77f0a3c5d6e8f1a2b3c4d5e6f7a8b9c0', kind: 'evm', createdAt: now - 60000000, status: 'open' },
       { id: 'seed-ask-5', side: 'sell', price: 0.00075, amount: 1500, maker: '0x4d6ac310e2f4a6b8c0d1e2f3a4b5c6d7e8f9', kind: 'evm', createdAt: now - 50000000, status: 'open' },
       { id: 'seed-bid-1', side: 'buy', price: 0.00069, amount: 1000, maker: '0x1f8cd903a5b6c7d8e9f0a1b2c3d4e5f6a7b8', kind: 'evm', createdAt: now - 90000000, status: 'open' },
       { id: 'seed-bid-2', side: 'buy', price: 0.00068, amount: 2000, maker: '0x6b2e18e5f7a8b9c0d1e2f3a4b5c6d7e8f9a0', kind: 'evm', createdAt: now - 75000000, status: 'open' },
-      { id: 'seed-bid-3', side: 'buy', price: 0.00067, amount: 1500, maker: '8vRw3kQ7mN2pL5sYdH9jF4bG7cV1aZ6eQ0wXyT', kind: 'sol', createdAt: now - 65000000, status: 'open' },
+      { id: 'seed-bid-3', side: 'buy', price: 0.00067, amount: 1500, maker: 'rpo1ytk0v9pucrrw9d0gyzgcz70ryul9jur7vc6tx6', kind: 'l1', createdAt: now - 65000000, status: 'open' },
       { id: 'seed-bid-4', side: 'buy', price: 0.00066, amount: 3000, maker: '0x3a7df652b8c9d0e1f2a3b4c5d6e7f8a9b0c1', kind: 'evm', createdAt: now - 55000000, status: 'open' }
     ];
     var trades = [
