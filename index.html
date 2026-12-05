@@ -1605,7 +1605,7 @@
   RIGS.forEach(function (r) {
     var card = document.createElement('div');
     var isFree = r.id === 'free';
-    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '') + (r.id === 'pro' ? ' row-start' : '');
+    card.className = 'rig' + (r.tag === 'Most popular' ? ' popular' : '');
     var weekly = r.dailyRPO * PERIOD_DAYS;
     card.innerHTML =
       (r.tag ? '<span class="tag">' + r.tag + '</span>' : '') +
