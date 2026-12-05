@@ -397,6 +397,10 @@
             <button class="btn btn-ghost btn-sm" id="walletBtn">Connect Wallet</button>
             <button class="btn btn-ghost btn-sm" id="walletDisconnectBtn" style="display:none;">Disconnect</button>
           </div>
+          <div class="wallet-row">
+            <button class="btn btn-ghost btn-sm" id="l1HeaderBtn">🔑 Keplr</button>
+            <button class="btn btn-ghost btn-sm" id="l1HeaderDisconnectBtn" style="display:none;">Disconnect</button>
+          </div>
         </div>
         <a class="btn btn-sm" href="#rigs">Rent a Rig</a>
       </div>
@@ -1226,12 +1230,18 @@
   function renderL1Wallet() {
     var st = document.getElementById('l1WalletStatus');
     var disc = document.getElementById('l1WalletDisconnectBtn');
+    var hBtn = document.getElementById('l1HeaderBtn');
+    var hDisc = document.getElementById('l1HeaderDisconnectBtn');
     if (l1Wallet && l1Wallet.address) {
       st.textContent = 'Connected: ' + (l1Wallet.name || l1Wallet.wallet) + ' ' + l1Wallet.address;
       disc.hidden = false;
+      if (hBtn) hBtn.textContent = l1WalletShort();
+      if (hDisc) hDisc.style.display = '';
     } else {
       st.textContent = 'Not connected.';
       disc.hidden = true;
+      if (hBtn) hBtn.textContent = '🔑 Keplr';
+      if (hDisc) hDisc.style.display = 'none';
     }
   }
   function setL1Wallet(res) {
@@ -1259,6 +1269,15 @@
   document.getElementById('l1ConnectLeap').addEventListener('click', function () { connectL1Wallet('leap'); });
   document.getElementById('l1ConnectOkx').addEventListener('click', function () { connectL1Wallet('okx'); });
   document.getElementById('l1WalletDisconnectBtn').addEventListener('click', function () {
+    setL1Wallet(null);
+    showToast('L1 wallet disconnected.');
+  });
+  // Header shortcut (user 5 Des): Keplr connect at the top, next to the EVM wallet.
+  document.getElementById('l1HeaderBtn').addEventListener('click', function () {
+    if (l1Wallet && l1Wallet.address) showToast('L1 connected: ' + l1Wallet.address);
+    else connectL1Wallet('keplr');
+  });
+  document.getElementById('l1HeaderDisconnectBtn').addEventListener('click', function () {
     setL1Wallet(null);
     showToast('L1 wallet disconnected.');
   });
