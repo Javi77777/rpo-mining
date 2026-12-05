@@ -263,10 +263,11 @@ const ROBOT_RENT = 300, ROBOT_DAYS = 10;
 // WORKER_PAY = 0 (user 3 Des 20:43 REMOVED the +3 RPO/day worker pay —
 // Jack works for free now; collectWorkerPay fails closed with "no pay").
 const WORKER_PAY = 0;
-const FISH_PASS = { price: 2, casts: 1, odds: [{ w: '500g', p: 0.40, rpo: 1 }, { w: '1kg', p: 0.30, rpo: 2 }, { w: '3kg', p: 0.15, rpo: 3 }, { w: '5kg', p: 0.10, rpo: 5 }, { w: '7kg', p: 0.05, rpo: 7 }] };
-// Fishing EV (user 4 Des): 1×0.40 + 2×0.30 + 3×0.15 + 5×0.10 + 7×0.05 = 2.3 RPO/cast,
-// slightly ABOVE the 2 RPO pass price — but only 1 paid cast/day is allowed,
-// so the most a player can net from fishing is ~0.3 RPO/day: no leak.
+const FISH_PASS = { price: 2, casts: 1, odds: [{ w: '500g', p: 0.70, rpo: 1 }, { w: '1kg', p: 0.20, rpo: 2 }, { w: '3kg', p: 0.10, rpo: 3 }] };
+// Fishing EV (user 5 Des): 1×0.70 + 2×0.20 + 3×0.10 = 1.4 RPO/cast,
+// BELOW the 2 RPO pass price — the house wins ~0.6 RPO per paid cast.
+// 5kg/7kg REMOVED (user 5 Des: only 500g/1kg/3kg exist now). Only 1 paid
+// cast/day is allowed, so the most a player can lose from fishing is ~0.6 RPO/day.
 // Quarry gacha dig deleted 2 Des (user) — mining now lives on Mining Plots
 // with bought pickaxes. MINE_PAY is gone; ACT_CD has no mining entry, so an
 // old client calling activity mining fails closed with 'Unknown activity.'

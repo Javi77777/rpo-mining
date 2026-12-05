@@ -473,7 +473,7 @@ const CHARS = [
   {id:'f10', g:'female', name:'Luna', role:'Pet Lover', emoji:'🐾'},
 ];
 const ACTIVITIES = {
-  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 2 RPO = 1 cast. First cast of the day free. Max 2 casts/day. Weight gacha: 500g 1 RPO (40%), 1kg 2 RPO (30%), 3kg 3 RPO (15%), 5kg 5 RPO (10%), 7kg 7 RPO (5%). +1 REP on the first cast/day only (max 1 REP/day from fishing).', cost:0, costText:'2 RPO / 1 cast (1st free)', rpo:1, rep:1, cd:1*MIN},
+  fishing: {name:'Fishing', emoji:'🎣', desc:'Fish at the city lake or the farm pond. Rent bait + rod: 2 RPO = 1 cast. First cast of the day free. Max 2 casts/day. Weight gacha: 500g 1 RPO (70%), 1kg 2 RPO (20%), 3kg 3 RPO (10%). +1 REP on the first cast/day only (max 1 REP/day from fishing).', cost:0, costText:'2 RPO / 1 cast (1st free)', rpo:1, rep:1, cd:1*MIN},
   petcare: {name:'Pet Care', emoji:'🐾', desc:'Feed both pets at once (1x a day). Food costs 1 RPO, pays 3 RPO. Pets never get sick.', cost:1, costText:'1 RPO', rpo:3, rep:0, cd:2*MIN, needsPet:true},
 };
 // Metal left ACTIVITIES on 2 Des (user): the Quarry gacha dig is deleted —
@@ -549,8 +549,8 @@ const TOOLS = {
 // Jack works for free now; collectWorkerPay fails closed with "no pay").
 const WORKER_PAY = 0;
 /* Fishing pass (bait + rod rental): ONE price — 2 RPO = 1 cast, gacha weight rewards.
-   No tiers: everyone pays the same 2 RPO. Odds: 500g 40% (1 RPO), 1kg 30% (2), 3kg 15% (3), 5kg 10% (5), 7kg 5% (7) — EV 2.3/cast, just above the 2 RPO price, but only 1 paid cast/day is allowed. */
-const FISH_PASS = {price:2, casts:1, odds:[{w:'500g',p:0.40,rpo:1},{w:'1kg',p:0.30,rpo:2},{w:'3kg',p:0.15,rpo:3},{w:'5kg',p:0.10,rpo:5},{w:'7kg',p:0.05,rpo:7}]};
+   No tiers: everyone pays the same 2 RPO. Odds (user 5 Des): 500g 70% (1 RPO), 1kg 20% (2), 3kg 10% (3) — EV 1.4/cast, below the 2 RPO price (house wins ~0.6/paid cast). 5kg/7kg removed. */
+const FISH_PASS = {price:2, casts:1, odds:[{w:'500g',p:0.70,rpo:1},{w:'1kg',p:0.20,rpo:2},{w:'3kg',p:0.10,rpo:3}]};
 var fishPassBusy = false; // user 5 Des: block repeat clicks while a purchase is in flight
 function buyFishPass(){
   if (fishPassBusy) return; // a purchase is already in flight — ignore repeat clicks
@@ -2056,7 +2056,7 @@ function renderMissions(){
     const needPet = a.needsPet && !S.pets.length;
     const cdTxt = ready ? 'Ready' : 'Wait '+Math.ceil(left/1000)+'s';
     let reward = '+'+a.rpo+' RPO +'+a.rep+' REP';
-    if (k==='fishing') reward = '500g 1 · 1kg 2 · 3kg 3 · 5kg 5 · 7kg 7 RPO · +1 REP first cast/day only (weight gacha)';
+    if (k==='fishing') reward = '500g 1 · 1kg 2 · 3kg 3 RPO · +1 REP first cast/day only (weight gacha)';
     if (k==='petcare'){
       const caredToday = (S.actDaily && S.actDaily.date===todayStr()) ? (S.actDaily.petcare||0) : 0;
       // One click feeds BOTH pets at once: food 1 RPO, pays 3 RPO (net +2/day).
@@ -3015,7 +3015,7 @@ function doActivity(k){
   if (k==='fishing'){
     // REP cap (user 4 Des): only the first cast/day pays +1 REP (max 1 REP/day from fishing); casts 2+ pay RPO only.
     if ((S.actDaily.fishing||0) >= 1) rep = 0;
-    // fish by WEIGHT (one gacha for everyone): 500g 40% (1 RPO), 1kg 30% (2), 3kg 15% (3), 5kg 10% (5), 7kg 5% (7) — EV 2.3/cast
+    // fish by WEIGHT (one gacha for everyone): 500g 70% (1 RPO), 1kg 20% (2), 3kg 10% (3) — EV 1.4/cast (user 5 Des)
     const T = FISH_PASS;
     const roll = Math.random();
     let w, rpoW, acc = 0;
