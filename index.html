@@ -698,7 +698,7 @@
       </details>
       <details>
         <summary>How is the daily RPO calculated?</summary>
-        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 357, H1 417, Junior 417, Mini 476, Lite 1,686, Pro 2,786, Max 3,429 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
+        <p>Each rig earns a fixed amount of RPO — it does not depend on total network hashrate. Per 10 days: Free 357, H1 417, Junior 643, Mini 757, Lite 2,329, Pro 3,786, Max 4,786 RPO. RPO isn't trading yet — the listing price is set at $0.0007, and you earn RPO by mining.</p>
       </details>
       <details>
         <summary>Can I mine RPO for free?</summary>
@@ -761,15 +761,15 @@
 <script>
   // ---- Rig catalog ----
   // RPO per 10 days FINAL 4 Dec 2026 — dailyRPO = per-10-days / 10.
-  // Free 357, H1 417, Junior 417, Mini 476, Lite 1686, Pro 2786, Max 3429. H5 DELETED (user 4 Des). Mini rent $0.28, Pro rent $1.25 (restored to original, user 5 Des).
+  // Free 357, H1 417, Junior 643, Mini 757, Lite 2329, Pro 3786, Max 4786. H5 DELETED (user 4 Des). Profit targets per 10 days (user 5 Des): Junior $0.20, Mini $0.25, Lite $0.85, Pro $1.40, Max $1.85 — yield = (rent + profit) / $0.0007. Mini rent $0.28, Pro rent $1.25 (restored to original, user 5 Des).
   var RIGS = [
     { id: 'free', name: 'RPO Free', rent: 0,   hashrate: 20,    dailyRPO: 35.7,  tag: 'Free', rep: 3, repNote: 'per 12h session' },
     { id: 'h1',   name: 'RPO H1',   rent: 0,   hashrate: 50,    dailyRPO: 41.7,  tag: 'Holders only', holderOnly: true, holderFree: true, freeNote: 'hold ~$1 of any holder token in one wallet (Junior minimum amounts)', rep: 1 },
-    { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 41.7, tag: '', rep: 10 },
-    { id: 'mini', name: 'RPO Mini', rent: 0.28, hashrate: 1400,  dailyRPO: 47.6, tag: '', rep: 20 },
-    { id: 'lite', name: 'RPO Lite', rent: 0.78,   hashrate: 3600,  dailyRPO: 168.6, tag: '', rep: 35 },
-    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 278.6, tag: 'Most popular', rep: 30 },
-    { id: 'max',  name: 'RPO Max',  rent: 1.50,   hashrate: 10000, dailyRPO: 342.9, tag: 'Best value', rep: 65 }
+    { id: 'junior', name: 'RPO Junior', rent: 0.25, hashrate: 100, dailyRPO: 64.3, tag: '', rep: 10 },
+    { id: 'mini', name: 'RPO Mini', rent: 0.28, hashrate: 1400,  dailyRPO: 75.7, tag: '', rep: 20 },
+    { id: 'lite', name: 'RPO Lite', rent: 0.78,   hashrate: 3600,  dailyRPO: 232.9, tag: '', rep: 35 },
+    { id: 'pro',  name: 'RPO Pro',  rent: 1.25,   hashrate: 7200,  dailyRPO: 378.6, tag: 'Most popular', rep: 30 },
+    { id: 'max',  name: 'RPO Max',  rent: 1.50,   hashrate: 10000, dailyRPO: 478.6, tag: 'Best value', rep: 65 }
   ];
   var PERIOD_DAYS = 10; // every rental lasts 10 days
   var FREE_RIG = null;
@@ -1751,7 +1751,7 @@
     var rig = RIGS.find(function (r) { return r.id === id; });
     // AUDIT 1 Des (round 4): paid rentals were DISABLED while the site was a
     // demo. Rent is paid in USDT on BNB Chain — renting a paid rig for free
-    // would mint RPO (up to 342.9/day per Max, unlimited rigs, +REP per
+    // would mint RPO (up to 478.6/day per Max, unlimited rigs, +REP per
     // rental) for nothing. Paid rigs are live on mainnet now (RENT_LIVE).
     // Jalur B: rentRig() is gated by RENT_LIVE until then.
     if (rig.id !== 'free' && !rig.holderOnly) {
