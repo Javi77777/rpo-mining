@@ -649,13 +649,11 @@
   <div class="wrap">
     <div class="earn-card" style="margin-top:16px; margin-bottom:16px; opacity:.75;" id="repConvertCard">
       <h3>🔄 REP CONVERT RPO <span class="tag">🔒 Coming Soon</span></h3>
-      <p>Turn your REP into RPO. <span id="repConvertRateText">Rate loading — connect your Game Bank to load the conversion rate.</span></p>
-      <div class="earn-reward" id="repConvertRate">…</div>
+      <p>Turn your REP into RPO.</p>
       <label>REP to convert
         <input id="repConvertAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="1" disabled>
       </label>
       <button class="btn" id="repConvertBtn" type="button" disabled>🔒 Coming Soon</button>
-      <p class="dash-note" id="repConvertNote"></p>
     </div>
   </div>
 </section>
@@ -964,18 +962,9 @@
   // fresh — the cached repBalance var goes stale when the game updates REP.
   // Also updates the Earn-section teaser count so every REP display matches.
   function renderRep() { var el = document.getElementById('dashRep'); var v; if (typeof bankState !== 'undefined' && bankState && typeof bankState.rep === 'number') { v = bankState.rep; } else { try { v = parseInt(localStorage.getItem('rpo_rep') || '0', 10) || 0; } catch(e){ v = repBalance; } } if (el) el.innerHTML = v.toLocaleString('en-US') + ' <small>REP</small>'; var er = document.getElementById('earnRep'); if (er) er.textContent = v.toLocaleString('en-US') + ' REP'; renderRepConvert(); }
-  // REP convert rate comes ONLY from the server (/api/state snapshot in
-  // bankState.repConvertRate) — the client never hardcodes it. Missing/0 =
-  // not loaded yet: show '…' until a sync brings the rate.
-  function renderRepConvert() {
-    var rate = (typeof bankState !== 'undefined' && bankState && typeof bankState.repConvertRate === 'number') ? bankState.repConvertRate : 0;
-    var rateEl = document.getElementById('repConvertRate');
-    if (rateEl) rateEl.textContent = rate > 0 ? '1 REP = ' + rate + ' RPO' : '…';
-    var txt = document.getElementById('repConvertRateText');
-    if (txt) txt.textContent = rate > 0 ? 'Rate: 1 REP = ' + rate + ' RPO.' : 'Rate loading — connect your Game Bank to load the conversion rate.';
-    var note = document.getElementById('repConvertNote');
-    if (note) note.textContent = rate > 0 ? 'You receive ' + rate + ' RPO per REP.' : '';
-  }
+  // REP convert rate is hidden while the card is locked (Coming Soon,
+  // user 5 Des) — the server rate stays in bankState for when it unlocks.
+  function renderRepConvert() {}
   function addRep(n) { if (!n) return; repBalance += n; localStorage.setItem('rpo_rep', String(repBalance)); renderRep(); }
 
   var owned = loadOwned();
