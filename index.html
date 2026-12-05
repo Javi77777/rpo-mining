@@ -603,16 +603,6 @@
     <p class="sub">Total supply: <b style="color: var(--amber);">1,000,000,000 RPO</b></p>
     <p class="sub" style="font-size: 1.35rem; font-weight: 800; color: var(--amber);"><a href="trade.html" style="color: var(--amber);">Trade</a> and <a href="dex.html" style="color: var(--amber);">Swap</a> — coming soon</p>
     <p class="sub" style="font-size: 0.8rem; color: #ef4444;">"Trade RPO on the order book, or swap instantly via the AMM. The team does not trade — players trade with each other, and any liquidity comes from players."</p>
-    <div class="earn-card" style="margin-top:16px; margin-bottom:16px; opacity:.75;" id="repConvertCard">
-      <h3>🔄 REP CONVERT RPO <span class="tag">🔒 Coming Soon</span></h3>
-      <p>Turn your REP into RPO. <span id="repConvertRateText">Rate loading — connect your Game Bank to load the conversion rate.</span></p>
-      <div class="earn-reward" id="repConvertRate">…</div>
-      <label>REP to convert
-        <input id="repConvertAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="1" disabled>
-      </label>
-      <button class="btn" id="repConvertBtn" type="button" disabled>🔒 Coming Soon</button>
-      <p class="dash-note" id="repConvertNote"></p>
-    </div>
     <p class="sub" style="color: var(--amber); font-weight: 800; font-size: 1.15rem;">70% goes straight to miners and players — the community earns first. 100% unlock. No vesting.</p>
     <div class="alloc-bar" role="img" aria-label="RPO allocation: 70 percent mining and game, 1 percent machine insurance, 10 percent holders, 8 percent team, 6 percent marketing, 3 percent partnerships, 2 percent community">
       <div class="alloc-mining" style="flex: 70;">Mining &amp; Game 70%</div>
@@ -650,6 +640,22 @@
       </div>
     </div>
     <p class="sub">100% unlock. No vesting.</p>
+  </div>
+</section>
+
+<!-- REP convert sits BELOW tokenomics now (user 5 Des) so it doesn't interrupt the tokenomics display. -->
+<section id="repConvert">
+  <div class="wrap">
+    <div class="earn-card" style="margin-top:16px; margin-bottom:16px; opacity:.75;" id="repConvertCard">
+      <h3>🔄 REP CONVERT RPO <span class="tag">🔒 Coming Soon</span></h3>
+      <p>Turn your REP into RPO. <span id="repConvertRateText">Rate loading — connect your Game Bank to load the conversion rate.</span></p>
+      <div class="earn-reward" id="repConvertRate">…</div>
+      <label>REP to convert
+        <input id="repConvertAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="1" disabled>
+      </label>
+      <button class="btn" id="repConvertBtn" type="button" disabled>🔒 Coming Soon</button>
+      <p class="dash-note" id="repConvertNote"></p>
+    </div>
   </div>
 </section>
 
